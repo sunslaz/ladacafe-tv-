@@ -1,0 +1,256 @@
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  color: var(--text-brown-dark);
+  text-decoration: none;
+  border: var(--border-warm);
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+  transition: background 0.2s;
+}
+
+.back-btn:hover {
+  background: #FFF9F0;
+}
+
+.back-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.template-body {
+  align-items: center;
+  justify-content: center;
+}
+
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 960px;
+}
+
+.tpl-card {
+  background: var(--bg-card);
+  border: 1.5px solid rgba(182, 125, 50, 0.25);
+  border-radius: 15px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tpl-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-gold);
+}
+
+.tpl-card.selected {
+  border-color: var(--accent-gold-dark);
+  box-shadow: 0 6px 16px rgba(182, 125, 50, 0.22);
+}
+
+/* ภาพตัวอย่างเทมเพลต */
+.tpl-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  padding: 7px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(74, 48, 29, 0.12);
+}
+
+.selected-mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-gold-dark);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.tpl-card.selected .selected-mark {
+  display: flex;
+}
+
+/* เทมเพลต 1: LaDa Cafe */
+.tpl-warm {
+  background: linear-gradient(135deg, #F8E8D0 0%, #E7C496 100%);
+  display: flex;
+  gap: 6px;
+}
+
+.tpl-left-zone {
+  width: 36%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-tag {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--text-brown-dark);
+  text-align: center;
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.mini-video-box {
+  flex: 1;
+  background: rgba(74, 48, 29, 0.72);
+  color: #FFFDF9;
+  border-radius: 6px;
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tpl-right-zone {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 6px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-sec-title {
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--accent-gold-dark);
+}
+
+.mini-items {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+
+.mini-items i {
+  background: #E2C39B;
+  border-radius: 3px;
+  display: block;
+}
+
+/* เทมเพลต 2: Coffee Menu */
+.tpl-dark {
+  background: linear-gradient(135deg, #3D281D 0%, #22150E 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dark-banner {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #F3D3A3;
+  text-align: center;
+  letter-spacing: 0.6px;
+}
+
+.dark-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.dark-grid i {
+  background: rgba(243, 211, 163, 0.22);
+  border: 1px solid rgba(243, 211, 163, 0.25);
+  border-radius: 5px;
+  display: block;
+}
+
+/* เทมเพลต 3: Dessert Menu */
+.tpl-sweet {
+  background: linear-gradient(135deg, #FCE7EA 0%, #F4C7CE 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sweet-badge {
+  background: rgba(255, 255, 255, 0.8);
+  color: #7D3B46;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.sweet-row {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.sweet-row i {
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 6px;
+  display: block;
+}
+
+/* ข้อมูลและปุ่มด้านล่างของการ์ดเทมเพลต */
+.tpl-info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tpl-info h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-brown-dark);
+}
+
+.tpl-info p {
+  font-size: 10.5px;
+  color: var(--text-brown-mid);
+  line-height: 1.35;
+}
+
+.btn-choose-tpl {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: linear-gradient(135deg, #D39A4A, #B67D32);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(182, 125, 50, 0.25);
+}
+
+.btn-choose-tpl:active {
+  transform: scale(0.98);
+}
