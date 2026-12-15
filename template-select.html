@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>เลือกเทมเพลต - LaDaCafe' Bar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/template-select.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside id="app-sidebar"></aside>
+
+    <main class="main-workspace">
+      <header class="top-header">
+        <div class="header-title-group">
+          <div class="header-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z"/></svg>
+          </div>
+          <div>
+            <h1 id="target-screen-title">เลือกเทมเพลตหน้าจอ</h1>
+            <p>เลือกเลย์เอาต์เทมเพลตสำหรับจอที่เลือก ก่อนไปใส่เมนู ราคา และวิดีโอ</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <a href="dashboard.html" class="back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>กลับไปเลือกจอ</span>
+          </a>
+        </div>
+      </header>
+
+      <section class="workspace-body template-body">
+        <div class="tpl-grid">
+
+          <!-- เทมเพลตที่ 1: LaDa Cafe -->
+          <div class="tpl-card selected" data-tpl-id="lada-cafe" data-tpl-name="เทมเพลตเมนู LaDa Cafe">
+            <div class="tpl-preview tpl-warm">
+              <div class="tpl-left-zone">
+                <span class="mini-tag">LaDaCafe' Bar</span>
+                <div class="mini-video-box">▶ วิดีโอ</div>
+              </div>
+              <div class="tpl-right-zone">
+                <div class="mini-sec-title">เครื่องดื่ม & เบเกอรี่</div>
+                <div class="mini-items">
+                  <i></i><i></i><i></i>
+                  <i></i><i></i><i></i>
+                </div>
+              </div>
+              <div class="selected-mark">✓</div>
+            </div>
+
+            <div class="tpl-info">
+              <div>
+                <h3>เทมเพลตเมนู LaDa Cafe</h3>
+                <p>มีช่องวิดีโอฝั่งซ้าย + เมนูเครื่องดื่ม เบเกอรี่ แนะนำ และเพิ่มเติม</p>
+              </div>
+              <button type="button" class="btn-choose-tpl">ใช้เทมเพลตนี้</button>
+            </div>
+          </div>
+
+          <!-- เทมเพลตที่ 2: Coffee Menu -->
+          <div class="tpl-card" data-tpl-id="coffee-menu" data-tpl-name="Coffee Menu (โทนเข้มคลาสสิก)">
+            <div class="tpl-preview tpl-dark">
+              <div class="dark-banner">COFFEE MENU</div>
+              <div class="dark-grid">
+                <i></i><i></i><i></i><i></i>
+              </div>
+              <div class="selected-mark">✓</div>
+            </div>
+
+            <div class="tpl-info">
+              <div>
+                <h3>Coffee Menu</h3>
+                <p>โทนน้ำตาลเข้มสไตล์บาร์กาแฟ เน้นรายการกาแฟและราคาชัดเจน</p>
+              </div>
+              <button type="button" class="btn-choose-tpl">ใช้เทมเพลตนี้</button>
+            </div>
+          </div>
+
+          <!-- เทมเพลตที่ 3: Dessert Menu -->
+          <div class="tpl-card" data-tpl-id="dessert-menu" data-tpl-name="DESSERT MENU (โทนละมุนขนมหวาน)">
+            <div class="tpl-preview tpl-sweet">
+              <div class="sweet-badge">DESSERT MENU</div>
+              <div class="sweet-row">
+                <i></i><i></i><i></i>
+              </div>
+              <div class="selected-mark">✓</div>
+            </div>
+
+            <div class="tpl-info">
+              <div>
+                <h3>DESSERT MENU</h3>
+                <p>โทนอบอุ่นละมุน เหมาะสำหรับโชว์เค้ก ครัวซองต์ และของหวาน</p>
+              </div>
+              <button type="button" class="btn-choose-tpl">ใช้เทมเพลตนี้</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/layout.js"></script>
+  <script src="../js/template-select.js"></script>
+</body>
+</html>

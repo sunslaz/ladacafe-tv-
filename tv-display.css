@@ -1,0 +1,474 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Prompt', sans-serif;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  background: #F4E2C6;
+  overflow: hidden;
+}
+
+.display-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+/* เลเยอร์พื้นหลัง */
+.bg-artwork-layer {
+  position: absolute;
+  inset: 0;
+  background-color: #EAD0A8;
+  background-image:
+    linear-gradient(180deg, rgba(255, 249, 238, 0.14) 0%, rgba(56, 33, 15, 0.12) 100%),
+    url('../assets/tv-bg-default.jpg'),
+    linear-gradient(135deg, #F8E8CE 0%, #EAD0A8 55%, #DFBC8B 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 0;
+}
+
+.board-viewport {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px;
+  display: flex;
+}
+
+/* โครงหลัก: ซ้ายวิดีโอ (~28.5%) + ขวาโซนเมนู (~71.5%) */
+.board-layout {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  gap: 11px;
+}
+
+/* --- กรอบ 1: คอลัมน์ซ้าย (พื้นที่โลโก้ + กรอบวิดีโอแนวตั้ง) --- */
+.zone-video-col {
+  width: 28.5%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.brand-lockup {
+  padding: 1px 4px;
+  line-height: 1.02;
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.brand-title {
+  font-size: clamp(22px, 3.3vw, 40px);
+  font-weight: 700;
+  color: #FFFDF8;
+  -webkit-text-stroke: 1.3px #6B351B;
+  text-shadow: 0 2px 0 #6B351B, 0 4px 10px rgba(58, 28, 12, 0.35);
+}
+
+.brand-subtitle {
+  font-size: clamp(13px, 1.9vw, 23px);
+  font-weight: 700;
+  color: #FFFDF8;
+  -webkit-text-stroke: 1.1px #6B351B;
+  text-shadow: 0 2px 0 #6B351B, 0 3px 8px rgba(58, 28, 12, 0.35);
+  margin-left: 14px;
+}
+
+/* กรอบนอกวิดีโอโปร่งแสงขอบขาวมน */
+.video-outer-frame {
+  flex: 1;
+  min-height: 0;
+  padding: 7px;
+  border-radius: 18px;
+  background: rgba(255, 250, 242, 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 20px rgba(66, 38, 18, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.video-inner-screen {
+  flex: 1;
+  min-height: 0;
+  border-radius: 12px;
+  background: rgba(54, 34, 20, 0.54);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #FFFDF9;
+}
+
+.video-center-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.video-center-play svg {
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+}
+
+.video-slot-caption {
+  font-size: clamp(8.5px, 1vw, 11px);
+  color: rgba(255, 248, 238, 0.9);
+}
+
+.video-mini-controls {
+  height: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 3px;
+  color: rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+
+.v-ctrl-icon {
+  width: 11px;
+  height: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.v-ctrl-icon svg {
+  width: 11px;
+  height: 11px;
+}
+
+.v-progress-track {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+
+.v-progress-fill {
+  width: 24%;
+  height: 100%;
+  background: #FFFDF8;
+}
+
+/* --- โซนขวา: แถวบน + แถวล่าง --- */
+.zone-menu-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.menu-row-upper {
+  flex: 1.44;
+  min-height: 0;
+  display: flex;
+  gap: 9px;
+}
+
+.menu-row-lower {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 9px;
+  align-items: stretch;
+}
+
+.zone-with-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  height: 100%;
+}
+
+.box-beverages {
+  flex: 1.92;
+}
+
+.box-bakery {
+  flex: 1;
+}
+
+.box-recommended {
+  flex: 1.44;
+}
+
+.box-others {
+  flex: 1.05;
+}
+
+/* กรอบแก้วหลักของแต่ละหมวด: โค้งมน นุ่มนวล โปร่งแสงมีมิติเหมือนต้นแบบ */
+.glass-box {
+  background: rgba(255, 249, 240, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 6px 16px rgba(84, 48, 22, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* หัวหมวดหมู่แคปซูล + เส้นเชื่อม */
+.cat-header-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.cat-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(180deg, #915B37 0%, #6B3D1F 100%);
+  color: #FFFDF8;
+  padding: 2px 11px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 247, 232, 0.8);
+  font-size: clamp(8.5px, 1vw, 11px);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(58, 30, 12, 0.22);
+}
+
+.cat-ribbon svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+.cat-ribbon small {
+  font-size: clamp(7px, 0.8vw, 9px);
+  font-weight: 400;
+  color: #F5DAB2;
+}
+
+.cat-connector {
+  flex: 1;
+  height: 1px;
+  background: rgba(139, 87, 50, 0.35);
+  position: relative;
+}
+
+.cat-connector::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -1.5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(139, 87, 50, 0.55);
+}
+
+/* ช่องย่อยตามจำนวนที่กำหนด: 10 / 4 / 3 */
+.subgrid-10 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+
+.subgrid-4 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+
+.subgrid-3 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* ช่องย่อยด้านใน: ไม่มีกรอบซ้อน วางโล่งบนกรอบแก้วหลัก */
+.sub-slot-card {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 2px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sub-slot-art {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  color: #6B3D1F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sub-slot-art svg {
+  width: clamp(14px, 1.9vw, 21px);
+  height: clamp(14px, 1.9vw, 21px);
+}
+
+.sub-slot-title {
+  font-size: clamp(7.5px, 0.95vw, 10.5px);
+  font-weight: 700;
+  color: #361E10;
+  line-height: 1.08;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-slot-sub {
+  font-size: clamp(6px, 0.75vw, 8.5px);
+  color: #65452F;
+  line-height: 1.05;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-slot-price {
+  background: #784626;
+  color: #FFFDF8;
+  font-size: clamp(7px, 0.85vw, 10px);
+  font-weight: 700;
+  padding: 0.5px 9px;
+  border-radius: 99px;
+  line-height: 1.25;
+  margin-top: 1px;
+  box-shadow: 0 1px 3px rgba(58, 30, 12, 0.22);
+}
+
+/* กรอบ 5: เมนูเพิ่มเติม แยกย่อย 3 แถว คั่นเส้นบางๆ แบบต้นแบบ */
+.sublist-3 {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+
+.sub-other-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(139, 87, 50, 0.16);
+  font-size: clamp(7.5px, 0.9vw, 10.5px);
+  color: #361E10;
+  min-width: 0;
+}
+
+.sub-other-item:last-child {
+  border-bottom: none;
+}
+
+.sub-other-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sub-other-left svg {
+  width: 12px;
+  height: 12px;
+  color: #6B3D1F;
+  flex-shrink: 0;
+}
+
+.sub-other-name {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-other-en {
+  font-size: clamp(6px, 0.72vw, 8px);
+  color: #65452F;
+  white-space: nowrap;
+}
+
+.sub-other-price {
+  font-weight: 700;
+  color: #361E10;
+  white-space: nowrap;
+}
+
+/* ป้าย Have a Nice Day มุมล่างขวา */
+.greeting-stamp {
+  width: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: clamp(8.5px, 1.05vw, 12px);
+  font-weight: 700;
+  color: #57321A;
+  transform: rotate(-7deg);
+  line-height: 1.12;
+  flex-shrink: 0;
+}
+
+.greeting-stamp svg {
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  color: #6B3D1F;
+}

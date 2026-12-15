@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>แก้ไขเทมเพลตเมนู - LaDaCafe' Bar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/template-editor.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside id="app-sidebar"></aside>
+
+    <main class="main-workspace">
+      <header class="top-header">
+        <div class="header-title-group">
+          <div class="header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+              <polygon points="10 8 15 10.5 10 13 10 8" fill="currentColor"></polygon>
+            </svg>
+          </div>
+          <div>
+            <h1 id="editor-header-title">จัดการเมนูหน้าจอ</h1>
+            <p id="editor-header-sub">คลิกที่ช่องเมนูหรือวิดีโอบนหน้าจอ เพื่อเลือกเปลี่ยนได้ทุกจุด</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <a href="template-select.html" class="back-pill-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>เปลี่ยนเทมเพลต</span>
+          </a>
+        </div>
+      </header>
+
+      <section class="workspace-body editor-workspace">
+        <!-- พื้นที่เทมเพลต Preview เต็มพื้นที่ -->
+        <div class="editor-main-col">
+
+          <div class="preview-topbar">
+            <div class="preview-label">
+              <span>ตัวอย่างหน้าจอ (Preview) • คลิกช่องไหนก็ได้เพื่อเลือกเปลี่ยน</span>
+            </div>
+            <div class="ratio-switch">
+              <button type="button" class="ratio-btn active" data-ratio="16:9">จอทีวี (16:9)</button>
+              <button type="button" class="ratio-btn" data-ratio="9:16">จอแนวตั้ง (9:16)</button>
+            </div>
+          </div>
+
+          <div class="preview-stage-wrapper">
+            <div class="tv-canvas ratio-16-9" id="tv-canvas">
+
+              <!-- ซ้ายของเทมเพลต: โลโก้ + คลิปวิดีโอ -->
+              <div class="tpl-col-left">
+                <div class="cafe-brand-badge">
+                  <div class="brand-main">LaDa</div>
+                  <div class="brand-sub">Café Bar</div>
+                </div>
+
+                <div class="promo-video-frame" id="preview-video-slot" title="คลิกเพื่อเปลี่ยนคลิปวิดีโอ">
+                  <div class="video-play-btn">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                  </div>
+                  <div class="video-caption" id="preview-video-title">วิดีโอแนะนำร้าน</div>
+                  <div class="video-change-hint">เปลี่ยนคลิป</div>
+                </div>
+              </div>
+
+              <!-- ขวาของเทมเพลต: ทุกช่องกดเลือกเปลี่ยนสินค้าได้ -->
+              <div class="tpl-col-right">
+
+                <div class="tpl-top-row">
+                  <div class="menu-board-box box-beverages">
+                    <div class="board-pill-header">เมนูเครื่องดื่ม <span>Beverages</span></div>
+                    <div class="items-grid-5" id="grid-beverages"></div>
+                  </div>
+
+                  <div class="menu-board-box box-bakery">
+                    <div class="board-pill-header">เบเกอรี่ <span>Bakery</span></div>
+                    <div class="items-grid-2" id="grid-bakery"></div>
+                  </div>
+                </div>
+
+                <div class="tpl-bottom-row">
+                  <div class="menu-board-box box-recommended">
+                    <div class="board-pill-header">เมนูแนะนำ <span>Recommended</span></div>
+                    <div class="items-grid-3" id="grid-recommended"></div>
+                  </div>
+
+                  <div class="menu-board-box box-others">
+                    <div class="board-pill-header">เมนูเพิ่มเติม <span>Others</span></div>
+                    <div class="others-list" id="grid-others"></div>
+                  </div>
+
+                  <div class="nice-day-note">
+                    Have<br>a Nice Day
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+
+          <div class="bottom-action-bar">
+            <button type="button" class="act-btn act-secondary" id="btn-test-screen">
+              <span class="act-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </span>
+              <div>
+                <strong>ดูตัวอย่าง</strong>
+                <small>เปิดหน้าจอแสดงผลเต็มจอ</small>
+              </div>
+            </button>
+
+            <button type="button" class="act-btn act-primary" id="btn-publish-live">
+              <span class="act-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.5" fill="currentColor"/></svg>
+              </span>
+              <div>
+                <strong>ขึ้นโชว์จอใหญ่</strong>
+                <small>แสดงผลแบบสดทันที</small>
+              </div>
+            </button>
+
+            <button type="button" class="act-btn act-secondary" id="btn-refresh-data">
+              <span class="act-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              </span>
+              <div>
+                <strong>รีเฟรชข้อมูล</strong>
+                <small>อัปเดตการแสดงผล</small>
+              </div>
+            </button>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ป๊อปอัปเลือกหมวดหมู่ก่อน แล้วเลือกสินค้า -->
+  <div class="modal-backdrop" id="pick-product-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="pick-modal-title">เลือกหมวดหมู่และสินค้า</h3>
+        <button type="button" id="btn-close-pick" class="modal-close" aria-label="ปิด">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- แถบเลือกหมวดหมู่ก่อน -->
+      <div class="modal-cat-bar" id="modal-cat-bar">
+        <button type="button" class="m-cat-btn active" data-mcat="all">ทั้งหมด</button>
+        <button type="button" class="m-cat-btn" data-mcat="coffee">กาแฟ</button>
+        <button type="button" class="m-cat-btn" data-mcat="milk-tea">นม / ชา / โซดา</button>
+        <button type="button" class="m-cat-btn" data-mcat="bakery">เบเกอรี่</button>
+        <button type="button" class="m-cat-btn" data-mcat="other">อื่นๆ</button>
+      </div>
+
+      <div class="modal-body pick-grid" id="pick-product-list"></div>
+    </div>
+  </div>
+
+  <!-- ป๊อปอัปเลือกคลิปวิดีโอ -->
+  <div class="modal-backdrop" id="pick-video-modal">
+    <div class="modal-box small-modal">
+      <div class="modal-head">
+        <h3>เลือกคลิปวิดีโอสำหรับหน้าจอ</h3>
+        <button type="button" id="btn-close-video" class="modal-close" aria-label="ปิด">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="pick-video-list"></div>
+    </div>
+  </div>
+
+  <script src="../js/layout.js"></script>
+  <script src="../js/template-editor.js"></script>
+</body>
+</html>
