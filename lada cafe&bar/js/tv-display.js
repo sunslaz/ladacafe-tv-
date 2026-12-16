@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (!filename || !assetFiles.includes(filename)) return [];
 
-    const prefixes = ['assets/', './assets/', '../assets/', '/assets/'];
+    const prefixes = ['assets/', './assets/', '../assets/', '/assets/', 'lada cafe&bar/assets/', '/lada cafe&bar/assets/'];
     const variants = [filename, filename.toLowerCase()];
     const urls = [];
     prefixes.forEach(p => {
@@ -112,6 +112,150 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getIconSvg(key) {
     return svgIcons[key] || svgIcons.cup;
+  }
+
+  function extractYouTubeId(url) {
+    if (!url || typeof url !== 'string') return '';
+    const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    return m ? m[1] : '';
+  }
+
+  function resolveVideoCandidates(videoData) {
+    if (videoData && typeof videoData === 'object') {
+      const raw = videoData.url || videoData.src || videoData.videoUrl || videoData.file || '';
+      if (raw) {
+        const clean = String(raw).trim();
+        if (/^https?:\/\//i.test(clean)) return [clean];
+        const baseName = clean.split('/').pop();
+        return [...new Set([
+          encodeURI(clean),
+          encodeURI('./' + clean.replace(/^\.?\//, '')),
+          encodeURI('assets/' + baseName),
+          encodeURI('./assets/' + baseName),
+          encodeURI('../assets/' + baseName),
+          encodeURI('/assets/' + baseName),
+          encodeURI('lada cafe&bar/assets/' + baseName),
+          encodeURI('/lada cafe&bar/assets/' + baseName)
+        ])];
+      }
+    }
+
+    const localVideoFiles = ['promo.mp4', 'video.mp4', 'intro.mp4', 'lada-promo.mp4'];
+    const prefixes = [
+      './assets/',
+      'assets/',
+      '../assets/',
+      '/assets/',
+      'lada cafe&bar/assets/',
+      '/lada cafe&bar/assets/',
+      './',
+      '../'
+    ];
+    const candidates = [];
+    localVideoFiles.forEach(f => {
+      prefixes.forEach(p => candidates.push(encodeURI(p + f)));
+    });
+    return [...new Set(candidates)];
+  }
+
+  function getVideoBox() {
+    const byId = document.getElementById('tv-video') || document.getElementById('tv-video-box') || document.querySelector('[data-tv-video]');
+    if (byId) return byId;
+
+    const stageRect = (stage || document.body).getBoundingClientRect();
+    const maxRight = stageRect.left + stageRect.width * 0.45;
+
+    const candidates = Array.from(document.querySelectorAll('div')).filter(d => {
+      const st = window.getComputedStyle(d);
+      const r = d.getBoundingClientRect();
+      const hasBackdrop = st.backdropFilter && st.backdropFilter !== 'none';
+      const isLeftSide = r.left < maxRight && r.width > 160 && r.height > 160;
+      return hasBackdrop && isLeftSide;
+    });
+
+    return candidates.sort((a, b) => {
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      return (rb.width * rb.height) - (ra.width * ra.height);
+    })[0] || null;
+  }
+
+  function mountVideoPlayer(videoData) {
+    const box = getVideoBox();
+    if (!box) return;
+
+    const titleText = (videoData && videoData.title) || 'วิดีโอแนะนำร้าน';
+    const vidTitle = document.getElementById('tv-video-title');
+    if (vidTitle) vidTitle.textContent = titleText;
+
+    let playerHost = box.querySelector('.tv-live-video-host');
+    if (!playerHost) {
+      playerHost = document.createElement('div');
+      playerHost.className = 'tv-live-video-host';
+      playerHost.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:auto;overflow:hidden;border-radius:inherit;background:transparent;';
+      const curPos = window.getComputedStyle(box).position;
+      if (!curPos || curPos === 'static') {
+        box.style.position = 'relative';
+      }
+      box.appendChild(playerHost);
+    }
+
+    const rawUrl = (videoData && (videoData.url || videoData.src || videoData.videoUrl || videoData.file)) || '';
+    const ytId = extractYouTubeId(String(rawUrl));
+    if (ytId) {
+      playerHost.style.background = '#120c08';
+      playerHost.innerHTML = `
+        <iframe
+          src="https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=1&rel=0"
+          title="${titleText}"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowfullscreen
+          style="width:100%;height:100%;border:0;display:block;"
+        ></iframe>
+      `;
+      return;
+    }
+
+    const candidates = resolveVideoCandidates(videoData);
+    if (!candidates.length) return;
+
+    let idx = 0;
+    const trySrc = () => {
+      if (idx >= candidates.length) {
+        playerHost.style.background = 'transparent';
+        playerHost.innerHTML = `
+          <div style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(30,18,10,0.72);color:#fff;font-size:9px;padding:4px 6px;border-radius:6px;text-align:center;pointer-events:none;">
+            ไม่พบไฟล์ promo.mp4 ใน path ที่ลอง (${candidates.slice(0, 3).join(', ')})
+          </div>
+        `;
+        return;
+      }
+
+      const url = candidates[idx++];
+      playerHost.style.background = '#120c08';
+      playerHost.innerHTML = `
+        <video
+          src="${url}"
+          autoplay
+          muted
+          loop
+          playsinline
+          controls
+          preload="auto"
+          style="width:100%;height:100%;object-fit:cover;display:block;background:#120c08;"
+        ></video>
+      `;
+
+      const vidEl = playerHost.querySelector('video');
+      if (!vidEl) return;
+
+      vidEl.addEventListener('error', trySrc, { once: true });
+      vidEl.addEventListener('loadeddata', () => {
+        vidEl.play().catch(() => {});
+      }, { once: true });
+    };
+
+    trySrc();
   }
 
   function mountTvImages(container) {
@@ -167,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const fallbackState = {
-    video: { title: 'วิดีโอแนะนำร้าน' },
+    video: { title: 'วิดีโอแนะนำร้าน', url: '' },
     beverages: [
       { icon: 'coffee', name: 'ลาเต้เย็น', sub: 'Iced Latte', price: '75.-' },
       { icon: 'coffee', name: 'อเมริกาโน่', sub: 'Americano', price: '65.-' },
@@ -301,10 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
       others: Array.isArray(saved && saved.others) && saved.others.length ? saved.others : fallbackState.others
     };
 
-    const vidTitle = document.getElementById('tv-video-title');
-    if (vidTitle && data.video) {
-      vidTitle.textContent = data.video.title;
-    }
+    mountVideoPlayer(data.video);
 
     const boxes = getRightMenuBoxes();
     adjustTopBottomBalance(boxes);
