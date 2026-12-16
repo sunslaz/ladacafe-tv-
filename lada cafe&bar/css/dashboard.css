@@ -237,3 +237,36 @@
   width: 12px;
   height: 12px;
 }
+
+/* ===== ระบบหลายจอ: ตารางจอแบบยืดหยุ่น ===== */
+.dashboard-select-body { justify-content: flex-start; align-items: stretch; padding: 10px 12px; overflow-y: auto; }
+.screens-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); max-width: 1000px; }
+.theme-empty { background: repeating-linear-gradient(45deg,#F1E2CC,#F1E2CC 8px,#EBD9BD 8px,#EBD9BD 16px); display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
+.theme-empty span { font-size: 11px; font-weight: 600; color: var(--text-brown-mid); background: rgba(255,255,255,.75); padding: 3px 10px; border-radius: 8px; }
+.add-screen-card { border: 2px dashed rgba(182,125,50,.55); background: rgba(255,250,242,.5); align-items:center; justify-content:center; min-height: 200px; color: var(--accent-gold-dark); font-weight: 600; font-size: 13px; }
+.add-plus { font-size: 38px; line-height: 1; }
+.card-tools { display:flex; gap:4px; }
+.card-icon-btn { width: 26px; height: 26px; border-radius: 7px; border: 1px solid rgba(182,125,50,.35); background: rgba(255,255,255,.75); color: var(--text-brown-dark); font-size: 12px; cursor: pointer; }
+.card-icon-btn:hover { background: #fff; border-color: var(--accent-gold-dark); }
+.card-icon-btn.danger:hover { background: #FEE2E2; border-color: #FCA5A5; }
+
+/* ===== ปรับขนาดการ์ดจอให้เล็กลง: แถวละ 2 ช่อง ===== */
+.screens-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 430px; margin: 0 auto; }
+.screen-card { padding: 7px 8px; gap: 5px; border-radius: 11px; }
+.screen-badge { font-size: 9.5px; padding: 1px 7px; border-radius: 6px; }
+.screen-ratio { font-size: 8px; padding: 1px 5px; }
+.tv-screen-preview { border-width: 2px; border-radius: 5px; max-height: none; }
+.tv-stand { width: 30px; height: 3px; }
+.theme-promo { padding: 4px; gap: 4px; }
+.mock-promo-left { border-radius: 4px; }
+.mock-cup { width: 15px; height: 22px; border-radius: 3px 3px 6px 6px; border-width: 1px; }
+.mock-brand { font-size: 7px; }
+.mock-promo-right strong { font-size: 8.5px; }
+.mock-promo-right small { font-size: 6.5px; }
+.theme-empty span { font-size: 8.5px; padding: 2px 7px; }
+.card-tools { gap: 3px; }
+.card-icon-btn { width: 21px; height: 21px; font-size: 10px; border-radius: 6px; }
+.btn-edit-screen { padding: 3px 8px; font-size: 9.5px; border-radius: 7px; }
+.btn-edit-screen svg { width: 10px; height: 10px; }
+.add-screen-card { min-height: 110px; font-size: 11px; }
+.add-plus { font-size: 28px; }

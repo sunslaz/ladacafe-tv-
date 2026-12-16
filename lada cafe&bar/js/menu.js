@@ -36,12 +36,11 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'o3', icon: 'cake', name: 'วิปครีม', price: '15.-', type: 'other' }
   ];
 
-  const STORAGE_KEY = 'lada_all_products';
-
-  let products = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  // เมนูของร้านนี้ (ร้านใหม่จะได้เมนูตัวอย่างไปแก้ไขต่อ)
+  let products = StoreDB.getProducts();
   if (!Array.isArray(products) || products.length === 0) {
-    products = defaultProducts;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    products = defaultProducts.map(p => ({ ...p }));
+    StoreDB.saveProducts(products);
   }
 
   const typeLabelMap = {
@@ -65,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const inpPrice = document.getElementById('inp-price');
 
   function saveProducts() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    StoreDB.saveProducts(products);
   }
 
   function renderProducts() {

@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
+  if (!StoreDB.currentStoreId()) return;
+  StoreDB.applyBrand(document.querySelector('.cafe-brand-badge'), '.brand-main', '.brand-sub');
   const svgIcons = {
     cup: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h12l-1.5 13h-9L6 6z"/><path d="M5 6h14"/><path d="M9 10h6"/></svg>`,
     coffee: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>`,
@@ -168,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return 'milk-tea';
   }
 
-  let savedProducts = JSON.parse(localStorage.getItem('lada_all_products'));
+  let savedProducts = StoreDB.getProducts();
   const baseList = Array.isArray(savedProducts) && savedProducts.length > 0 ? savedProducts : fallbackCatalog;
   const allProducts = baseList.map(p => ({
     ...p,
@@ -181,19 +183,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  const videoClips = [
-    { id: 'v1', title: 'วิดีโอแนะนำร้าน', duration: 'ค่าเริ่มต้น' },
-    { id: 'v2', title: 'คลิปชงกาแฟสดยามเช้า', duration: '0:15' },
-    { id: 'v3', title: 'คลิปเค้กและเบเกอรี่อบใหม่', duration: '0:20' },
-    { id: 'v4', title: 'คลิปโปรโมชันเครื่องดื่มคู่ขนม', duration: '0:12' }
-  ];
+  // คลังวิดีโอของร้าน (จัดการที่หน้า "จัดการวิดีโอ")
+  const videoClips = StoreDB.getVideos();
+  const NO_VIDEO = { id: 'none', title: 'ยังไม่ได้เลือกวิดีโอ' };
 
-  const screenId = localStorage.getItem('selectedScreenId') || '1';
-  const screenName = localStorage.getItem('selectedScreenName') || `จอที่ ${screenId}`;
-  const stateKey = `lada_tpl1_state_${screenId}`;
+  const screenId = StoreDB.getSelectedScreenId();
+  const screenObj = StoreDB.getScreen(screenId);
+  if (!screenObj) { window.location.replace('dashboard.html'); return; }
+  const screenName = screenObj.name;
 
   const defaultState = {
-    video: videoClips[0],
+    video: videoClips[0] || NO_VIDEO,
     beverages: allProducts.filter(p => p.cat === 'coffee' || p.cat === 'milk-tea').slice(0, 10),
     bakery: allProducts.filter(p => p.cat === 'bakery').slice(0, 4),
     recommended: allProducts.slice(0, 3),
@@ -205,11 +205,14 @@ document.addEventListener('DOMContentLoaded', () => {
   while (defaultState.recommended.length < 3) defaultState.recommended.push(allProducts[1] || allProducts[0]);
   while (defaultState.others.length < 3) defaultState.others.push(allProducts[17] || allProducts[0]);
 
-  let screenState = JSON.parse(localStorage.getItem(stateKey)) || defaultState;
+  let screenState = StoreDB.getScreenState(screenId) || defaultState;
 
   function persistState() {
-    localStorage.setItem(stateKey, JSON.stringify(screenState));
+    StoreDB.saveScreenState(screenId, screenState);
   }
+
+  // จอที่ยังไม่เคยตั้งค่า: บันทึกค่าเริ่มต้นทันที เพื่อให้หน้า TV มีเนื้อหาแสดง
+  if (!StoreDB.getScreenState(screenId)) persistState();
 
   const headerTitle = document.getElementById('editor-header-title');
   if (headerTitle) {
@@ -327,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mountSmartImages(othersBox);
     }
 
-    const vid = screenState.video || videoClips[0];
+    const vid = screenState.video || videoClips[0] || NO_VIDEO;
     document.getElementById('preview-video-title').textContent = vid.title;
   }
   renderCanvas();
@@ -336,12 +339,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const videoListEl = document.getElementById('pick-video-list');
 
   function openVideoPicker() {
-    videoListEl.innerHTML = videoClips.map(v => `
+    videoListEl.innerHTML = videoClips.length ? videoClips.map(v => `
       <button type="button" class="video-choice-btn" data-vid="${v.id}">
-        <span>${v.title}</span>
-        <small>${v.duration}</small>
+        <span>${StoreDB.escapeHtml(v.title)}</span>
+        <small>${StoreDB.escapeHtml(v.duration || (v.url ? 'ลิงก์วิดีโอ' : ''))}</small>
       </button>
-    `).join('');
+    `).join('') : '<p style="padding:10px;font-size:12px;">ยังไม่มีวิดีโอในคลัง — ไปเพิ่มที่เมนู "จัดการวิดีโอ" ก่อนครับ</p>';
 
     videoListEl.querySelectorAll('.video-choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -399,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-test-screen').addEventListener('click', () => {
     persistState();
-    const targetUrl = `tv-display.html?screen=${encodeURIComponent(screenId)}&ratio=16:9`;
+    const targetUrl = StoreDB.tvUrl(screenId, screenObj.ratio);
     const win = window.open(targetUrl, '_blank');
     if (!win) {
       window.location.href = targetUrl;
@@ -408,12 +411,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-publish-live').addEventListener('click', () => {
     persistState();
-    localStorage.setItem(`lada_live_published_${screenId}`, Date.now().toString());
+    StoreDB.publish(screenId);
     alert(`ส่งข้อมูลขึ้นโชว์บน "${screenName}" แบบเรียลไทม์เรียบร้อยแล้วครับ`);
   });
 
   document.getElementById('btn-refresh-data').addEventListener('click', () => {
-    screenState = JSON.parse(localStorage.getItem(stateKey)) || screenState;
+    screenState = StoreDB.getScreenState(screenId) || screenState;
     renderCanvas();
     alert('รีเฟรชข้อมูลหน้าจอเรียบร้อยแล้วครับ');
   });

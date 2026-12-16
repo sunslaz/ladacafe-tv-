@@ -1,24 +1,119 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const screenCards = document.querySelectorAll('.screen-card');
+  if (!StoreDB.currentStoreId()) return;
+  const esc = StoreDB.escapeHtml;
+  const store = StoreDB.getStore();
+  const grid = document.getElementById('screens-grid');
+  const modal = document.getElementById('screen-modal');
+  const inpName = document.getElementById('inp-screen-name');
+  const inpRatio = document.getElementById('inp-screen-ratio');
+  const toastEl = document.getElementById('toast');
+  let editingId = null;
 
-  screenCards.forEach(card => {
-    card.addEventListener('click', () => {
-      const screenId = card.getAttribute('data-screen-id');
-      const screenName = card.getAttribute('data-screen-name');
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
 
-      localStorage.setItem('selectedScreenId', screenId);
-      localStorage.setItem('selectedScreenName', screenName);
+  function previewHtml(screen) {
+    if (!screen.templateId) {
+      return '<div class="tv-screen-preview theme-empty"><span>ยังไม่ได้เลือกเทมเพลต</span></div>';
+    }
+    return `
+      <div class="tv-screen-preview theme-promo">
+        <div class="mock-promo-left"><div class="mock-cup"></div></div>
+        <div class="mock-promo-right">
+          <span class="mock-brand">${esc(store.name)}</span>
+          <strong>เมนูและวิดีโอ</strong>
+          <small>${esc(screen.templateId === 'lada-cafe' ? 'เทมเพลต LaDa Cafe' : screen.templateId)}</small>
+        </div>
+      </div>`;
+  }
 
-      window.location.href = `template-select.html?screen=${screenId}`;
-    });
+  function render() {
+    const screens = StoreDB.getScreens();
+    document.getElementById('dash-subtitle').textContent =
+      screens.length ? `ร้านของคุณมี ${screens.length} จอ • คลิกการ์ดเพื่อเลือกเทมเพลตและแก้ไขเนื้อหา`
+                     : 'ยังไม่มีจอ กด “เพิ่มจอ” เพื่อเริ่มสร้างจอแรกของร้าน';
+
+    const cards = screens.map(sc => `
+      <div class="screen-card" data-screen-id="${esc(sc.id)}">
+        <div class="screen-card-top">
+          <span class="screen-badge">${esc(sc.name)}</span>
+          <span class="screen-ratio">${esc(sc.ratio)} แนวนอน</span>
+        </div>
+        <div class="tv-bezel">${previewHtml(sc)}<div class="tv-stand"></div></div>
+        <div class="screen-card-bottom">
+          <div class="card-tools">
+            <button class="card-icon-btn" data-act="rename" title="เปลี่ยนชื่อ/สัดส่วน" type="button">✎</button>
+            <button class="card-icon-btn" data-act="open" title="เปิดหน้าทีวี" type="button">▶</button>
+            <button class="card-icon-btn" data-act="copy" title="คัดลอกลิงก์ทีวี" type="button">⧉</button>
+            <button class="card-icon-btn danger" data-act="delete" title="ลบจอ" type="button">🗑</button>
+          </div>
+          <button class="btn-edit-screen" data-act="edit" type="button">
+            <span>แก้ไขจอ</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+        </div>
+      </div>`).join('');
+
+    grid.innerHTML = cards + `
+      <div class="screen-card add-screen-card" id="card-add" role="button">
+        <div class="add-plus">+</div>
+        <div>เพิ่มจอใหม่</div>
+      </div>`;
+  }
+
+  function openModal(screen) {
+    editingId = screen ? screen.id : null;
+    document.getElementById('screen-modal-title').textContent = screen ? 'แก้ไขจอ' : 'เพิ่มจอใหม่';
+    inpName.value = screen ? screen.name : '';
+    inpRatio.value = screen ? screen.ratio : '16:9';
+    modal.classList.add('open');
+    setTimeout(() => inpName.focus(), 50);
+  }
+  function closeModal() { modal.classList.remove('open'); }
+
+  document.getElementById('btn-add-screen').addEventListener('click', () => openModal(null));
+  document.getElementById('btn-screen-cancel').addEventListener('click', closeModal);
+  document.getElementById('btn-screen-save').addEventListener('click', () => {
+    if (editingId) {
+      StoreDB.updateScreen(editingId, { name: inpName.value.trim() || 'จอไม่มีชื่อ', ratio: inpRatio.value });
+    } else {
+      StoreDB.addScreen({ name: inpName.value, ratio: inpRatio.value });
+    }
+    closeModal();
+    render();
+  });
+  inpName.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('btn-screen-save').click(); });
+
+  grid.addEventListener('click', async (e) => {
+    if (e.target.closest('#card-add')) { openModal(null); return; }
+    const card = e.target.closest('.screen-card[data-screen-id]');
+    if (!card) return;
+    const id = card.getAttribute('data-screen-id');
+    const screen = StoreDB.getScreen(id);
+    const btn = e.target.closest('[data-act]');
+    const act = btn ? btn.getAttribute('data-act') : 'edit';
+
+    if (act === 'rename') { openModal(screen); return; }
+    if (act === 'open') { window.open(StoreDB.tvUrl(id, screen.ratio), '_blank'); return; }
+    if (act === 'copy') {
+      const url = StoreDB.tvUrl(id, screen.ratio);
+      try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์ทีวีแล้ว'); }
+      catch (_) { window.prompt('คัดลอกลิงก์นี้ไปเปิดบนทีวี', url); }
+      return;
+    }
+    if (act === 'delete') {
+      if (confirm(`ลบ "${screen.name}" ?\nเนื้อหาที่ตั้งค่าไว้ในจอนี้จะหายทั้งหมด`)) {
+        StoreDB.removeScreen(id);
+        render();
+      }
+      return;
+    }
+    StoreDB.setSelectedScreen(id);
+    window.location.href = `template-select.html?screen=${encodeURIComponent(id)}`;
   });
 
-  const btnOpenTvAll = document.getElementById('btn-open-tv-all');
-  if (btnOpenTvAll) {
-    btnOpenTvAll.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const activeScreenId = localStorage.getItem('selectedScreenId') || '1';
-      window.location.href = `tv-display.html?screen=${encodeURIComponent(activeScreenId)}`;
-    });
-  }
+  render();
 });

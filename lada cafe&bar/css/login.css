@@ -1,0 +1,10 @@
+.login-wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-card{width:100%;max-width:400px;background:var(--bg-card);border:var(--border-warm);border-radius:20px;padding:26px 24px;box-shadow:0 14px 40px rgba(74,48,29,.16);}
+.login-brand{text-align:center;margin-bottom:16px;}
+.login-brand .logo{display:inline-block;background:linear-gradient(135deg,#E5BC7B,#C88A3E);color:#fff;font-weight:700;font-size:18px;padding:8px 18px;border-radius:12px;}
+.login-brand p{font-size:12px;color:var(--text-brown-mid);margin-top:8px;}
+.login-tabs{display:flex;gap:6px;background:#EFE2CE;border-radius:10px;padding:3px;margin-bottom:14px;}
+.login-tabs button{flex:1;border:none;background:transparent;padding:7px;border-radius:8px;font-size:12px;font-weight:600;color:var(--text-brown-mid);cursor:pointer;}
+.login-tabs button.active{background:#fff;color:var(--text-brown-dark);box-shadow:0 1px 4px rgba(0,0,0,.12);}
+.login-card .ui-btn{width:100%;padding:10px;font-size:13px;}
+.demo-box{margin-top:14px;font-size:11px;color:var(--text-brown-mid);background:rgba(255,255,255,.6);border-radius:10px;padding:8px 10px;line-height:1.55;}

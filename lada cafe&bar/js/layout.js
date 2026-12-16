@@ -1,4 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
+  if (!window.StoreDB || !StoreDB.requireLogin()) return;
+  const store = StoreDB.getStore();
+  const esc = StoreDB.escapeHtml;
+
   // 1. สร้างหน้าจอแจ้งเตือนให้หมุนแนวนอนอัตโนมัติในทุกหน้า
   const rotateHTML = `
     <div id="rotate-overlay" class="rotate-overlay">
@@ -61,7 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
     sidebarContainer.className = 'sidebar';
     sidebarContainer.innerHTML = `
       <div class="brand-logo">
-        <span>LaDaCafe' Bar</span>
+        ${store.logo ? `<img src="${store.logo}" alt="" style="max-height:26px;max-width:100%;display:block;margin:0 auto 3px;object-fit:contain;">` : ''}
+        <span>${esc(store.name)}</span>
       </div>
 
       <div class="user-profile">
@@ -71,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </svg>
         </div>
         <div class="user-info">
-          <div class="user-name">admin</div>
+          <div class="user-name">${esc(store.id)}</div>
           <div class="user-status"><span class="dot-online"></span> ออนไลน์</div>
         </div>
       </div>
@@ -79,6 +84,11 @@ document.addEventListener('DOMContentLoaded', () => {
       <nav class="nav-menu">
         ${navLinksHTML}
       </nav>
+
+      <button type="button" id="btn-logout" class="nav-item" style="border:none;background:transparent;cursor:pointer;width:100%;font-family:inherit;">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+        <span>ออกจากระบบ</span>
+      </button>
 
       <div class="system-status-card">
         <div class="status-header">
@@ -88,6 +98,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="status-time" id="last-update-time">อัปเดตล่าสุด<br>กำลังโหลด...</div>
       </div>
     `;
+  }
+
+  const btnLogout = document.getElementById('btn-logout');
+  if (btnLogout) {
+    btnLogout.addEventListener('click', () => {
+      StoreDB.logout();
+      window.location.href = 'login.html';
+    });
   }
 
   // 4. อัปเดตเวลาปัจจุบันแบบไทย (พ.ศ.)

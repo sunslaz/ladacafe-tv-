@@ -1,7 +1,32 @@
 document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
-  const screenId = params.get('screen') || localStorage.getItem('selectedScreenId') || '1';
-  const ratio = params.get('ratio') || '16:9';
+  // หน้า TV ไม่ต้องล็อกอิน: ระบุร้านและจอจาก URL ?store=...&screen=...
+  if (params.get('store')) StoreDB.useStore(params.get('store'));
+  const screenId = params.get('screen') || '';
+  const storeInfo = StoreDB.getStore();
+  const screenInfo = StoreDB.getScreen(screenId);
+  const ratio = params.get('ratio') || (screenInfo && screenInfo.ratio) || '16:9';
+
+  function showOverlay(msg) {
+    let ov = document.getElementById('tv-wait-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'tv-wait-overlay';
+      ov.style.cssText = 'white-space:pre-line;position:fixed;inset:0;z-index:9999;background:#2D1B0F;color:#F6E4CA;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Prompt,sans-serif;font-size:22px;padding:24px;';
+      document.body.appendChild(ov);
+    }
+    ov.textContent = msg;
+    ov.style.display = 'flex';
+  }
+  function hideOverlay() {
+    const ov = document.getElementById('tv-wait-overlay');
+    if (ov) ov.style.display = 'none';
+  }
+  if (!storeInfo || !screenInfo) {
+    showOverlay('ไม่พบร้านหรือจอนี้ กรุณาตรวจสอบลิงก์ (?store=...&screen=...)');
+    return;
+  }
+  StoreDB.applyBrand(document.getElementById('brand-slot'), '.brand-title', '.brand-subtitle');
 
   const stage = document.getElementById('tv-display-stage');
   if (stage && ratio === '21:9') {
@@ -183,6 +208,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function mountVideoPlayer(videoData) {
     const box = getVideoBox();
     if (!box) return;
+    if (!videoData || videoData.id === 'none') {
+      const old = box.querySelector('.tv-live-video-host');
+      if (old) old.remove();
+      return;
+    }
 
     const titleText = (videoData && videoData.title) || 'วิดีโอแนะนำร้าน';
     const vidTitle = document.getElementById('tv-video-title');
@@ -431,14 +461,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderTV() {
-    const stateKey = `lada_tpl1_state_${screenId}`;
-    let saved = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(stateKey));
-    } catch (_) {}
+    const saved = StoreDB.getScreenState(screenId);
+    if (!saved) {
+      showOverlay(`${storeInfo.name} • ${screenInfo.name}\nรอการตั้งค่าเนื้อหาจากหลังบ้าน...`);
+      return;
+    }
+    hideOverlay();
 
     const data = {
-      video: (saved && saved.video) || fallbackState.video,
+      video: saved.video || null,
       beverages: Array.isArray(saved && saved.beverages) && saved.beverages.length ? saved.beverages : fallbackState.beverages,
       bakery: Array.isArray(saved && saved.bakery) && saved.bakery.length ? saved.bakery : fallbackState.bakery,
       recommended: Array.isArray(saved && saved.recommended) && saved.recommended.length ? saved.recommended : fallbackState.recommended,
@@ -504,9 +535,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   renderTV();
 
-  window.addEventListener('storage', (e) => {
-    if (e.key === `lada_tpl1_state_${screenId}` || e.key === `lada_live_published_${screenId}`) {
-      renderTV();
-    }
-  });
+  // อัปเดตสดเมื่อหลังบ้านแก้ไข (ต่อ Firebase แล้วจะเป็น onSnapshot)
+  StoreDB.subscribe(screenId, renderTV);
 });

@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>จัดการวิดีโอ - LaDaCafe' Bar</title>
+  <title>จัดการวิดีโอ - ระบบจัดการจอ TV</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/common-ui.css">
+  <link rel="stylesheet" href="../css/video.css">
+  <script src="../js/stage.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -19,20 +22,30 @@
           </div>
           <div>
             <h1>จัดการวิดีโอ</h1>
-            <p>อัปโหลดและเลือกวิดีโอโปรโมทสำหรับขึ้นแสดงบนหน้าจอ</p>
+            <p>เก็บคลังวิดีโอของร้าน แล้วไปเลือกใช้ในแต่ละจอตอนแก้ไขเทมเพลต</p>
           </div>
         </div>
       </header>
 
-      <section class="workspace-body">
-        <div class="empty-page-box">
-          <h2>หน้า 3: จัดการวิดีโอ (video.html)</h2>
-          <p>พื้นที่สำหรับจัดการคลังวิดีโอพื้นหลังและโฆษณา</p>
+      <section class="workspace-body" style="display:block;overflow-y:auto;">
+        <div class="ui-panel" style="max-width:760px;margin-bottom:12px;">
+          <h2>เพิ่มวิดีโอเข้าคลังของร้าน</h2>
+          <div class="ui-field"><label for="inp-vid-title">ชื่อวิดีโอ</label><input id="inp-vid-title" placeholder="เช่น โปรโมชันหน้าฝน"></div>
+          <div class="ui-field"><label for="inp-vid-url">ลิงก์วิดีโอ (YouTube หรือไฟล์ .mp4)</label><input id="inp-vid-url" placeholder="https://www.youtube.com/watch?v=... หรือ https://.../clip.mp4"></div>
+          <div class="ui-error" id="vid-error"></div>
+          <button class="ui-btn ui-btn-primary" id="btn-add-video" type="button">+ เพิ่มวิดีโอ</button>
+          <p class="ui-hint" style="margin-top:8px;">ตอนนี้เพิ่มด้วยลิงก์ก่อน เมื่อเชื่อม Firebase Storage แล้วจะอัปโหลดไฟล์จากเครื่องได้โดยตรง</p>
+        </div>
+        <div class="ui-panel" style="max-width:760px;">
+          <h2>คลังวิดีโอ (<span id="vid-count">0</span>)</h2>
+          <div id="video-list"></div>
         </div>
       </section>
     </main>
   </div>
 
+  <script src="../js/store-db.js"></script>
   <script src="../js/layout.js"></script>
+  <script src="../js/video.js"></script>
 </body>
 </html>

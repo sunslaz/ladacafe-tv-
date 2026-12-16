@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ตั้งค่าการแสดงผล - LaDaCafe' Bar</title>
+  <title>ตั้งค่าการแสดงผล - ระบบจัดการจอ TV</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/common-ui.css">
+  <script src="../js/stage.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -24,15 +26,36 @@
         </div>
       </header>
 
-      <section class="workspace-body">
-        <div class="empty-page-box">
-          <h2>หน้า 4: ตั้งค่าการแสดงผล (settings.html)</h2>
-          <p>พื้นที่สำหรับตั้งค่าหน้าจอทีวีและระบบซิงค์</p>
+      <section class="workspace-body" style="display:block;overflow-y:auto;">
+        <div class="ui-panel" style="max-width:760px;margin-bottom:12px;">
+          <h2>ข้อมูลและโลโก้ร้าน</h2>
+          <div class="ui-field"><label>รหัสร้าน (ใช้ล็อกอิน แก้ไขไม่ได้)</label><input id="inp-store-code" disabled></div>
+          <div class="ui-field"><label for="inp-store-name">ชื่อร้าน</label><input id="inp-store-name"></div>
+          <div class="ui-field"><label for="inp-brand-main">ข้อความแบรนด์บนจอ (บรรทัดใหญ่)</label><input id="inp-brand-main" placeholder="เช่น LaDa"></div>
+          <div class="ui-field"><label for="inp-brand-sub">ข้อความแบรนด์บนจอ (บรรทัดเล็ก)</label><input id="inp-brand-sub" placeholder="เช่น Café Bar"></div>
+          <div class="ui-field">
+            <label for="inp-logo">โลโก้ร้าน (ถ้าอัปโหลด จะแสดงแทนข้อความแบรนด์)</label>
+            <input id="inp-logo" type="file" accept="image/*">
+            <div id="logo-preview" style="margin-top:6px;"></div>
+          </div>
+          <div class="ui-error" id="set-error"></div>
+          <div style="display:flex;gap:8px;">
+            <button class="ui-btn ui-btn-primary" id="btn-save-settings" type="button">บันทึก</button>
+            <button class="ui-btn ui-btn-ghost" id="btn-remove-logo" type="button">ลบโลโก้</button>
+          </div>
+        </div>
+        <div class="ui-panel" style="max-width:760px;">
+          <h2>ลิงก์เปิดบนทีวีของแต่ละจอ</h2>
+          <p class="ui-hint" style="margin-bottom:8px;">เปิดลิงก์นี้บนเบราว์เซอร์ของทีวีแล้วกดเต็มจอ จอจะอัปเดตตามที่แก้ในหลังบ้านเอง</p>
+          <div id="tv-links"></div>
         </div>
       </section>
     </main>
   </div>
+  <div class="ui-toast" id="toast"></div>
 
+  <script src="../js/store-db.js"></script>
   <script src="../js/layout.js"></script>
+  <script src="../js/settings.js"></script>
 </body>
 </html>

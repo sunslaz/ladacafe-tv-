@@ -1,26 +1,26 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const screenId = urlParams.get('screen') || localStorage.getItem('selectedScreenId') || '1';
-  const screenName = localStorage.getItem('selectedScreenName') || `จอที่ ${screenId}`;
+  if (!StoreDB.currentStoreId()) return;
+  const screenId = StoreDB.getSelectedScreenId();
+  const screen = StoreDB.getScreen(screenId);
+  if (!screen) { window.location.replace('dashboard.html'); return; }
+  StoreDB.setSelectedScreen(screenId);
 
   const titleEl = document.getElementById('target-screen-title');
-  if (titleEl) {
-    titleEl.textContent = `เลือกเทมเพลต • ${screenName}`;
-  }
+  if (titleEl) titleEl.textContent = `เลือกเทมเพลต • ${screen.name}`;
 
   const tplCards = document.querySelectorAll('.tpl-card');
+
+  // ไฮไลต์เทมเพลตที่จอนี้ใช้อยู่
+  tplCards.forEach(c => c.classList.toggle('selected', c.getAttribute('data-tpl-id') === screen.templateId));
 
   tplCards.forEach(card => {
     card.addEventListener('click', () => {
       const tplId = card.getAttribute('data-tpl-id');
       const tplName = card.getAttribute('data-tpl-name');
 
-      localStorage.setItem('selectedScreenId', screenId);
-      localStorage.setItem('selectedTemplateId', tplId);
-      localStorage.setItem('selectedTemplateName', tplName);
-
       if (tplId === 'lada-cafe') {
-        window.location.href = `template-editor.html?screen=${screenId}&tpl=${tplId}`;
+        StoreDB.updateScreen(screenId, { templateId: tplId });
+        window.location.href = `template-editor.html?screen=${encodeURIComponent(screenId)}&tpl=${tplId}`;
       } else {
         tplCards.forEach(c => c.classList.remove('selected'));
         card.classList.add('selected');

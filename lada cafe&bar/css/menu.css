@@ -103,7 +103,7 @@
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   padding-right: 2px;
   align-content: start;
@@ -336,3 +336,6 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.menu-grid-container > * { min-width: 0; }
+.product-actions { flex-shrink: 0; }

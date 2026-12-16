@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เข้าสู่ระบบ - ระบบจัดการจอ TV</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/common-ui.css">
+  <link rel="stylesheet" href="../css/login.css">
+  <script src="../js/stage.js"></script>
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="logo">TV Menu Control</span>
+        <p>ระบบกลางจัดการจอเมนู/วิดีโอสำหรับร้านอาหารและคาเฟ่</p>
+      </div>
+
+      <div class="login-tabs">
+        <button type="button" id="tab-login" class="active">เข้าสู่ระบบ</button>
+        <button type="button" id="tab-register">สมัครร้านใหม่</button>
+      </div>
+
+      <div class="ui-field"><label for="inp-store-id">รหัสร้าน</label><input id="inp-store-id" autocomplete="username" placeholder="เช่น lada"></div>
+      <div class="ui-field" id="row-name" style="display:none"><label for="inp-store-name">ชื่อร้าน</label><input id="inp-store-name" placeholder="เช่น LaDaCafe' Bar"></div>
+      <div class="ui-field"><label for="inp-password">รหัสผ่าน</label><input id="inp-password" type="password" autocomplete="current-password" placeholder="อย่างน้อย 4 ตัว"></div>
+      <div class="ui-error" id="login-error"></div>
+      <button class="ui-btn ui-btn-primary" id="btn-submit" type="button">เข้าสู่ระบบ</button>
+
+      <div class="demo-box">
+        ร้านตัวอย่างสำหรับทดลอง:<br>
+        <b>lada</b> / 1234 (มีเมนูและจอตัวอย่างครบ) &nbsp;•&nbsp; <b>demo</b> / 1234 (ร้านว่าง)
+      </div>
+    </div>
+  </div>
+  <script src="../js/store-db.js"></script>
+  <script src="../js/login.js"></script>
+</body>
+</html>
