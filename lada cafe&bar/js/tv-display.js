@@ -1,4 +1,16 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const screenId = params.get('screen') || localStorage.getItem('selectedScreenId') || '1';
+  const ratio = params.get('ratio') || '16:9';
+
+  const stage = document.getElementById('tv-display-stage');
+  if (stage && ratio === '21:9') {
+    stage.style.aspectRatio = '21 / 9';
+  }
+
+  const oldStyle = document.getElementById('lada-tv-layout-fix');
+  if (oldStyle) oldStyle.remove();
+
   const svgIcons = {
     cup: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h12l-1.5 13h-9L6 6z"/><path d="M5 6h14"/><path d="M9 10h6"/></svg>`,
     coffee: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>`,
@@ -9,118 +21,351 @@ document.addEventListener('DOMContentLoaded', () => {
     water: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`
   };
 
+  const assetFiles = [
+    'Blueberry Soda.jpg',
+    'Cappuccino.jpg',
+    'Cocoa.jpg',
+    'Green Tea.jpg',
+    'Latte.jpg',
+    'Lemon Soda.jpg',
+    'Matcha Latte.jpg',
+    'Pink Milk.jpg',
+    'Red Soda.jpg',
+    'Thai Tea.jpg'
+  ];
+
+  const nameToFile = {
+    'ลาเต้เย็น': 'Latte.jpg',
+    'คาปูชิโน่': 'Cappuccino.jpg',
+    'มัทฉะลาเต้': 'Matcha Latte.jpg',
+    'มัทฉะครีม': 'Matcha Latte.jpg',
+    'ชาไทย': 'Thai Tea.jpg',
+    'โกโก้': 'Cocoa.jpg',
+    'ชาเขียว': 'Green Tea.jpg',
+    'เลมอนโซดา': 'Lemon Soda.jpg',
+    'นมชมพูสตรอว์เบอร์รี่': 'Pink Milk.jpg',
+    'บลูเบอร์รี่โซดา': 'Blueberry Soda.jpg',
+    'แดงโซดา': 'Red Soda.jpg',
+    'สตรอว์เบอร์รี่โซดา': 'Red Soda.jpg'
+  };
+
+  const nameToSub = {
+    'ลาเต้เย็น': 'Iced Latte',
+    'อเมริกาโน่': 'Americano',
+    'คาปูชิโน่': 'Cappuccino',
+    'คาราเมลมัคคิอาโต': 'Caramel Macchiato',
+    'มัทฉะลาเต้': 'Matcha Latte',
+    'ชาไทย': 'Thai Tea',
+    'โกโก้': 'Cocoa',
+    'ชาเขียว': 'Green Tea',
+    'เลมอนโซดา': 'Lemon Soda',
+    'ยูซุโซดา': 'Yuzu Soda',
+    'สตรอว์เบอร์รี่โซดา': 'Strawberry Soda',
+    'นมชมพูสตรอว์เบอร์รี่': 'Strawberry Milk',
+    'มัทฉะครีม': 'Matcha Cream',
+    'เค้กช็อกโกแลต': 'Chocolate Cake',
+    'ชีสเค้ก': 'Cheese Cake',
+    'ครัวซองต์': 'Croissant',
+    'บราวนี่': 'Brownie',
+    'น้ำเปล่า': 'Drinking Water',
+    'โซดา': 'Soda',
+    'วิปครีม': 'Whipped Cream'
+  };
+
+  function getSubText(item) {
+    if (item && item.sub) return item.sub;
+    const name = ((item && item.name) || '').trim();
+    if (nameToSub[name]) return nameToSub[name];
+    for (const [k, v] of Object.entries(nameToSub)) {
+      if (name.includes(k)) return v;
+    }
+    return '';
+  }
+
+  function getCandidateUrls(item) {
+    if (!item) return [];
+    const name = (item.name || '').trim();
+    let filename = nameToFile[name] || '';
+    if (!filename && item.image) {
+      filename = String(item.image).split('/').pop();
+    }
+    if (!filename) {
+      for (const [k, f] of Object.entries(nameToFile)) {
+        if (name.includes(k)) {
+          filename = f;
+          break;
+        }
+      }
+    }
+    if (!filename || !assetFiles.includes(filename)) return [];
+
+    const prefixes = ['assets/', './assets/', '../assets/', '/assets/'];
+    const variants = [filename, filename.toLowerCase()];
+    const urls = [];
+    prefixes.forEach(p => {
+      variants.forEach(v => {
+        urls.push(encodeURI(p + v));
+      });
+    });
+    return [...new Set(urls)];
+  }
+
   function getIconSvg(key) {
     return svgIcons[key] || svgIcons.cup;
   }
 
-  function applyBackgroundImage(imgPath) {
-    const bgLayer = document.getElementById('bg-artwork-layer');
-    if (!bgLayer || !imgPath) return;
-    bgLayer.style.backgroundImage = `
-      linear-gradient(180deg, rgba(255, 249, 238, 0.14) 0%, rgba(56, 33, 15, 0.12) 100%),
-      url('${imgPath}'),
-      linear-gradient(135deg, #F8E8CE 0%, #EAD0A8 55%, #DFBC8B 100%)
+  function mountTvImages(container) {
+    container.querySelectorAll('[data-tv-candidates]').forEach(holder => {
+      const candidates = JSON.parse(holder.getAttribute('data-tv-candidates') || '[]');
+      const fallbackIcon = holder.getAttribute('data-fallback-icon') || 'cup';
+      const altText = holder.getAttribute('data-alt') || '';
+      const mode = holder.getAttribute('data-mode') || 'card';
+      const zoom = parseFloat(holder.getAttribute('data-zoom') || '1.35');
+
+      if (!candidates.length) return;
+
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= candidates.length) {
+          if (mode === 'card') {
+            holder.innerHTML = `<span style="width:18px;height:18px;color:#5E3419;display:flex;align-items:center;justify-content:center;">${getIconSvg(fallbackIcon)}</span>`;
+          } else {
+            holder.outerHTML = `<span style="width:12px;height:12px;color:#5E3419;display:inline-flex;align-items:center;justify-content:center;">${getIconSvg(fallbackIcon)}</span>`;
+          }
+          return;
+        }
+        const url = candidates[idx++];
+        const testImg = new Image();
+        testImg.onload = () => {
+          if (!holder.isConnected) return;
+          if (mode === 'card') {
+            holder.innerHTML = `<img src="${url}" alt="${altText}" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(${zoom});transform-origin:center center;mix-blend-mode:multiply;background:transparent;display:block;pointer-events:none;">`;
+          } else {
+            holder.outerHTML = `<img src="${url}" alt="${altText}" style="width:14px;height:18px;object-fit:contain;mix-blend-mode:multiply;background:transparent;flex-shrink:0;">`;
+          }
+        };
+        testImg.onerror = tryNext;
+        testImg.src = url;
+      };
+
+      tryNext();
+    });
+  }
+
+  function renderTvVisual(item, zoom) {
+    const urls = getCandidateUrls(item);
+    const frameStyle = 'width:100%;flex:1 1 auto;min-height:0;padding:1px;background:transparent;border:none;box-shadow:none;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative;';
+    if (!urls.length) {
+      return `<div class="tv-photo-frame" style="${frameStyle}"><span style="width:18px;height:18px;color:#5E3419;display:flex;align-items:center;justify-content:center;">${getIconSvg(item.icon)}</span></div>`;
+    }
+    const safeAttr = JSON.stringify(urls).replace(/"/g, '&quot;');
+    return `
+      <div class="tv-photo-frame" style="${frameStyle}" data-mode="card" data-zoom="${zoom}" data-tv-candidates="${safeAttr}" data-fallback-icon="${item.icon || 'cup'}" data-alt="${item.name || ''}">
+        <span style="width:18px;height:18px;color:#5E3419;display:flex;align-items:center;justify-content:center;">${getIconSvg(item.icon)}</span>
+      </div>
     `;
   }
 
-  const params = new URLSearchParams(window.location.search);
-  const screenId = params.get('screen') || localStorage.getItem('selectedScreenId') || '1';
-  const customBg = params.get('bg') || localStorage.getItem('lada_tv_bg_url');
-  if (customBg) {
-    applyBackgroundImage(customBg);
-  }
-
-  const fallbackBoard = {
-    videoTitle: 'วิดีโอแนะนำร้าน',
-    beverages: Array.from({ length: 10 }, (_, idx) => ({
-      icon: idx % 3 === 0 ? 'coffee' : idx % 3 === 1 ? 'matcha' : 'cup',
-      name: `เครื่องดื่ม ${idx + 1}`,
-      sub: `Beverage ${idx + 1}`,
-      price: '70.-'
-    })),
-    bakery: Array.from({ length: 4 }, (_, idx) => ({
-      icon: idx === 2 ? 'croissant' : 'cake',
-      name: `เบเกอรี่ ${idx + 1}`,
-      sub: `Bakery ${idx + 1}`,
-      price: '85.-'
-    })),
-    recommended: Array.from({ length: 3 }, (_, idx) => ({
-      icon: idx === 1 ? 'citrus' : 'cup',
-      name: `เมนูแนะนำ ${idx + 1}`,
-      sub: `Special ${idx + 1}`,
-      price: '80.-'
-    })),
-    others: Array.from({ length: 3 }, (_, idx) => ({
-      icon: idx === 2 ? 'cake' : 'water',
-      name: `เพิ่มเติม ${idx + 1}`,
-      sub: `Extra ${idx + 1}`,
-      price: '15.-'
-    }))
+  const fallbackState = {
+    video: { title: 'วิดีโอแนะนำร้าน' },
+    beverages: [
+      { icon: 'coffee', name: 'ลาเต้เย็น', sub: 'Iced Latte', price: '75.-' },
+      { icon: 'coffee', name: 'อเมริกาโน่', sub: 'Americano', price: '65.-' },
+      { icon: 'coffee', name: 'คาปูชิโน่', sub: 'Cappuccino', price: '75.-' },
+      { icon: 'matcha', name: 'มัทฉะลาเต้', sub: 'Matcha Latte', price: '85.-' },
+      { icon: 'cup', name: 'ชาไทย', sub: 'Thai Tea', price: '65.-' },
+      { icon: 'cup', name: 'โกโก้', sub: 'Cocoa', price: '70.-' },
+      { icon: 'matcha', name: 'ชาเขียว', sub: 'Green Tea', price: '65.-' },
+      { icon: 'citrus', name: 'เลมอนโซดา', sub: 'Lemon Soda', price: '65.-' },
+      { icon: 'citrus', name: 'ยูซุโซดา', sub: 'Yuzu Soda', price: '70.-' },
+      { icon: 'citrus', name: 'สตรอว์เบอร์รี่โซดา', sub: 'Strawberry Soda', price: '70.-' }
+    ],
+    bakery: [
+      { icon: 'cake', name: 'เค้กช็อกโกแลต', sub: 'Chocolate Cake', price: '95.-' },
+      { icon: 'cake', name: 'ชีสเค้ก', sub: 'Cheese Cake', price: '100.-' },
+      { icon: 'croissant', name: 'ครัวซองต์', sub: 'Croissant', price: '80.-' },
+      { icon: 'cake', name: 'บราวนี่', sub: 'Brownie', price: '75.-' }
+    ],
+    recommended: [
+      { icon: 'coffee', name: 'คาราเมลมัคคิอาโต', sub: 'Caramel Macchiato', price: '85.-' },
+      { icon: 'cup', name: 'นมชมพูสตรอว์เบอร์รี่', sub: 'Strawberry Milk', price: '75.-' },
+      { icon: 'matcha', name: 'มัทฉะครีม', sub: 'Matcha Cream', price: '95.-' }
+    ],
+    others: [
+      { icon: 'water', name: 'น้ำเปล่า', sub: 'Drinking Water', price: '15.-' },
+      { icon: 'water', name: 'โซดา', sub: 'Soda', price: '20.-' },
+      { icon: 'cake', name: 'วิปครีม', sub: 'Whipped Cream', price: '15.-' }
+    ]
   };
 
-  function getBoardData() {
+  function getRightMenuBoxes() {
+    const stageRect = (stage || document.body).getBoundingClientRect();
+    const minLeft = stageRect.left + stageRect.width * 0.25;
+
+    const candidates = Array.from(document.querySelectorAll('div')).filter(d => {
+      const st = window.getComputedStyle(d);
+      const r = d.getBoundingClientRect();
+      const hasBackdrop = st.backdropFilter && st.backdropFilter !== 'none';
+      const isRightSide = r.left >= minLeft && r.width > 120 && r.height > 60;
+      if (!hasBackdrop || !isRightSide) return false;
+
+      const insideAnotherGlass = d.parentElement && d.parentElement.closest('div') && Array.from(d.parentElement.querySelectorAll('div')).some(sib => {
+        if (sib === d || !sib.contains(d)) return false;
+        const sSt = window.getComputedStyle(sib);
+        return sSt.backdropFilter && sSt.backdropFilter !== 'none';
+      });
+      return !insideAnotherGlass;
+    });
+
+    candidates.forEach(box => {
+      box.querySelectorAll('.tv-clean-inner').forEach(old => old.remove());
+    });
+
+    const sorted = candidates.sort((a, b) => {
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      const rowDiff = ra.top - rb.top;
+      if (Math.abs(rowDiff) > 40) return rowDiff;
+      return ra.left - rb.left;
+    });
+
+    return {
+      beveragesBox: document.getElementById('tv-beverages') || sorted[0] || null,
+      bakeryBox: document.getElementById('tv-bakery') || sorted[1] || null,
+      recommendedBox: document.getElementById('tv-recommended') || sorted[2] || null,
+      othersBox: document.getElementById('tv-others') || sorted[3] || null
+    };
+  }
+
+  function prepareHost(el, slotName) {
+    if (!el) return null;
+    if (el.id === `tv-${slotName}`) {
+      el.style.background = 'transparent';
+      el.style.overflow = 'visible';
+      return el;
+    }
+    let inner = el.querySelector(`.tv-clean-inner[data-slot="${slotName}"]`);
+    if (!inner) {
+      inner = document.createElement('div');
+      inner.className = 'tv-clean-inner';
+      inner.setAttribute('data-slot', slotName);
+      el.style.overflow = 'visible';
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.appendChild(inner);
+    }
+    return inner;
+  }
+
+  function adjustTopBottomBalance(boxes) {
+    [boxes.beveragesBox, boxes.bakeryBox].forEach(topBox => {
+      if (!topBox) return;
+      topBox.style.overflow = 'visible';
+      topBox.style.paddingBottom = '10px';
+      topBox.style.transform = 'translateY(4px)';
+      topBox.style.transformOrigin = 'top center';
+
+      const prevEl = topBox.previousElementSibling;
+      if (prevEl && prevEl.getBoundingClientRect().height < 70) {
+        prevEl.style.transform = 'translateY(3px)';
+      }
+    });
+
+    [boxes.recommendedBox, boxes.othersBox].forEach(botBox => {
+      if (!botBox) return;
+      botBox.style.transform = 'translateY(7px) scale(0.92)';
+      botBox.style.transformOrigin = 'bottom center';
+
+      const prevEl = botBox.previousElementSibling;
+      if (prevEl && prevEl.getBoundingClientRect().height < 70) {
+        prevEl.style.position = 'relative';
+        prevEl.style.zIndex = '5';
+        prevEl.style.transform = 'translateY(7px)';
+      }
+    });
+  }
+
+  function renderTV() {
+    const stateKey = `lada_tpl1_state_${screenId}`;
+    let saved = null;
     try {
-      const raw = JSON.parse(localStorage.getItem(`lada_tpl1_state_${screenId}`));
-      if (!raw) return fallbackBoard;
-      return {
-        videoTitle: raw.video?.title || fallbackBoard.videoTitle,
-        beverages: Array.isArray(raw.beverages) && raw.beverages.length ? raw.beverages : fallbackBoard.beverages,
-        bakery: Array.isArray(raw.bakery) && raw.bakery.length ? raw.bakery : fallbackBoard.bakery,
-        recommended: Array.isArray(raw.recommended) && raw.recommended.length ? raw.recommended : fallbackBoard.recommended,
-        others: Array.isArray(raw.others) && raw.others.length ? raw.others : fallbackBoard.others
-      };
-    } catch (_) {
-      return fallbackBoard;
+      saved = JSON.parse(localStorage.getItem(stateKey));
+    } catch (_) {}
+
+    const data = {
+      video: (saved && saved.video) || fallbackState.video,
+      beverages: Array.isArray(saved && saved.beverages) && saved.beverages.length ? saved.beverages : fallbackState.beverages,
+      bakery: Array.isArray(saved && saved.bakery) && saved.bakery.length ? saved.bakery : fallbackState.bakery,
+      recommended: Array.isArray(saved && saved.recommended) && saved.recommended.length ? saved.recommended : fallbackState.recommended,
+      others: Array.isArray(saved && saved.others) && saved.others.length ? saved.others : fallbackState.others
+    };
+
+    const vidTitle = document.getElementById('tv-video-title');
+    if (vidTitle && data.video) {
+      vidTitle.textContent = data.video.title;
+    }
+
+    const boxes = getRightMenuBoxes();
+    adjustTopBottomBalance(boxes);
+    const { beveragesBox, bakeryBox, recommendedBox, othersBox } = boxes;
+
+    const fillGrid = (rawHost, slotName, list, zoom, cols, limit) => {
+      const box = prepareHost(rawHost, slotName);
+      if (!box) return;
+      const items = list.slice(0, limit);
+      box.style.cssText = `width:100%;height:100%;padding:2px 4px;overflow:visible;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:2px 4px;align-items:stretch;justify-items:center;background:transparent;box-sizing:border-box;`;
+      box.innerHTML = items.map(item => {
+        const sub = getSubText(item);
+        return `
+          <div class="tv-item" style="background:transparent;border:none;box-shadow:none;padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;text-align:center;min-width:0;width:100%;height:100%;">
+            ${renderTvVisual(item, zoom)}
+            <div class="tv-text-zone" style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:0.5px;width:100%;padding-bottom:1px;z-index:2;background:transparent;">
+              <div class="tv-item-name" style="font-size:8.4px;font-weight:800;color:#3E2414;line-height:1.05;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(255,255,255,0.92);">${item.name || ''}</div>
+              <div class="tv-item-sub" style="font-size:6.6px;font-weight:600;color:#5C3A21;line-height:1.05;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(255,255,255,0.92);">${sub}</div>
+              <div class="tv-item-price" style="background:#5E3419;color:#FFFDF9;font-size:7.6px;font-weight:700;padding:0 6px;border-radius:99px;line-height:1.25;margin-top:0.5px;">${item.price || ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      mountTvImages(box);
+    };
+
+    fillGrid(beveragesBox, 'beverages', data.beverages, 1.35, 5, 10);
+    fillGrid(bakeryBox, 'bakery', data.bakery, 1.35, 2, 4);
+    fillGrid(recommendedBox, 'recommended', data.recommended, 1.3, 3, 3);
+
+    const othersHost = prepareHost(othersBox, 'others');
+    if (othersHost) {
+      const items = data.others.slice(0, 3);
+      othersHost.style.cssText = 'width:100%;height:100%;padding:4px 8px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:4px;background:transparent;box-sizing:border-box;';
+      othersHost.innerHTML = items.map(item => {
+        const sub = getSubText(item);
+        const urls = getCandidateUrls(item);
+        const safeAttr = JSON.stringify(urls).replace(/"/g, '&quot;');
+        const leadEl = urls.length
+          ? `<span data-mode="row" data-tv-candidates="${safeAttr}" data-fallback-icon="${item.icon || 'cup'}" data-alt="${item.name || ''}"><span style="width:12px;height:12px;color:#5E3419;display:inline-flex;">${getIconSvg(item.icon)}</span></span>`
+          : `<span style="width:12px;height:12px;color:#5E3419;display:inline-flex;">${getIconSvg(item.icon)}</span>`;
+        return `
+          <div class="tv-other-row" style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:transparent;padding:1px 2px;font-size:8px;font-weight:700;color:#3E2414;line-height:1.1;min-width:0;">
+            <span class="tv-other-left" style="display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto;">
+              ${leadEl}
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name || ''}</span>
+              <small style="font-size:6.4px;font-weight:600;color:#5C3A21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sub}</small>
+            </span>
+            <strong style="color:#5E3419;font-size:8.2px;white-space:nowrap;flex-shrink:0;">${item.price || ''}</strong>
+          </div>
+        `;
+      }).join('');
+      mountTvImages(othersHost);
     }
   }
 
-  function renderGridSlots(containerId, items, limit) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-    const list = items.slice(0, limit);
-    el.innerHTML = list.map(item => `
-      <div class="sub-slot-card">
-        <div class="sub-slot-art">${getIconSvg(item.icon)}</div>
-        <div class="sub-slot-title">${item.name}</div>
-        <div class="sub-slot-sub">${item.sub || ''}</div>
-        <div class="sub-slot-price">${item.price}</div>
-      </div>
-    `).join('');
-  }
-
-  function renderOthersSlots(containerId, items) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-    el.innerHTML = items.slice(0, 3).map(item => `
-      <div class="sub-other-item">
-        <div class="sub-other-left">
-          ${getIconSvg(item.icon)}
-          <span class="sub-other-name">${item.name}</span>
-          <span class="sub-other-en">${item.sub || ''}</span>
-        </div>
-        <span class="sub-other-price">${item.price}</span>
-      </div>
-    `).join('');
-  }
-
-  function renderBoard() {
-    const data = getBoardData();
-    renderGridSlots('subgrid-beverages', data.beverages, 10);
-    renderGridSlots('subgrid-bakery', data.bakery, 4);
-    renderGridSlots('subgrid-recommended', data.recommended, 3);
-    renderOthersSlots('sublist-others', data.others);
-
-    const vidCaption = document.getElementById('video-slot-caption');
-    if (vidCaption) {
-      vidCaption.textContent = data.videoTitle;
-    }
-  }
-
-  renderBoard();
+  renderTV();
 
   window.addEventListener('storage', (e) => {
     if (e.key === `lada_tpl1_state_${screenId}` || e.key === `lada_live_published_${screenId}`) {
-      renderBoard();
+      renderTV();
     }
   });
 });

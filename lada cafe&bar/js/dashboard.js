@@ -12,4 +12,13 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.href = `template-select.html?screen=${screenId}`;
     });
   });
+
+  const btnOpenTvAll = document.getElementById('btn-open-tv-all');
+  if (btnOpenTvAll) {
+    btnOpenTvAll.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const activeScreenId = localStorage.getItem('selectedScreenId') || '1';
+      window.location.href = `tv-display.html?screen=${encodeURIComponent(activeScreenId)}`;
+    });
+  }
 });
