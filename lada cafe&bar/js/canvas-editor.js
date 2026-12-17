@@ -1,14 +1,11 @@
 /* =====================================================================
-   canvas-editor.js — หน้าแก้ไขเทมเพลต "แคนวาสอิสระ"
-   - แตะบล็อกเพื่อเลือก / ลากเพื่อย้าย / ลากมุมเพื่อย่อ-ขยาย
-   - เพิ่มบล็อกได้ไม่จำกัด: ข้อความ โลโก้ รูป วิดีโอ เมนู กล่องสี
-   - ตั้งค่าพื้นหลังได้ (สีเดียว / ไล่สี / รูปภาพ)
-   - บันทึกอัตโนมัติ และหน้าทีวีอัปเดตตาม
+   canvas-editor.js v2 — ตัวแก้ไขแคนวาสอิสระ (ชุดทำป้ายโฆษณา/บิลบอร์ด)
    ===================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   if (!StoreDB.currentStoreId()) return;
   const esc = StoreDB.escapeHtml;
   const $ = (id) => document.getElementById(id);
+  const CR = CanvasRender;
 
   const screenId = StoreDB.getSelectedScreenId();
   const screen = StoreDB.getScreen(screenId);
@@ -22,226 +19,227 @@ document.addEventListener('DOMContentLoaded', () => {
   $('ce-tpl').href = `template-select.html?screen=${encodeURIComponent(screenId)}`;
   $('ce-open-tv').addEventListener('click', () => window.open(StoreDB.tvUrl(screenId, screen.ratio), '_blank'));
 
-  const cv = $('cv');
-  const wrap = $('ce-wrap');
-  const panel = $('ce-panel');
-  const fileInput = $('ce-file');
+  const cv = $('cv'), wrap = $('ce-wrap'), panel = $('ce-panel');
+  const fileInput = $('ce-file'), filesInput = $('ce-files');
 
   /* ---------- ข้อมูล ---------- */
-  let products = StoreDB.ensureProducts();
-  const getCtx = () => ({ store: StoreDB.getStore(), products, videos: StoreDB.getVideos(), live: false, warn: true });
+  const products = StoreDB.ensureProducts();
+  const getCtx = (live) => ({ store: StoreDB.getStore(), products, videos: StoreDB.getVideos(), live: !!live, warn: !live, editor: !live, ar: ratio });
 
   let state = StoreDB.getScreenState(screenId);
   if (!state || state.kind !== 'free-canvas') {
-    state = CanvasRender.defaultState(getCtx());
+    state = CR.defaultState(getCtx());
     try { StoreDB.saveScreenState(screenId, state); } catch (_) {}
   }
-  state.blocks = state.blocks || [];
-  state.bg = state.bg || { type: 'color', color: '#222222' };
+  state.v = 2; state.blocks = state.blocks || []; state.bg = state.bg || { type: 'color', color: '#222222' };
 
-  let selectedId = null;
-  let tab = 'blocks';
-  let menuFilter = 'all';
-  let uploadTarget = null;
+  let selectedId = null, tab = 'blocks', menuFilter = 'all', uploadTarget = null;
+  let libCat = 0, libReplace = false, snapOn = true;
+  const openSecs = new Set(['main']);
 
   const getBlock = (id) => state.blocks.find(b => b.id === id) || null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const round1 = (v) => Math.round(v * 10) / 10;
+  const r1 = (v) => Math.round(v * 10) / 10;
 
-  /* ---------- บันทึกอัตโนมัติ ---------- */
+  /* ---------- บันทึก + ประวัติ (ย้อนกลับ/ทำซ้ำ) ---------- */
+  const hist = { undo: [], redo: [], last: JSON.stringify(state) };
   let saveTimer = null;
-  function setStatus(msg, err) {
-    const el = $('ce-save');
-    el.textContent = msg;
-    el.classList.toggle('err', !!err);
-  }
-  function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg; t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2200);
+  function setStatus(msg, err) { const el = $('ce-save'); el.textContent = msg; el.classList.toggle('err', !!err); }
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+  function updateHistBtns() { $('ce-undo').disabled = !hist.undo.length; $('ce-redo').disabled = !hist.redo.length; }
+  function saveOnly() {
+    try { StoreDB.saveScreenState(screenId, state); setStatus('✓'); }
+    catch (_) { setStatus('บันทึกไม่สำเร็จ (พื้นที่เต็ม)', true); toast('บันทึกไม่สำเร็จ — พื้นที่เก็บข้อมูลเต็ม ลองลบรูปที่ไม่ใช้'); }
   }
   function persistNow() {
-    try {
-      StoreDB.saveScreenState(screenId, state);
-      setStatus('✓');
-    } catch (_) {
-      setStatus('บันทึกไม่สำเร็จ (พื้นที่เต็ม)', true);
-      toast('บันทึกไม่สำเร็จ — พื้นที่เก็บข้อมูลเต็ม ลองลดจำนวนรูปที่อัปโหลด');
-    }
+    saveOnly();
+    const cur = JSON.stringify(state);
+    if (cur !== hist.last) { hist.undo.push(hist.last); if (hist.undo.length > 40) hist.undo.shift(); hist.redo = []; hist.last = cur; updateHistBtns(); }
   }
-  function schedulePersist() {
-    setStatus('กำลังบันทึก…');
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(persistNow, 300);
+  function schedulePersist() { setStatus('กำลังบันทึก…'); clearTimeout(saveTimer); saveTimer = setTimeout(persistNow, 350); }
+  function flushPersist() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; persistNow(); } }
+  function restore(str) {
+    state = JSON.parse(str); hist.last = str;
+    if (selectedId && !getBlock(selectedId)) selectedId = null;
+    redraw(); renderPanel(); saveOnly(); updateHistBtns();
   }
+  $('ce-undo').addEventListener('click', () => { flushPersist(); if (!hist.undo.length) return; hist.redo.push(hist.last); restore(hist.undo.pop()); });
+  $('ce-redo').addEventListener('click', () => { flushPersist(); if (!hist.redo.length) return; hist.undo.push(hist.last); restore(hist.redo.pop()); });
+  $('ce-snap').addEventListener('click', () => { snapOn = !snapOn; $('ce-snap').classList.toggle('on', snapOn); toast(snapOn ? 'เปิดแม่เหล็กช่วยจัดชิด' : 'ปิดแม่เหล็กช่วยจัดชิด'); });
 
   /* ---------- แคนวาส ---------- */
-  CanvasRender.watchSize(cv);
   function fitCanvas() {
-    const w = wrap.clientWidth - 12;
-    const h = wrap.clientHeight - 12;
+    const w = wrap.clientWidth - 12, h = wrap.clientHeight - 12;
     if (w <= 0 || h <= 0) return;
     const cw = Math.min(w, h * ratio);
-    cv.style.width = cw + 'px';
-    cv.style.height = (cw / ratio) + 'px';
+    cv.style.width = cw + 'px'; cv.style.height = (cw / ratio) + 'px';
   }
-  if (window.ResizeObserver) new ResizeObserver(() => { fitCanvas(); }).observe(wrap);
+  if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(wrap);
   window.addEventListener('resize', fitCanvas);
   fitCanvas();
+  CR.watchSize(cv);
 
+  let guideV, guideH;
   function decorate() {
     cv.querySelectorAll('.cv-sel').forEach(e => { e.classList.remove('cv-sel'); e.querySelectorAll('.cv-h').forEach(h => h.remove()); });
+    guideV = document.createElement('div'); guideV.className = 'cv-guide cv-guide-v';
+    guideH = document.createElement('div'); guideH.className = 'cv-guide cv-guide-h';
+    cv.appendChild(guideV); cv.appendChild(guideH);
     if (!selectedId) return;
     const el = cv.querySelector(`.cb[data-id="${selectedId}"]`);
-    if (!el) { selectedId = null; return; }
+    const b = getBlock(selectedId);
+    if (!el || !b) { selectedId = null; return; }
     el.classList.add('cv-sel');
-    ['nw', 'ne', 'sw', 'se'].forEach(k => {
-      const h = document.createElement('i');
-      h.className = 'cv-h cv-h-' + k; h.dataset.h = k;
-      el.appendChild(h);
-    });
+    if (b.locked) return;
+    ['nw', 'ne', 'sw', 'se'].forEach(k => { const h = document.createElement('i'); h.className = 'cv-h cv-h-' + k; h.dataset.h = k; el.appendChild(h); });
   }
-  function redraw() {
-    CanvasRender.render(cv, state, getCtx());
-    decorate();
-  }
+  function redraw() { CR.render(cv, state, getCtx(false)); decorate(); }
 
   /* ---------- เลือก / ลาก / ย่อขยาย ---------- */
   function select(id, switchTab) {
-    selectedId = id;
-    decorate();
+    selectedId = id; decorate();
     if (id && switchTab) tab = 'settings';
-    renderTabs();
-    renderPanel();
+    renderTabs(); renderPanel();
   }
 
   let drag = null;
-  const MIN = 3;
+  const MIN = 2;
+  function snapMove(b, nx, ny) {
+    const TH = 1.3, xs = [0, 50, 100], ys = [0, 50, 100];
+    state.blocks.forEach(o => { if (o.id === b.id || o.hidden) return; xs.push(o.x, o.x + o.w / 2, o.x + o.w); ys.push(o.y, o.y + o.h / 2, o.y + o.h); });
+    const best = (offs, pos, targets) => {
+      let r = null;
+      offs.forEach(off => targets.forEach(t => { const d = t - (pos + off); if (Math.abs(d) <= TH && (!r || Math.abs(d) < Math.abs(r.d))) r = { d, t }; }));
+      return r;
+    };
+    const bx = best([0, b.w / 2, b.w], nx, xs), by = best([0, b.h / 2, b.h], ny, ys);
+    return { x: bx ? nx + bx.d : nx, y: by ? ny + by.d : ny, gx: bx ? bx.t : null, gy: by ? by.t : null };
+  }
   cv.addEventListener('pointerdown', (e) => {
-    const handle = e.target.closest('.cv-h');
-    const blockEl = e.target.closest('.cb');
+    const handle = e.target.closest('.cv-h'), blockEl = e.target.closest('.cb');
     if (!blockEl) { if (selectedId) select(null); return; }
-    const id = blockEl.dataset.id;
-    const b = getBlock(id);
+    const id = blockEl.dataset.id, b = getBlock(id);
     if (!b) return;
     if (selectedId !== id) select(id, true);
-    drag = {
-      mode: handle ? 'resize' : 'move', h: handle ? handle.dataset.h : '',
-      id, b, sx: e.clientX, sy: e.clientY, rect: cv.getBoundingClientRect(),
-      orig: { x: b.x, y: b.y, w: b.w, h: b.h }, moved: false
-    };
+    if (b.locked) { e.preventDefault(); return; }
+    drag = { mode: handle ? 'resize' : 'move', h: handle ? handle.dataset.h : '', id, b, sx: e.clientX, sy: e.clientY,
+      rect: cv.getBoundingClientRect(), orig: { x: b.x, y: b.y, w: b.w, h: b.h }, moved: false };
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     e.preventDefault();
   });
   cv.addEventListener('pointermove', (e) => {
     if (!drag) return;
-    const dx = (e.clientX - drag.sx) / drag.rect.width * 100;
-    const dy = (e.clientY - drag.sy) / drag.rect.height * 100;
+    const dx = (e.clientX - drag.sx) / drag.rect.width * 100, dy = (e.clientY - drag.sy) / drag.rect.height * 100;
     if (Math.abs(dx) + Math.abs(dy) > 0.3) drag.moved = true;
     const o = drag.orig, b = drag.b;
     if (drag.mode === 'move') {
-      b.x = round1(clamp(o.x + dx, 0, 100 - o.w));
-      b.y = round1(clamp(o.y + dy, 0, 100 - o.h));
+      let nx = clamp(o.x + dx, -o.w * 0.6, 100 - o.w * 0.4), ny = clamp(o.y + dy, -o.h * 0.6, 100 - o.h * 0.4);
+      let gx = null, gy = null;
+      if (snapOn) { const s = snapMove(b, nx, ny); nx = s.x; ny = s.y; gx = s.gx; gy = s.gy; }
+      b.x = r1(nx); b.y = r1(ny);
+      if (guideV) { guideV.style.display = gx == null ? 'none' : 'block'; if (gx != null) guideV.style.left = gx + '%'; }
+      if (guideH) { guideH.style.display = gy == null ? 'none' : 'block'; if (gy != null) guideH.style.top = gy + '%'; }
     } else {
       const h = drag.h;
       let l = o.x, r = o.x + o.w, t = o.y, bt = o.y + o.h;
-      if (h.includes('w')) l = clamp(o.x + dx, 0, r - MIN);
-      if (h.includes('e')) r = clamp(o.x + o.w + dx, l + MIN, 100);
-      if (h.includes('n')) t = clamp(o.y + dy, 0, bt - MIN);
-      if (h.includes('s')) bt = clamp(o.y + o.h + dy, t + MIN, 100);
-      b.x = round1(l); b.y = round1(t); b.w = round1(r - l); b.h = round1(bt - t);
+      if (h.includes('w')) l = clamp(o.x + dx, -20, r - MIN);
+      if (h.includes('e')) r = clamp(o.x + o.w + dx, l + MIN, 120);
+      if (h.includes('n')) t = clamp(o.y + dy, -20, bt - MIN);
+      if (h.includes('s')) bt = clamp(o.y + o.h + dy, t + MIN, 120);
+      b.x = r1(l); b.y = r1(t); b.w = r1(r - l); b.h = r1(bt - t);
     }
     const el = cv.querySelector(`.cb[data-id="${drag.id}"]`);
-    if (el) CanvasRender.applyGeometry(el, b);
+    if (el) CR.applyGeometry(el, b);
   });
   function endDrag() {
     if (!drag) return;
-    const wasResize = drag.mode === 'resize';
-    const moved = drag.moved;
+    const wasResize = drag.mode === 'resize', moved = drag.moved;
     drag = null;
-    if (moved) {
-      schedulePersist();
-      if (wasResize) redraw(); // คำนวณคำเตือน "เมนูเกินพื้นที่" ใหม่
-    }
+    if (guideV) guideV.style.display = 'none';
+    if (guideH) guideH.style.display = 'none';
+    if (moved) { schedulePersist(); if (wasResize) redraw(); if (tab === 'settings') renderPanel(); }
   }
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
 
-  /* ---------- เพิ่ม / ลบ / จัดลำดับบล็อก ---------- */
+  /* ---------- เพิ่ม / ลบ / จัดลำดับ ---------- */
+  function addBlock(b, stay) {
+    state.blocks.push(b); redraw(); schedulePersist();
+    if (stay) { selectedId = b.id; decorate(); renderPanel(); } else select(b.id, true);
+  }
   $('ce-addbar').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-add]');
-    if (!btn) return;
-    const type = btn.dataset.add;
-    const ctx = getCtx();
-    if (type === 'video' && !ctx.videos.length) toast('ยังไม่มีวิดีโอในคลัง — เพิ่มได้ที่เมนู "จัดการวิดีโอ"');
-    const b = CanvasRender.newBlock(type, ctx);
-    state.blocks.push(b);
-    redraw();
-    schedulePersist();
-    select(b.id, true);
+    if (btn) {
+      const type = btn.dataset.add, ctx = getCtx();
+      if (type === 'video' && !ctx.videos.length) toast('ยังไม่มีวิดีโอในคลัง — เพิ่มได้ที่เมนู "จัดการวิดีโอ"');
+      addBlock(CR.newBlock(type, ctx));
+      return;
+    }
+    if (e.target.closest('[data-openlib]')) { tab = 'lib'; libReplace = false; libCat = 0; renderTabs(); renderPanel(); }
+  });
+  // เพิ่มองค์ประกอบทั้งหมด
+  $('ce-sheet-grid').innerHTML = CR.BLOCK_INFO.map(([t, ic, name, desc]) => `<button type="button" class="ce-sheet-item" data-type="${t}"><i>${esc(ic)}</i><b>${esc(name)}</b><span>${esc(desc)}</span></button>`).join('');
+  $('ce-more').addEventListener('click', () => $('ce-sheet').classList.add('open'));
+  $('ce-sheet-close').addEventListener('click', () => $('ce-sheet').classList.remove('open'));
+  $('ce-sheet').addEventListener('click', (e) => {
+    const it = e.target.closest('[data-type]');
+    if (it) {
+      $('ce-sheet').classList.remove('open');
+      const ctx = getCtx();
+      if (it.dataset.type === 'video' && !ctx.videos.length) toast('ยังไม่มีวิดีโอในคลัง — เพิ่มได้ที่เมนู "จัดการวิดีโอ"');
+      addBlock(CR.newBlock(it.dataset.type, ctx));
+    } else if (e.target === $('ce-sheet')) $('ce-sheet').classList.remove('open');
   });
 
+  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '🕒', ticker: '↔', countdown: '⏱', slideshow: '▦', qr: '▩' };
   function blockLabel(b) {
-    if (b.type === 'text') return (b.text || 'ข้อความ').replace(/\s+/g, ' ').slice(0, 22);
+    if (b.type === 'text' || b.type === 'badge') return (b.text || CR.BLOCK_LABELS[b.type]).replace(/\s+/g, ' ').slice(0, 20);
+    if (b.type === 'sticker') return 'สติกเกอร์ ' + (b.emoji || '');
     if (b.type === 'menu') return 'เมนู: ' + (b.title || `${(b.items || []).length} รายการ`);
-    return CanvasRender.BLOCK_LABELS[b.type] || b.type;
+    if (b.type === 'ticker') return 'วิ่ง: ' + String(b.text || '').slice(0, 14);
+    return CR.BLOCK_LABELS[b.type] || b.type;
   }
-  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■' };
 
   function doAction(act) {
     const i = state.blocks.findIndex(b => b.id === selectedId);
     if (i < 0) return;
-    if (act === 'up' && i < state.blocks.length - 1) {
-      [state.blocks[i], state.blocks[i + 1]] = [state.blocks[i + 1], state.blocks[i]];
-    } else if (act === 'down' && i > 0) {
-      [state.blocks[i], state.blocks[i - 1]] = [state.blocks[i - 1], state.blocks[i]];
-    } else if (act === 'dup') {
-      const c = JSON.parse(JSON.stringify(state.blocks[i]));
-      c.id = CanvasRender.uid();
-      c.x = round1(clamp(c.x + 3, 0, 100 - c.w)); c.y = round1(clamp(c.y + 3, 0, 100 - c.h));
-      state.blocks.push(c);
-      selectedId = c.id;
-    } else if (act === 'del') {
-      if (!confirm('ลบบล็อกนี้?')) return;
-      state.blocks.splice(i, 1);
-      selectedId = null;
-      tab = 'blocks';
-    }
-    redraw();
-    schedulePersist();
-    renderTabs();
-    renderPanel();
+    const b = state.blocks[i];
+    if (act === 'up' && i < state.blocks.length - 1) [state.blocks[i], state.blocks[i + 1]] = [state.blocks[i + 1], state.blocks[i]];
+    else if (act === 'down' && i > 0) [state.blocks[i], state.blocks[i - 1]] = [state.blocks[i - 1], state.blocks[i]];
+    else if (act === 'dup') { const c = JSON.parse(JSON.stringify(b)); c.id = CR.uid(); c.x = r1(b.x + 3); c.y = r1(b.y + 3); c.locked = false; state.blocks.push(c); selectedId = c.id; }
+    else if (act === 'del') { if (!confirm('ลบบล็อกนี้?')) return; state.blocks.splice(i, 1); selectedId = null; tab = 'blocks'; }
+    else if (act === 'hide') b.hidden = !b.hidden;
+    else if (act === 'lock') b.locked = !b.locked;
+    redraw(); schedulePersist(); renderTabs(); renderPanel();
   }
 
-  /* ---------- แท็บและแผงตั้งค่า ---------- */
-  function renderTabs() {
-    document.querySelectorAll('#ce-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  }
-  $('ce-tabs').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tab]');
-    if (!b) return;
-    tab = b.dataset.tab;
-    renderTabs(); renderPanel();
-  });
-
+  /* ---------- ฟอร์ม ---------- */
   const f = {
-    text: (label, p, v, scope) => `<div class="pf"><label>${label}</label><input type="text" data-p="${p}" ${scope ? `data-scope="${scope}"` : ''} value="${esc(v)}"></div>`,
-    area: (label, p, v) => `<div class="pf"><label>${label}</label><textarea data-p="${p}" rows="2">${esc(v)}</textarea></div>`,
-    color: (label, p, v, scope) => `<div class="pf"><label>${label}</label><input type="color" data-p="${p}" ${scope ? `data-scope="${scope}"` : ''} value="${esc(v || '#ffffff')}"></div>`,
-    range: (label, p, v, min, max, step, scope) => `<div class="pf"><label>${label}<span class="rv">${v}</span></label><input type="range" data-p="${p}" data-num="1" ${scope ? `data-scope="${scope}"` : ''} min="${min}" max="${max}" step="${step}" value="${v}"></div>`,
-    select: (label, p, v, opts, extra) => `<div class="pf"><label>${label}</label><select data-p="${p}" ${extra || ''}>${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(v) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`,
-    check: (label, p, v) => `<div class="pf pf-check"><input type="checkbox" data-p="${p}" ${v ? 'checked' : ''}><label>${label}</label></div>`
+    text: (l, p, v, scope) => `<div class="pf"><label>${l}</label><input type="text" data-p="${p}" ${scope ? `data-scope="${scope}"` : ''} value="${esc(v)}"></div>`,
+    area: (l, p, v) => `<div class="pf"><label>${l}</label><textarea data-p="${p}" rows="2">${esc(v)}</textarea></div>`,
+    color: (l, p, v, scope) => `<div class="pf"><label>${l}</label><input type="color" data-p="${p}" ${scope ? `data-scope="${scope}"` : ''} value="${esc(/^#[0-9a-fA-F]{6}$/.test(v || '') ? v : '#ffffff')}"></div>`,
+    range: (l, p, v, min, max, step, scope) => `<div class="pf"><label>${l}<span class="rv">${v}</span></label><input type="range" data-p="${p}" data-num="1" ${scope ? `data-scope="${scope}"` : ''} min="${min}" max="${max}" step="${step}" value="${v}"></div>`,
+    select: (l, p, v, opts, extra) => `<div class="pf"><label>${l}</label><select data-p="${p}" ${extra || ''}>${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(v) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`,
+    check: (l, p, v) => `<div class="pf pf-check"><input type="checkbox" data-p="${p}" ${v ? 'checked' : ''}><label>${l}</label></div>`,
+    dt: (l, p, v) => `<div class="pf"><label>${l}</label><input type="datetime-local" data-p="${p}" value="${esc(v || '')}"></div>`
   };
+  const sec = (id, title, body) => `<details class="ce-sec" data-sec="${id}" ${openSecs.has(id) ? 'open' : ''}><summary>${title}</summary><div class="ce-sec-b">${body}</div></details>`;
+  const fontOpts = () => Object.keys(CR.FONTS).map(k => [k, CR.FONT_LABELS[k]]);
+  const animSelect = (b) => `<div class="pf"><label>เลือกลูกเล่น</label><select data-p="anim"><option value="">— ไม่มี —</option>${CR.ANIM_GROUPS.map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(([k, n]) => `<option value="${k}" ${b.anim === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
 
+  /* ---------- แผง: บล็อก ---------- */
   function panelBlocks() {
     const rows = [...state.blocks].reverse().map(b => `
-      <button type="button" class="ce-row${b.id === selectedId ? ' on' : ''}" data-sel="${b.id}">
-        <span class="ce-ic">${ICON[b.type] || '?'}</span><span class="ce-rl">${esc(blockLabel(b))}</span>
-      </button>`).join('');
-    return `<p class="ce-hint">แตะที่จอเพื่อเลือก • ลากเพื่อย้าย • ลากมุมเพื่อย่อ/ขยาย • บล็อกบนสุดของรายการ = อยู่ชั้นหน้าสุด</p>`
-      + (rows || '<p class="ce-hint">ยังไม่มีบล็อก กดปุ่ม “＋” ใต้จอเพื่อเพิ่ม</p>');
+      <div class="ce-rowwrap">
+        <button type="button" class="ce-row${b.id === selectedId ? ' on' : ''}" data-sel="${b.id}"><span class="ce-ic">${ICON[b.type] || '?'}</span><span class="ce-rl">${esc(blockLabel(b))}</span></button>
+        <button type="button" class="ce-eye${b.hidden ? ' off' : ''}" data-togg="hide" data-id="${b.id}" title="ซ่อน/แสดง">${b.hidden ? '○' : '◉'}</button>
+        <button type="button" class="ce-eye${b.locked ? '' : ' off'}" data-togg="lock" data-id="${b.id}" title="ล็อกไม่ให้ขยับ">${b.locked ? '🔒' : '🔓'}</button>
+      </div>`).join('');
+    return `<p class="ce-hint">แตะที่จอเพื่อเลือก • ลากย้าย • ลากมุมย่อ/ขยาย • บนสุดของรายการ = ชั้นหน้าสุด • ◉ ซ่อนบล็อก 🔒 ล็อกตำแหน่ง</p>`
+      + (rows || '<p class="ce-hint">ยังไม่มีบล็อก กดปุ่ม “＋” ใต้จอ หรือเปิดแท็บ “คลัง” เพื่อเริ่ม</p>');
   }
 
+  /* ---------- แผง: ตั้งค่าบล็อก ---------- */
   function menuPicker(b) {
     const labels = { all: 'ทั้งหมด', drink: 'เครื่องดื่ม', bakery: 'เบเกอรี่', other: 'อื่นๆ' };
     const chips = Object.keys(labels).map(k => `<button type="button" class="ce-mini${menuFilter === k ? ' on' : ''}" data-filter="${k}">${labels[k]}</button>`).join('');
@@ -249,180 +247,277 @@ document.addEventListener('DOMContentLoaded', () => {
       const idx = (b.items || []).indexOf(p.id);
       return `<button type="button" class="ce-pick${idx >= 0 ? ' on' : ''}" data-pick="${esc(p.id)}"><i>${idx >= 0 ? idx + 1 : ''}</i><span>${esc(p.name)}</span><small>${esc(p.price)}</small></button>`;
     }).join('');
-    return `
-      <p class="ce-hint">เลือกเมนูที่จะแสดง (ตัวเลข = ลำดับที่แสดง) ขนาดและรูปของเมนูแก้ที่หน้า <a href="menu.html">จัดการเมนู</a></p>
+    return `<p class="ce-hint">เลือกเมนูที่จะแสดง (ตัวเลข = ลำดับ) ขนาดและรูปของเมนูแก้ที่หน้า <a href="menu.html">จัดการเมนู</a></p>
       <div class="ce-chips">${chips}</div>
       <div class="ce-chips"><button type="button" class="ce-mini" data-pickall="1">เลือกทั้งหมวด</button><button type="button" class="ce-mini" data-pickclear="1">ล้างที่เลือก</button></div>
       <div class="ce-picklist">${list}</div>`;
+  }
+  const textAdv = (b) => sec('tadv', 'สไตล์ตัวอักษรขั้นสูง',
+    `<div class="pf-row">${f.check('ตัวเอียง', 'italic', b.italic)}${f.check('ขีดเส้นใต้', 'underline', b.underline)}</div>`
+    + f.check('ตัวพิมพ์ใหญ่ (อังกฤษ)', 'upper', b.upper)
+    + f.range('ระยะห่างตัวอักษร', 'ls', b.ls || 0, -0.3, 3, 0.05) + f.range('ระยะห่างบรรทัด', 'lh', b.lh == null ? 1.25 : b.lh, 0.8, 2.2, 0.05)
+    + f.range('ขอบตัวอักษร (หนา)', 'ow', b.ow || 0, 0, 1.2, 0.05) + f.color('สีขอบตัวอักษร', 'oc', b.oc || '#000000')
+    + f.select('เงาตัวอักษร', 'tshadow', b.tshadow || (b.shadow ? 'soft' : 'none'), [['none', 'ไม่มี'], ['soft', 'นุ่ม'], ['hard', 'แข็ง (โปสเตอร์)'], ['neon', 'เรืองแสง (นีออน)']])
+    + f.color('สีเงา/นีออน', 'tsc', b.tsc || '#000000')
+    + f.check('ไล่สีตัวอักษร', 'tg', b.tg) + (b.tg ? f.color('สีปลายไล่สี', 'color2', b.color2 || '#FFD27A') + f.range('ทิศไล่สี (องศา)', 'tga', b.tga == null ? 90 : b.tga, 0, 360, 5) : '')
+    + f.check('พื้นหลังไฮไลต์หลังข้อความ', 'hl', b.hl) + (b.hl ? f.color('สีไฮไลต์', 'hlColor', b.hlColor || '#E11D48') + f.range('ความมนไฮไลต์', 'hlRadius', b.hlRadius == null ? 0.6 : b.hlRadius, 0, 3, 0.1) : '')
+    + f.check('ปรับขนาดตัวอักษรให้เต็มกล่องอัตโนมัติ', 'fit', b.fit));
+
+  function typeFields(b) {
+    const fonts = fontOpts();
+    let h = '';
+    switch (b.type) {
+      case 'text':
+        h += f.area('ข้อความ', 'text', b.text) + f.range('ขนาดตัวอักษร', 'size', b.size, 1, 30, 0.1) + f.color('สีตัวอักษร', 'color', b.color)
+          + `<div class="pf-row">${f.select('ความหนา', 'weight', b.weight, [[400, 'ปกติ'], [600, 'หนา'], [800, 'หนามาก']])}${f.select('จัดแนวนอน', 'align', b.align, [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']])}</div>`
+          + f.select('จัดแนวตั้ง', 'valign', b.valign || 'middle', [['top', 'บน'], ['middle', 'กลาง'], ['bottom', 'ล่าง']]) + f.select('ฟอนต์', 'font', b.font, fonts) + textAdv(b);
+        break;
+      case 'badge':
+        h += f.select('รูปทรงป้าย', 'kind', b.kind, [['burst', 'ดาวระเบิด'], ['circle', 'วงกลม'], ['ribbon', 'ริบบิ้น'], ['tag', 'ป้ายราคา'], ['bubble', 'ฟองคำพูด'], ['pill', 'แคปซูล'], ['rect', 'สี่เหลี่ยม'], ['arrow', 'ลูกศร'], ['diamond', 'เพชร']])
+          + f.area('ข้อความบนป้าย', 'text', b.text) + f.range('ขนาดตัวอักษร', 'size', b.size, 0.8, 14, 0.1) + f.color('สีตัวอักษร', 'color', b.color)
+          + f.select('ฟอนต์', 'font', b.font, fonts)
+          + f.color('สีป้าย', 'fill', b.fill) + f.check('ไล่สีป้าย', 'fgrad', b.fgrad) + (b.fgrad ? f.color('สีปลายไล่สี', 'fill2', b.fill2) : '')
+          + f.range('ขอบป้าย (หนา)', 'sw', b.sw || 0, 0, 1.5, 0.05) + f.color('สีขอบป้าย', 'sc', b.sc || '#ffffff')
+          + (b.kind === 'rect' ? f.range('ความมนมุม', 'radius', b.radius == null ? 1 : b.radius, 0, 8, 0.1) : '') + textAdv(b);
+        break;
+      case 'sticker':
+        h += `<div class="ce-bigemoji">${esc(b.emoji || '⭐')}</div><button type="button" class="ce-mini" data-replace="1">เปลี่ยนสติกเกอร์ (เปิดคลัง)</button>` + f.check('กลับด้านซ้าย-ขวา', 'flip', b.flip);
+        break;
+      case 'logo':
+        h += `<p class="ce-hint">โลโก้ดึงจากหน้า <a href="settings.html">ตั้งค่า</a> ถ้ายังไม่ได้อัปโหลดจะแสดงข้อความแบรนด์</p>` + f.range('ขนาดข้อความแบรนด์', 'size', b.size, 1, 14, 0.1) + f.color('สีข้อความแบรนด์', 'color', b.color);
+        break;
+      case 'image':
+        h += (b.src ? `<div class="ce-thumb" style="background-image:url('${b.src.startsWith('data:') ? b.src : esc(b.src)}')"></div>` : '')
+          + `<button type="button" class="ce-mini" data-upload="src">เลือกรูปจากเครื่อง</button>${b.src ? '<button type="button" class="ce-mini" data-clearimg="src">ลบรูป</button>' : ''}`
+          + f.text('หรือวางลิงก์รูป (https://...)', 'src', b.src && !b.src.startsWith('data:') ? b.src : '')
+          + f.select('การแสดงรูป', 'fit', b.fit, [['cover', 'เต็มกรอบ (ตัดขอบ)'], ['contain', 'เห็นทั้งรูป']]) + f.range('ความมนของมุม', 'radius', b.radius, 0, 10, 0.1)
+          + sec('imgfx', 'ฟิลเตอร์รูป', f.range('ความสว่าง %', 'bri', b.bri == null ? 100 : b.bri, 30, 200, 1) + f.range('คอนทราสต์ %', 'con', b.con == null ? 100 : b.con, 30, 200, 1)
+            + f.range('ความสด %', 'sat', b.sat == null ? 100 : b.sat, 0, 250, 1) + f.range('ขาว-ดำ %', 'gray', b.gray || 0, 0, 100, 1)
+            + f.range('เปลี่ยนโทนสี (องศา)', 'hue', b.hue || 0, 0, 360, 5) + f.range('เบลอ', 'blur', b.blur || 0, 0, 4, 0.1) + f.check('กลับด้านซ้าย-ขวา', 'flip', b.flip));
+        break;
+      case 'slideshow': {
+        const imgs = b.images || [];
+        h += `<div class="ce-slidethumbs">${imgs.map((s, i) => `<div class="ce-slidethumb" style="background-image:url('${s.startsWith('data:') ? s : esc(s)}')"><button type="button" data-delslide="${i}">×</button></div>`).join('')}</div>`
+          + `<button type="button" class="ce-mini" data-uploadmulti="1">＋ เพิ่มรูปสไลด์ (${imgs.length}/8)</button>`
+          + f.range('เวลาต่อรูป (วินาที)', 'interval', b.interval || 4, 1, 15, 0.5) + f.select('เอฟเฟกต์', 'trans', b.trans, [['fade', 'เฟด'], ['zoom', 'เฟด + ซูมช้าๆ']])
+          + f.select('การแสดงรูป', 'fit', b.fit, [['cover', 'เต็มกรอบ'], ['contain', 'เห็นทั้งรูป']]) + f.range('ความมนของมุม', 'radius', b.radius, 0, 10, 0.1)
+          + '<p class="ce-hint">ในหน้านี้โชว์รูปแรก สไลด์จะเปลี่ยนจริงบนหน้าทีวี/ตัวอย่าง</p>';
+        break; }
+      case 'video': {
+        const vids = StoreDB.getVideos();
+        h += (vids.length ? f.select('เลือกวิดีโอ', 'videoId', b.videoId, [['', '— ไม่เลือก —'], ...vids.map(v => [v.id, v.title])]) : '<p class="ce-hint">ยังไม่มีวิดีโอในคลัง เพิ่มที่หน้า <a href="video.html">จัดการวิดีโอ</a></p>')
+          + f.select('การแสดงวิดีโอ', 'vfit', b.vfit || 'cover', [['cover', 'เต็มกรอบ (ตัดขอบ)'], ['contain', 'เห็นทั้งภาพ']]) + f.range('ความมนของมุม', 'radius', b.radius, 0, 10, 0.1)
+          + '<p class="ce-hint">ในหน้านี้เป็นภาพตัวอย่าง วิดีโอเล่นจริงบนทีวี/ตัวอย่าง</p>';
+        break; }
+      case 'menu':
+        h += f.text('หัวข้อ (เว้นว่าง = ไม่แสดง)', 'title', b.title)
+          + `<div class="pf-row">${f.select('รูปแบบ', 'layout', b.layout || 'grid', [['grid', 'ช่อง (มีรูป)'], ['list', 'บรรทัด (เมนูร้านอาหาร)']])}${f.select('พื้นช่อง', 'cell', b.cell, [['dark', 'เข้มโปร่ง'], ['light', 'สว่างโปร่ง'], ['none', 'ไม่มีพื้น']])}</div>`
+          + (b.layout === 'list' ? f.range('จำนวนคอลัมน์', 'cols', b.cols || 1, 1, 3, 1) : '')
+          + `<div class="pf-row">${f.color('สีหัวข้อ', 'titleColor', b.titleColor)}${f.color('สีชื่อเมนู', 'textColor', b.textColor)}</div>`
+          + `<div class="pf-row">${f.color('สีราคา', 'priceColor', b.priceColor)}${f.check('แสดงราคา', 'showPrice', b.showPrice !== false)}</div>`
+          + sec('mfont', 'ฟอนต์/หัวข้อ', f.select('ฟอนต์เมนู', 'font', b.font || 'prompt', fonts) + f.select('ฟอนต์หัวข้อ', 'titleFont', b.titleFont || '', [['', 'เหมือนเมนู'], ...fonts])
+            + f.range('ขนาดหัวข้อ', 'titleSize', b.titleSize || 2.3, 1, 8, 0.1) + f.select('จัดหัวข้อ', 'titleAlign', b.titleAlign || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]))
+          + '<hr class="ce-sep">' + menuPicker(b);
+        break;
+      case 'shape':
+        h += f.color('สีกล่อง', 'color', b.color) + f.check('ไล่สี', 'fgrad', b.fgrad) + (b.fgrad ? f.color('สีปลายไล่สี', 'color2', b.color2 || '#FFD27A') + f.range('ทิศไล่สี (องศา)', 'angle', b.angle == null ? 135 : b.angle, 0, 360, 5) : '')
+          + f.range('ความมนของมุม', 'radius', b.radius, 0, 14, 0.1);
+        break;
+      case 'clock':
+        h += `<div class="pf-row">${f.select('แสดง', 'mode', b.mode, [['both', 'เวลา+วันที่'], ['time', 'เวลา'], ['date', 'วันที่']])}${f.select('ภาษา', 'lang', b.lang, [['th', 'ไทย (พ.ศ.)'], ['en', 'อังกฤษ']])}</div>`
+          + `<div class="pf-row">${f.check('แสดงวินาที', 'seconds', b.seconds)}${f.check('24 ชั่วโมง', 'h24', b.h24 !== false)}</div>`
+          + f.range('ขนาดตัวอักษร', 'size', b.size, 1, 14, 0.1) + f.color('สีตัวอักษร', 'color', b.color)
+          + `<div class="pf-row">${f.select('จัดวาง', 'align', b.align, [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']])}${f.select('ความหนา', 'weight', b.weight, [[400, 'ปกติ'], [600, 'หนา'], [800, 'หนามาก']])}</div>`
+          + f.select('ฟอนต์', 'font', b.font, fonts) + textAdv(b);
+        break;
+      case 'ticker':
+        h += f.area('ข้อความวิ่ง', 'text', b.text) + f.range('ขนาดตัวอักษร', 'size', b.size, 1, 12, 0.1) + f.color('สีตัวอักษร', 'color', b.color)
+          + f.color('สีแถบพื้นหลัง', 'bg', b.bg || '#B91C1C') + '<button type="button" class="ce-mini" data-tickclear="1">ไม่ใส่พื้นหลัง (โปร่งใส)</button>'
+          + f.range('ความเร็ววิ่ง', 'speed', b.speed || 4, 1, 12, 1) + f.select('ทิศทาง', 'dir', b.dir || 'left', [['left', '← วิ่งไปทางซ้าย'], ['right', '→ วิ่งไปทางขวา']])
+          + f.select('ฟอนต์', 'font', b.font, fonts) + f.select('ความหนา', 'weight', b.weight, [[400, 'ปกติ'], [600, 'หนา'], [800, 'หนามาก']])
+          + '<p class="ce-hint">ในหน้านี้หยุดนิ่งไว้ให้แก้ง่าย จะวิ่งจริงบนทีวี/ตัวอย่าง</p>';
+        break;
+      case 'countdown':
+        h += f.dt('เวลาที่โปรโมชันสิ้นสุด', 'target', b.target) + f.text('ข้อความบนหัว', 'label', b.label) + f.text('ข้อความเมื่อหมดเวลา', 'endText', b.endText)
+          + f.range('ขนาด', 'size', b.size, 1.5, 12, 0.1) + `<div class="pf-row">${f.color('สีตัวเลข', 'color', b.color)}${f.color('สีกล่องตัวเลข', 'boxColor', b.boxColor)}</div>`
+          + f.select('ฟอนต์', 'font', b.font, fonts);
+        break;
+      case 'qr':
+        h += f.text('ลิงก์หรือข้อความใน QR', 'data', b.data) + f.text('ข้อความใต้ QR (ไม่บังคับ)', 'label', b.label)
+          + `<div class="pf-row">${f.color('สี QR', 'fg', b.fg)}${f.color('สีพื้น', 'bg', b.bg)}</div>` + f.range('ขอบขาวรอบ QR', 'pad', b.pad == null ? 0.8 : b.pad, 0, 3, 0.1) + f.range('ความมนของมุม', 'radius', b.radius || 0, 0, 5, 0.1)
+          + '<p class="ce-hint">QR สร้างผ่านบริการออนไลน์ (api.qrserver.com) ต้องมีอินเทอร์เน็ต ข้อความใน QR ควรเป็นข้อมูลสาธารณะ เช่น ลิงก์ LINE/Facebook</p>';
+        break;
+    }
+    return h;
   }
 
   function panelSettings() {
     const b = getBlock(selectedId);
     if (!b) return '<p class="ce-hint">ยังไม่ได้เลือกบล็อก แตะบล็อกบนจอ หรือเลือกจากแท็บ “บล็อก”</p>';
-    let h = `
-      <div class="ce-sethead"><b>${esc(CanvasRender.BLOCK_LABELS[b.type] || b.type)}</b>
-        <div class="ce-tools">
-          <button type="button" data-act="up" title="เลื่อนขึ้นชั้นหน้า">↑</button>
-          <button type="button" data-act="down" title="เลื่อนลงชั้นหลัง">↓</button>
-          <button type="button" data-act="dup" title="คัดลอก">⧉</button>
-          <button type="button" data-act="del" class="danger" title="ลบ">🗑</button>
-        </div>
-      </div>`;
-    const fonts = Object.keys(CanvasRender.FONTS).map(k => [k, CanvasRender.FONT_LABELS[k]]);
-    if (b.type === 'text') {
-      h += f.area('ข้อความ', 'text', b.text)
-        + f.range('ขนาดตัวอักษร', 'size', b.size, 1, 14, 0.1)
-        + f.color('สีตัวอักษร', 'color', b.color)
-        + `<div class="pf-row">${f.select('ความหนา', 'weight', b.weight, [[400, 'ปกติ'], [600, 'หนา'], [800, 'หนามาก']])}${f.select('จัดวาง', 'align', b.align, [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']])}</div>`
-        + f.select('ฟอนต์', 'font', b.font, fonts)
-        + f.check('เงาตัวอักษร', 'shadow', b.shadow);
-    } else if (b.type === 'logo') {
-      h += `<p class="ce-hint">โลโก้ดึงจากหน้า <a href="settings.html">ตั้งค่า</a> ถ้ายังไม่ได้อัปโหลด จะแสดงข้อความแบรนด์แทน</p>`
-        + f.range('ขนาดข้อความแบรนด์', 'size', b.size, 1, 12, 0.1)
-        + f.color('สีข้อความแบรนด์', 'color', b.color);
-    } else if (b.type === 'image') {
-      h += (b.src ? `<div class="ce-thumb" style="background-image:url('${b.src.startsWith('data:') ? b.src : esc(b.src)}')"></div>` : '')
-        + `<button type="button" class="ce-mini" data-upload="src">เลือกรูปจากเครื่อง</button>${b.src ? '<button type="button" class="ce-mini" data-clearimg="src">ลบรูป</button>' : ''}`
-        + f.text('หรือวางลิงก์รูป (https://...)', 'src', b.src && !b.src.startsWith('data:') ? b.src : '')
-        + f.select('การแสดงรูป', 'fit', b.fit, [['cover', 'เต็มกรอบ (ตัดขอบ)'], ['contain', 'เห็นทั้งรูป']])
-        + f.range('ความมนของมุม', 'radius', b.radius, 0, 8, 0.1);
-    } else if (b.type === 'video') {
-      const vids = StoreDB.getVideos();
-      h += vids.length
-        ? f.select('เลือกวิดีโอ', 'videoId', b.videoId, [['', '— ไม่เลือก —'], ...vids.map(v => [v.id, v.title])])
-        : '<p class="ce-hint">ยังไม่มีวิดีโอในคลัง เพิ่มได้ที่หน้า <a href="video.html">จัดการวิดีโอ</a></p>';
-      h += f.range('ความมนของมุม', 'radius', b.radius, 0, 8, 0.1)
-        + '<p class="ce-hint">ในหน้านี้แสดงเป็นภาพตัวอย่าง วิดีโอจะเล่นจริงบนหน้าทีวี</p>';
-    } else if (b.type === 'menu') {
-      h += f.text('หัวข้อ (เว้นว่าง = ไม่แสดง)', 'title', b.title)
-        + `<div class="pf-row">${f.color('สีหัวข้อ', 'titleColor', b.titleColor)}${f.color('สีชื่อเมนู', 'textColor', b.textColor)}</div>`
-        + `<div class="pf-row">${f.color('สีราคา', 'priceColor', b.priceColor)}${f.select('พื้นช่องเมนู', 'cell', b.cell, [['dark', 'เข้มโปร่ง'], ['light', 'สว่างโปร่ง'], ['none', 'ไม่มีพื้น']])}</div>`
-        + f.check('แสดงราคา', 'showPrice', b.showPrice !== false)
-        + '<hr class="ce-sep">' + menuPicker(b);
-    } else if (b.type === 'shape') {
-      h += f.color('สีกล่อง', 'color', b.color)
-        + f.range('ความมนของมุม', 'radius', b.radius, 0, 12, 0.1)
-        + f.range('ความหนาขอบ', 'borderW', b.borderW, 0, 1.5, 0.05)
-        + f.color('สีขอบ', 'borderColor', b.borderColor);
-    }
-    h += '<hr class="ce-sep">' + f.range('ความโปร่งใส (%)', 'opacity', b.opacity == null ? 100 : b.opacity, 5, 100, 1);
+    let h = `<div class="ce-sethead"><b>${esc(CR.BLOCK_LABELS[b.type] || b.type)}</b>
+      <div class="ce-tools">
+        <button type="button" data-act="up" title="เลื่อนขึ้นชั้นหน้า">↑</button><button type="button" data-act="down" title="เลื่อนลงชั้นหลัง">↓</button>
+        <button type="button" data-act="dup" title="คัดลอก">⧉</button><button type="button" data-act="del" class="danger" title="ลบ">🗑</button>
+      </div></div>`;
+    h += typeFields(b);
+    const maskable = ['image', 'video', 'slideshow', 'shape', 'qr', 'logo'].includes(b.type);
+    h += sec('pos', 'ตำแหน่ง ขนาด และหมุน',
+      `<div class="ce-aligns">${[['l', 'ซ้าย'], ['c', 'กลางนอน'], ['r', 'ขวา'], ['t', 'บน'], ['m', 'กลางตั้ง'], ['b', 'ล่าง'], ['full', 'เต็มจอ']].map(([k, n]) => `<button type="button" class="ce-mini" data-align="${k}">${n}</button>`).join('')}</div>`
+      + `<div class="pf-grid4">${[['x', 'X%'], ['y', 'Y%'], ['w', 'กว้าง%'], ['h', 'สูง%']].map(([p, n]) => `<div><label>${n}</label><input type="number" step="0.5" data-p="${p}" data-num="1" value="${b[p]}"></div>`).join('')}</div>`
+      + f.range('หมุน (องศา)', 'rot', b.rot || 0, -180, 180, 1) + f.range('ความโปร่งใส (%)', 'opacity', b.opacity == null ? 100 : b.opacity, 5, 100, 1)
+      + `<div class="pf-row"><button type="button" class="ce-mini${b.locked ? ' on' : ''}" data-act="lock">${b.locked ? '🔒 ล็อกอยู่' : '🔓 ล็อกตำแหน่ง'}</button><button type="button" class="ce-mini${b.hidden ? ' on' : ''}" data-act="hide">${b.hidden ? '○ ซ่อนอยู่' : '◉ แสดงอยู่'}</button></div>`);
+    h += sec('fx', 'เงา กรอบ รูปทรง',
+      f.select('เงาของบล็อก', 'fx', b.fx || 'none', [['none', 'ไม่มี'], ['soft', 'นุ่ม'], ['hard', 'แข็ง'], ['glow', 'เรืองแสง']]) + f.color('สีเงา/แสง', 'shadowColor', b.shadowColor || '#000000')
+      + f.range('ความหนากรอบ', 'bw', b.bw || 0, 0, 2.5, 0.05) + f.color('สีกรอบ', 'bc', b.bc || '#ffffff') + f.select('ลายกรอบ', 'bstyle', b.bstyle || 'solid', [['solid', 'เส้นทึบ'], ['dashed', 'เส้นประ'], ['dotted', 'จุด'], ['double', 'เส้นคู่']])
+      + (maskable ? f.select('ตัดรูปทรง', 'mask', b.mask || 'none', Object.keys(CR.MASK_LABELS).map(k => [k, CR.MASK_LABELS[k]])) : ''));
+    h += sec('anim', 'ลูกเล่น (Animation)', animSelect(b) + f.range('ความเร็ว (วินาที/รอบ)', 'animSpeed', b.animSpeed || 1.5, 0.3, 8, 0.1) + f.range('หน่วงก่อนเริ่ม (วินาที)', 'animDelay', b.animDelay || 0, 0, 6, 0.1)
+      + '<p class="ce-hint">ดูลูกเล่นจริงได้ที่ปุ่ม “▶ ตัวอย่าง” ด้านบน</p>');
     return h;
   }
 
-  const PRESETS = [
-    ['#3B2314', '#1B100A', 135], ['#0F2027', '#2C5364', 160], ['#232526', '#414345', 135],
-    ['#8E2DE2', '#4A00E0', 140], ['#F6D365', '#FDA085', 135], ['#134E5E', '#71B280', 135],
-    ['#FFFFFF', '#F1E2CC', 180], ['#B91C1C', '#450A0A', 150], ['#111827', '#000000', 180]
-  ];
+  /* ---------- แผง: พื้นหลัง ---------- */
+  const PRESETS = [['#3B2314', '#1B100A', 135], ['#0F2027', '#2C5364', 160], ['#232526', '#414345', 135], ['#8E2DE2', '#4A00E0', 140], ['#F6D365', '#FDA085', 135], ['#134E5E', '#71B280', 135], ['#FFFFFF', '#F1E2CC', 180], ['#B91C1C', '#450A0A', 150], ['#FF512F', '#DD2476', 135]];
   function panelBg() {
-    const bg = state.bg;
-    let h = `<p class="ce-hint">ชุดสีสำเร็จรูป (แตะเพื่อใช้)</p><div class="ce-swatches">`
-      + PRESETS.map((p, i) => `<button type="button" class="ce-swatch" data-preset="${i}" style="background:linear-gradient(${p[2]}deg,${p[0]},${p[1]})"></button>`).join('')
-      + '</div>';
-    h += f.select('ชนิดพื้นหลัง', 'type', bg.type, [['color', 'สีเดียว'], ['gradient', 'ไล่สี'], ['image', 'รูปภาพ']], 'data-scope="bg" data-rerender="1"');
-    h += f.color(bg.type === 'gradient' ? 'สีที่ 1' : 'สี', 'color', bg.color, 'bg');
-    if (bg.type === 'gradient') {
-      h += f.color('สีที่ 2', 'color2', bg.color2, 'bg') + f.range('ทิศทางไล่สี (องศา)', 'angle', bg.angle || 0, 0, 360, 5, 'bg');
-    }
+    const bg = state.bg, S = 'bg';
+    let h = `<p class="ce-hint">ชุดสีสำเร็จรูป (แตะเพื่อใช้)</p><div class="ce-swatches">${PRESETS.map((p, i) => `<button type="button" class="ce-swatch" data-preset="${i}" style="background:linear-gradient(${p[2]}deg,${p[0]},${p[1]})"></button>`).join('')}</div>`;
+    h += f.select('ชนิดพื้นหลัง', 'type', bg.type, [['color', 'สีเดียว'], ['gradient', 'ไล่สี'], ['image', 'รูปภาพ'], ['video', 'วิดีโอ (เล่นวนอยู่หลัง)']], 'data-scope="bg" data-rerender="1"');
+    h += f.color(bg.type === 'gradient' ? 'สีที่ 1' : 'สี', 'color', bg.color, S);
+    if (bg.type === 'gradient') h += f.color('สีที่ 2', 'color2', bg.color2, S) + f.range('ทิศทางไล่สี (องศา)', 'angle', bg.angle || 0, 0, 360, 5, S) + f.check('ไล่สีเคลื่อนไหวช้าๆ', 'animate', bg.animate).replace('data-p=', 'data-scope="bg" data-p=');
     if (bg.type === 'image') {
       h += (bg.image ? `<div class="ce-thumb" style="background-image:url('${bg.image.startsWith('data:') ? bg.image : esc(bg.image)}')"></div>` : '')
         + `<button type="button" class="ce-mini" data-upload="bgimage">เลือกรูปจากเครื่อง</button>${bg.image ? '<button type="button" class="ce-mini" data-clearimg="bgimage">ลบรูป</button>' : ''}`
-        + f.text('หรือวางลิงก์รูป (https://...)', 'image', bg.image && !bg.image.startsWith('data:') ? bg.image : '', 'bg')
-        + f.range('ความมืดทับรูป (%)', 'dim', bg.dim == null ? 0 : bg.dim, 0, 90, 5, 'bg')
-        + '<p class="ce-hint">ถ้ายังไม่มีรูป จะแสดงสีที่เลือกไว้แทน</p>';
+        + f.text('หรือวางลิงก์รูป (https://...)', 'image', bg.image && !bg.image.startsWith('data:') ? bg.image : '', S)
+        + f.range('เบลอรูป', 'blur', bg.blur || 0, 0, 5, 0.1, S) + '<p class="ce-hint">ถ้ายังไม่มีรูป จะแสดงสีที่เลือกไว้แทน</p>';
     }
+    if (bg.type === 'video') {
+      const vids = StoreDB.getVideos();
+      h += (vids.length ? f.select('เลือกวิดีโอ', 'videoId', bg.videoId, [['', '— ไม่เลือก —'], ...vids.map(v => [v.id, v.title])]).replace('<select', '<select data-scope="bg"') : '<p class="ce-hint">ยังไม่มีวิดีโอในคลัง เพิ่มที่หน้า <a href="video.html">จัดการวิดีโอ</a></p>')
+        + '<p class="ce-hint">วิดีโอพื้นหลังเล่นจริงบนทีวี/ตัวอย่าง (ในหน้านี้แสดงสีพื้น)</p>';
+    }
+    if (bg.type === 'image' || bg.type === 'video') h += f.range('ความมืดทับพื้นหลัง (%)', 'dim', bg.dim == null ? 0 : bg.dim, 0, 90, 5, S);
+    const patBody = f.select('ลวดลาย', 'pattern', bg.pattern || 'none', [['none', 'ไม่มี'], ['dots', 'จุด'], ['stripes', 'ริ้วตั้ง'], ['diagonal', 'ริ้วเฉียง'], ['grid', 'ตาราง'], ['checker', 'หมากรุก'], ['rays', 'แสงพุ่ง (Sunburst)']], 'data-scope="bg" data-rerender="1"')
+      + (bg.pattern && bg.pattern !== 'none' ? f.color('สีลวดลาย', 'patColor', bg.patColor || '#ffffff', S) + f.range('ความเข้มลวดลาย (%)', 'patOp', bg.patOp == null ? 15 : bg.patOp, 2, 60, 1, S) + f.range(bg.pattern === 'rays' ? 'ความกว้างลำแสง' : 'ขนาดลาย', 'patSize', bg.patSize || 4, 1, 20, 0.5, S)
+        + (bg.pattern === 'rays' ? f.check('หมุนแสงช้าๆ', 'patSpin', bg.patSpin).replace('data-p=', 'data-scope="bg" data-p=') : '') : '');
+    h += sec('bgpat', 'ลวดลายพื้นหลัง', patBody) + sec('bgfx', 'เอฟเฟกต์', f.range('ขอบมืด (Vignette) %', 'vig', bg.vig || 0, 0, 90, 5, S));
     return h;
   }
 
-  function renderPanel() {
-    const scroll = panel.scrollTop;
-    panel.innerHTML = tab === 'blocks' ? panelBlocks() : (tab === 'settings' ? panelSettings() : panelBg());
-    panel.scrollTop = scroll;
+  /* ---------- แผง: คลัง ---------- */
+  function panelLib() {
+    const cat = CR.STICKER_CATS[libCat] || CR.STICKER_CATS[0];
+    let h = '';
+    if (libReplace) h += '<p class="ce-hint" style="color:#B45309;font-weight:700;">เลือกสติกเกอร์ใหม่เพื่อแทนที่ตัวที่เลือกอยู่</p>';
+    else {
+      h += '<div class="ce-lib-h">แบบสำเร็จรูปทั้งหน้า</div><div class="ce-layouts">' + CR.PRESETS.map(p => `<button type="button" class="ce-layout" data-layout="${p.id}"><b>${esc(p.name)}</b><span>${esc(p.desc)}</span></button>`).join('') + '</div>';
+      h += '<div class="ce-lib-h">ป้ายโปรโมชันสำเร็จรูป (แตะเพื่อเพิ่ม)</div><div class="ce-badges">' + CR.BADGE_PRESETS.map((p, i) => `<button type="button" class="ce-badge-chip" data-badge="${i}" style="background:linear-gradient(135deg,${esc(p.o.fill)},${esc(p.o.fgrad ? p.o.fill2 : p.o.fill)});color:${esc(p.o.color)}">${esc(p.name)}</button>`).join('') + '</div>';
+    }
+    h += '<div class="ce-lib-h">สติกเกอร์</div><div class="ce-chips">' + CR.STICKER_CATS.map((c, i) => `<button type="button" class="ce-mini${i === libCat ? ' on' : ''}" data-stcat="${i}">${esc(c[0])}</button>`).join('') + '</div>';
+    h += '<div class="ce-emojis">' + cat[1].map(em => `<button type="button" class="ce-emoji" data-emoji="${esc(em)}">${esc(em)}</button>`).join('') + '</div>';
+    h += '<p class="ce-hint" style="margin-top:6px;">สติกเกอร์เป็นอีโมจิ หน้าตาอาจต่างกันเล็กน้อยตามอุปกรณ์/ทีวี</p>';
+    return h;
   }
+
+  /* ---------- แท็บ ---------- */
+  function renderTabs() { document.querySelectorAll('#ce-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); }
+  $('ce-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    tab = b.dataset.tab; if (tab !== 'lib') libReplace = false;
+    renderTabs(); renderPanel();
+  });
+  function renderPanel() {
+    const sc = panel.scrollTop;
+    panel.innerHTML = tab === 'blocks' ? panelBlocks() : tab === 'settings' ? panelSettings() : tab === 'bg' ? panelBg() : panelLib();
+    panel.scrollTop = sc;
+  }
+  panel.addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (d && d.dataset && d.dataset.sec) { if (d.open) openSecs.add(d.dataset.sec); else openSecs.delete(d.dataset.sec); }
+  }, true);
 
   /* ---------- ปฏิกิริยาในแผง ---------- */
   panel.addEventListener('input', (e) => {
-    const t = e.target;
-    const p = t.dataset.p;
+    const t = e.target, p = t.dataset.p;
     if (!p || t.type === 'file') return;
     const target = t.dataset.scope === 'bg' ? state.bg : getBlock(selectedId);
     if (!target) return;
     let v;
     if (t.type === 'checkbox') v = t.checked;
-    else if (t.dataset.num || t.type === 'range') v = Number(t.value);
+    else if (t.dataset.num || t.type === 'range') { v = Number(t.value); if (t.type === 'number' && t.value === '') return; }
     else if (p === 'weight') v = Number(t.value);
     else v = t.value;
     target[p] = v;
-    if (t.type === 'range') {
-      const rv = t.parentElement.querySelector('.rv');
-      if (rv) rv.textContent = v;
-    }
-    redraw();
-    schedulePersist();
-    if (t.dataset.rerender) renderPanel();
+    if (t.type === 'range') { const rv = t.parentElement.querySelector('.rv'); if (rv) rv.textContent = v; }
+    redraw(); schedulePersist();
+    if (t.dataset.rerender || t.type === 'checkbox' || ['kind', 'layout', 'type', 'pattern'].includes(p)) renderPanel();
   });
 
+  const needBlock = () => { const b = getBlock(selectedId); return b || null; };
   panel.addEventListener('click', (e) => {
     const t = e.target;
     const sel = t.closest('[data-sel]');
     if (sel) { select(sel.dataset.sel, true); return; }
+    const tg = t.closest('[data-togg]');
+    if (tg) { const b = getBlock(tg.dataset.id); if (b) { if (tg.dataset.togg === 'hide') b.hidden = !b.hidden; else b.locked = !b.locked; redraw(); schedulePersist(); renderPanel(); } return; }
     const act = t.closest('[data-act]');
     if (act) { doAction(act.dataset.act); return; }
-
-    const pick = t.closest('[data-pick]');
-    if (pick) {
-      const b = getBlock(selectedId); if (!b) return;
-      b.items = b.items || [];
-      const id = pick.dataset.pick;
-      const i = b.items.indexOf(id);
-      if (i >= 0) b.items.splice(i, 1); else b.items.push(id);
+    const al = t.closest('[data-align]');
+    if (al) {
+      const b = needBlock(); if (!b) return;
+      const k = al.dataset.align;
+      if (k === 'l') b.x = 0; else if (k === 'c') b.x = r1((100 - b.w) / 2); else if (k === 'r') b.x = r1(100 - b.w);
+      else if (k === 't') b.y = 0; else if (k === 'm') b.y = r1((100 - b.h) / 2); else if (k === 'b') b.y = r1(100 - b.h);
+      else if (k === 'full') { b.x = 0; b.y = 0; b.w = 100; b.h = 100; }
       redraw(); schedulePersist(); renderPanel(); return;
     }
+    const pick = t.closest('[data-pick]');
+    if (pick) { const b = needBlock(); if (!b) return; b.items = b.items || []; const i = b.items.indexOf(pick.dataset.pick); if (i >= 0) b.items.splice(i, 1); else b.items.push(pick.dataset.pick); redraw(); schedulePersist(); renderPanel(); return; }
     const flt = t.closest('[data-filter]');
     if (flt) { menuFilter = flt.dataset.filter; renderPanel(); return; }
-    if (t.closest('[data-pickall]')) {
-      const b = getBlock(selectedId); if (!b) return;
-      b.items = b.items || [];
-      products.filter(p => menuFilter === 'all' || p.type === menuFilter).forEach(p => { if (!b.items.includes(p.id)) b.items.push(p.id); });
-      redraw(); schedulePersist(); renderPanel(); return;
-    }
-    if (t.closest('[data-pickclear]')) {
-      const b = getBlock(selectedId); if (!b) return;
-      b.items = (b.items || []).filter(id => {
-        const p = products.find(x => x.id === id);
-        return p && !(menuFilter === 'all' || p.type === menuFilter);
-      });
-      redraw(); schedulePersist(); renderPanel(); return;
-    }
+    if (t.closest('[data-pickall]')) { const b = needBlock(); if (!b) return; b.items = b.items || []; products.filter(p => menuFilter === 'all' || p.type === menuFilter).forEach(p => { if (!b.items.includes(p.id)) b.items.push(p.id); }); redraw(); schedulePersist(); renderPanel(); return; }
+    if (t.closest('[data-pickclear]')) { const b = needBlock(); if (!b) return; b.items = (b.items || []).filter(id => { const p = products.find(x => x.id === id); return p && !(menuFilter === 'all' || p.type === menuFilter); }); redraw(); schedulePersist(); renderPanel(); return; }
     const preset = t.closest('[data-preset]');
-    if (preset) {
-      const p = PRESETS[Number(preset.dataset.preset)];
-      state.bg = { ...state.bg, type: 'gradient', color: p[0], color2: p[1], angle: p[2] };
-      redraw(); schedulePersist(); renderPanel(); return;
-    }
+    if (preset) { const p = PRESETS[Number(preset.dataset.preset)]; state.bg = { ...state.bg, type: 'gradient', color: p[0], color2: p[1], angle: p[2] }; redraw(); schedulePersist(); renderPanel(); return; }
     const up = t.closest('[data-upload]');
     if (up) { uploadTarget = up.dataset.upload; fileInput.value = ''; fileInput.click(); return; }
+    if (t.closest('[data-uploadmulti]')) { const b = needBlock(); if (b && (b.images || []).length >= 8) { toast('ใส่ได้สูงสุด 8 รูป'); return; } filesInput.value = ''; filesInput.click(); return; }
+    const ds = t.closest('[data-delslide]');
+    if (ds) { const b = needBlock(); if (b) { b.images.splice(Number(ds.dataset.delslide), 1); redraw(); schedulePersist(); renderPanel(); } return; }
     const clr = t.closest('[data-clearimg]');
-    if (clr) {
-      if (clr.dataset.clearimg === 'bgimage') state.bg.image = '';
-      else { const b = getBlock(selectedId); if (b) b.src = ''; }
-      redraw(); schedulePersist(); renderPanel();
+    if (clr) { if (clr.dataset.clearimg === 'bgimage') state.bg.image = ''; else { const b = needBlock(); if (b) b.src = ''; } redraw(); schedulePersist(); renderPanel(); return; }
+    if (t.closest('[data-tickclear]')) { const b = needBlock(); if (b) { b.bg = ''; redraw(); schedulePersist(); renderPanel(); } return; }
+    if (t.closest('[data-replace]')) { libReplace = true; tab = 'lib'; renderTabs(); renderPanel(); return; }
+
+    // คลัง
+    const lay = t.closest('[data-layout]');
+    if (lay) {
+      if (state.blocks.length && !confirm('ใช้แบบสำเร็จรูปนี้? บล็อกและพื้นหลังเดิมของจอนี้จะถูกแทนที่ (กด ↶ ย้อนกลับได้)')) return;
+      state = CR.presetState(lay.dataset.layout, getCtx()); state.v = 2; selectedId = null; tab = 'blocks';
+      redraw(); schedulePersist(); renderTabs(); renderPanel(); toast('ใช้แบบสำเร็จรูปแล้ว'); return;
+    }
+    const bd = t.closest('[data-badge]');
+    if (bd) { addBlock(CR.makeBadge(Number(bd.dataset.badge), getCtx()), true); toast('เพิ่มป้ายแล้ว — ลากบนจอเพื่อย้าย'); return; }
+    const sc = t.closest('[data-stcat]');
+    if (sc) { libCat = Number(sc.dataset.stcat); renderPanel(); return; }
+    const em = t.closest('[data-emoji]');
+    if (em) {
+      const cur = getBlock(selectedId);
+      if (libReplace && cur && cur.type === 'sticker') { cur.emoji = em.dataset.emoji; libReplace = false; tab = 'settings'; redraw(); schedulePersist(); renderTabs(); renderPanel(); return; }
+      const nbk = CR.newBlock('sticker', getCtx()); nbk.emoji = em.dataset.emoji;
+      nbk.x = r1(clamp(40 + Math.random() * 14, 0, 88)); nbk.y = r1(clamp(25 + Math.random() * 20, 0, 70));
+      addBlock(nbk, true); toast('เพิ่มสติกเกอร์แล้ว — ลากบนจอเพื่อย้าย'); return;
     }
   });
 
-  /* ---------- อัปโหลดรูป (ย่อขนาดก่อนเก็บ) ---------- */
+  /* ---------- อัปโหลดรูป (ย่อก่อนเก็บ) ---------- */
   function fileToDataUrl(file, maxDim, quality) {
     return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onerror = reject;
+      const r = new FileReader(); r.onerror = reject;
       r.onload = () => {
-        const img = new Image();
-        img.onerror = reject;
+        const img = new Image(); img.onerror = reject;
         img.onload = () => {
           const s = Math.min(1, maxDim / Math.max(img.width, img.height));
           const c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(img.width * s));
-          c.height = Math.max(1, Math.round(img.height * s));
+          c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           resolve(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', quality));
         };
@@ -435,21 +530,41 @@ document.addEventListener('DOMContentLoaded', () => {
     const file = fileInput.files && fileInput.files[0];
     if (!file || !uploadTarget) return;
     try {
-      if (uploadTarget === 'bgimage') {
-        state.bg.image = await fileToDataUrl(file, 1400, 0.8);
-      } else {
-        const b = getBlock(selectedId);
-        if (b) b.src = await fileToDataUrl(file, 1000, 0.8);
-      }
+      if (uploadTarget === 'bgimage') state.bg.image = await fileToDataUrl(file, 1400, 0.8);
+      else { const b = getBlock(selectedId); if (b) b.src = await fileToDataUrl(file, 1000, 0.8); }
       redraw(); schedulePersist(); renderPanel();
-    } catch (_) {
-      toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น');
-    }
+    } catch (_) { toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  });
+  filesInput.addEventListener('change', async () => {
+    const b = getBlock(selectedId); const files = Array.from(filesInput.files || []);
+    if (!b || !files.length) return;
+    b.images = b.images || [];
+    try {
+      for (const file of files) { if (b.images.length >= 8) break; b.images.push(await fileToDataUrl(file, 900, 0.75)); }
+      redraw(); schedulePersist(); renderPanel();
+    } catch (_) { toast('เปิดรูปบางไฟล์ไม่ได้'); }
   });
 
+  /* ---------- ตัวอย่างเต็มจอ ---------- */
+  const pv = $('ce-preview'), pvc = $('cv-pv');
+  function fitPreview() {
+    const w = pv.clientWidth, h = pv.clientHeight;
+    const cw = Math.min(w, h * ratio);
+    pvc.style.width = cw + 'px'; pvc.style.height = (cw / ratio) + 'px';
+  }
+  $('ce-preview-btn').addEventListener('click', () => {
+    flushPersist(); pv.hidden = false; fitPreview(); CR.watchSize(pvc);
+    CR.render(pvc, state, getCtx(true));
+  });
+  function closePreview() {
+    pv.hidden = true;
+    (pvc._timers || []).forEach(t => clearInterval(t)); pvc._timers = []; pvc.textContent = '';
+  }
+  $('ce-pv-close').addEventListener('click', closePreview);
+  window.addEventListener('resize', () => { if (!pv.hidden) fitPreview(); });
+
+  window.addEventListener('beforeunload', flushPersist);
+
   /* ---------- เริ่มต้น ---------- */
-  redraw();
-  renderTabs();
-  renderPanel();
-  setStatus('✓');
+  redraw(); renderTabs(); renderPanel(); setStatus('✓'); updateHistBtns();
 });
