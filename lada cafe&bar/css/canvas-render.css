@@ -1,0 +1,29 @@
+/* สไตล์ของแคนวาสอิสระ (ใช้ร่วมกันทั้งหน้าแก้ไขและหน้า TV) */
+.cv-canvas { position: relative; overflow: hidden; background: #222; font-family: 'Prompt', sans-serif; }
+.cv-bg, .cv-dim { position: absolute; inset: 0; }
+.cb { position: absolute; }
+.cb-in { position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; align-items: center; }
+.cb-text { width: 100%; line-height: 1.25; white-space: pre-wrap; word-break: break-word; }
+.cb-img { width: 100%; height: 100%; display: block; }
+.cb-brand { width: 100%; text-align: center; line-height: 1.1; }
+.cb-brand-main { font-weight: 700; letter-spacing: .02em; }
+.cb-brand-sub { font-weight: 500; letter-spacing: .12em; margin-top: .15em; }
+.cb-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * .6); color: rgba(255,255,255,.7); background: rgba(255,255,255,.08); border: calc(var(--u) * .15) dashed rgba(255,255,255,.35); font-size: calc(var(--u) * 1.6); text-align: center; }
+.cb-play { font-size: calc(var(--u) * 4); line-height: 1; }
+.cb-cap { font-size: calc(var(--u) * 1.5); padding: 0 calc(var(--u) * .8); }
+.cb-video-host { position: absolute; inset: 0; background: #120c08; color: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 1.6); }
+.cb-menu-in { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: calc(var(--u) * 1); gap: calc(var(--u) * .8); }
+.cb-menu-title { font-weight: 700; line-height: 1.2; flex-shrink: 0; }
+.cb-menu-grid { flex: 1; min-height: 0; overflow: hidden; display: grid; align-content: start; gap: calc(var(--u) * .8); grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 11), 1fr)); }
+.cb-cell { display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(var(--u) * .6); border-radius: calc(var(--u) * 1); min-width: 0; }
+.cb-cell-dark { background: rgba(0,0,0,.30); }
+.cb-cell-light { background: rgba(255,255,255,.18); }
+.cb-cell-none { background: transparent; }
+.cb-cell-pic { width: 100%; height: calc(var(--u) * 7); display: flex; align-items: center; justify-content: center; }
+.cb-cell-pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.cb-cell-icon svg { width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
+.cb-cell-name { font-size: calc(var(--u) * 1.3); font-weight: 600; line-height: 1.2; margin-top: calc(var(--u) * .3); max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cb-cell-price { font-size: calc(var(--u) * 1.4); font-weight: 700; margin-top: calc(var(--u) * .2); }
+
+/* โหมดหน้า TV: เต็มจอ ตามสัดส่วนจอ */
+.cv-tv-root { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; }

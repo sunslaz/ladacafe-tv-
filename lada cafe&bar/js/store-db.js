@@ -188,6 +188,28 @@
   }
   function saveProducts(list) { write(k('products'), list); }
 
+  // เมนูตัวอย่างสำหรับร้านที่ยังไม่เคยเปิดหน้าจัดการเมนู (ชุดเดียวกับ menu.js)
+  function defaultProducts() {
+    const d = (id, icon, name, price, type) => ({ id, icon, name, price, type });
+    return [
+      d('d1','cup','ลาเต้เย็น','75.-','drink'), d('d2','coffee','อเมริกาโน่','65.-','drink'),
+      d('d3','cup','คาปูชิโน่','75.-','drink'), d('d4','matcha','มัทฉะลาเต้','85.-','drink'),
+      d('d5','cup','ชาไทย','65.-','drink'), d('d6','coffee','โกโก้','70.-','drink'),
+      d('d7','matcha','ชาเขียว','65.-','drink'), d('d8','citrus','เลมอนโซดา','65.-','drink'),
+      d('d9','citrus','ยูซุโซดา','70.-','drink'), d('d10','citrus','สตรอว์เบอร์รี่โซดา','70.-','drink'),
+      d('d11','cup','คาราเมลมัคคิอาโต','85.-','drink'), d('d12','cup','นมชมพูสตรอว์เบอร์รี่','75.-','drink'),
+      d('d13','matcha','มัทฉะครีม','95.-','drink'), d('b1','cake','เค้กช็อกโกแลต','95.-','bakery'),
+      d('b2','cake','ชีสเค้ก','100.-','bakery'), d('b3','croissant','ครัวซองต์','80.-','bakery'),
+      d('b4','cake','บราวนี่','75.-','bakery'), d('o1','water','น้ำเปล่า','15.-','other'),
+      d('o2','water','โซดา','20.-','other'), d('o3','cake','วิปครีม','15.-','other')
+    ];
+  }
+  function ensureProducts() {
+    let list = getProducts();
+    if (!Array.isArray(list) || !list.length) { list = defaultProducts(); saveProducts(list); }
+    return list;
+  }
+
   /* ---------- คลังวิดีโอ ---------- */
   function getVideos() { return read(k('videos'), []); }
   function saveVideos(list) { write(k('videos'), list); }
@@ -195,11 +217,12 @@
   /* ---------- สถานะเนื้อหาของแต่ละจอ ---------- */
   function getScreenState(screenId) { return read(k(`screen:${screenId}:state`), null); }
   function saveScreenState(screenId, state) { write(k(`screen:${screenId}:state`), state); }
+  function clearScreenState(screenId) { remove(k(`screen:${screenId}:state`)); }
   function publish(screenId) { write(k(`screen:${screenId}:published`), Date.now()); }
 
   // ฟังการเปลี่ยนแปลงของจอ (ตอนนี้ใช้ storage event => Firebase จะเป็น onSnapshot)
   function subscribe(screenId, callback) {
-    const watch = [k(`screen:${screenId}:state`), k(`screen:${screenId}:published`), k('screens'), k('videos')];
+    const watch = [k(`screen:${screenId}:state`), k(`screen:${screenId}:published`), k('screens'), k('videos'), k('products'), K_STORES];
     const handler = (e) => { if (watch.includes(e.key)) callback(); };
     window.addEventListener('storage', handler);
     return () => window.removeEventListener('storage', handler);
@@ -239,8 +262,8 @@
   window.StoreDB = {
     currentStoreId, getStores, getStore, login, registerStore, logout, requireLogin, updateStore, useStore,
     getScreens, saveScreens, getScreen, addScreen, updateScreen, removeScreen, setSelectedScreen, getSelectedScreenId,
-    getProducts, saveProducts, getVideos, saveVideos,
-    getScreenState, saveScreenState, publish, subscribe,
+    getProducts, saveProducts, ensureProducts, getVideos, saveVideos,
+    getScreenState, saveScreenState, clearScreenState, publish, subscribe,
     tvUrl, applyBrand, escapeHtml
   };
 })();

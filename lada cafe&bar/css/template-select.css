@@ -254,3 +254,19 @@
 .btn-choose-tpl:active {
   transform: scale(0.98);
 }
+
+/* 4 เทมเพลตต่อแถว */
+.tpl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tpl-card { padding: 7px; gap: 6px; border-radius: 12px; }
+.tpl-info h3 { font-size: 11.5px; }
+.tpl-info p { font-size: 9.5px; line-height: 1.4; }
+.btn-choose-tpl { font-size: 10.5px; padding: 5px 0; }
+
+/* ตัวอย่างย่อของแคนวาสอิสระ */
+.tpl-free { position: relative; background: linear-gradient(135deg, #3B2314, #1B100A); overflow: hidden; }
+.tpl-free i { position: absolute; display: block; font-style: normal; }
+.tpl-free .fc-logo { left: 6%; top: 8%; width: 18%; height: 16%; border-radius: 4px; background: rgba(246,217,168,.85); }
+.tpl-free .fc-title { left: 28%; top: 11%; width: 40%; height: 9%; border-radius: 3px; background: rgba(246,217,168,.6); }
+.tpl-free .fc-menu { left: 6%; top: 32%; width: 56%; height: 50%; border-radius: 5px; background: rgba(255,255,255,.14); border: 1px dashed rgba(246,217,168,.6); }
+.tpl-free .fc-video { right: 6%; top: 32%; width: 26%; height: 50%; border-radius: 5px; background: #120c08; color: #F6D9A8; font-size: 12px; display: flex !important; align-items: center; justify-content: center; }
+.tpl-free .fc-foot { left: 6%; bottom: 7%; width: 88%; height: 6%; border-radius: 3px; background: rgba(232,210,181,.4); }

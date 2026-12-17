@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>แก้ไขแคนวาสอิสระ - ระบบจัดการจอ TV</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&family=Mitr:wght@400;500;600&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/common-ui.css">
+  <link rel="stylesheet" href="../css/canvas-render.css">
+  <link rel="stylesheet" href="../css/canvas-editor.css">
+  <script src="../js/stage.js"></script>
+</head>
+<body class="ce-page">
+  <div class="app-container">
+    <aside id="app-sidebar"></aside>
+
+    <main class="main-workspace ce-main">
+      <header class="ce-top">
+        <a class="ce-btn" href="dashboard.html">← หน้าหลัก</a>
+        <div class="ce-title">
+          <b id="ce-title">แคนวาสอิสระ</b>
+          <small>แคนวาสอิสระ • บันทึกอัตโนมัติ <span id="ce-save">✓</span></small>
+        </div>
+        <a class="ce-btn" id="ce-tpl" href="template-select.html">เปลี่ยนเทมเพลต</a>
+        <button class="ce-btn ce-btn-primary" id="ce-open-tv" type="button">เปิดบนทีวี ↗</button>
+      </header>
+
+      <div class="ce-body">
+        <div class="ce-left">
+          <div class="ce-canvas-wrap" id="ce-wrap"><div id="cv"></div></div>
+          <div class="ce-addbar" id="ce-addbar">
+            <span class="ce-add-label">เพิ่ม:</span>
+            <button type="button" data-add="text">＋ ข้อความ</button>
+            <button type="button" data-add="logo">＋ โลโก้</button>
+            <button type="button" data-add="image">＋ รูป</button>
+            <button type="button" data-add="video">＋ วิดีโอ</button>
+            <button type="button" data-add="menu">＋ เมนู</button>
+            <button type="button" data-add="shape">＋ กล่องสี</button>
+          </div>
+        </div>
+
+        <aside class="ce-right">
+          <div class="ce-tabs" id="ce-tabs">
+            <button type="button" data-tab="blocks" class="on">บล็อก</button>
+            <button type="button" data-tab="settings">ตั้งค่า</button>
+            <button type="button" data-tab="bg">พื้นหลัง</button>
+          </div>
+          <div class="ce-panel" id="ce-panel"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <input type="file" id="ce-file" accept="image/*" hidden>
+  <div class="ui-toast" id="toast"></div>
+
+  <script src="../js/store-db.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/canvas-render.js"></script>
+  <script src="../js/canvas-editor.js"></script>
+</body>
+</html>

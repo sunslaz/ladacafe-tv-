@@ -26,6 +26,48 @@ document.addEventListener('DOMContentLoaded', () => {
     showOverlay('ไม่พบร้านหรือจอนี้ กรุณาตรวจสอบลิงก์ (?store=...&screen=...)');
     return;
   }
+
+  // เทมเพลต "แคนวาสอิสระ": ใช้ตัวแสดงผลกลางแทนโครงเดิม
+  if (screenInfo.templateId === 'free-canvas') {
+    const legacyRoot = document.getElementById('display-root');
+    if (legacyRoot) legacyRoot.style.display = 'none';
+    const holder = document.createElement('div');
+    holder.className = 'cv-tv-root';
+    const cvEl = document.createElement('div');
+    holder.appendChild(cvEl);
+    document.body.appendChild(holder);
+
+    const [rw, rh] = String(ratio).split(':').map(Number);
+    const ar = (rw && rh) ? rw / rh : 16 / 9;
+    function fitCanvas() {
+      const w = Math.min(window.innerWidth, window.innerHeight * ar);
+      cvEl.style.width = w + 'px';
+      cvEl.style.height = (w / ar) + 'px';
+    }
+    fitCanvas();
+    window.addEventListener('resize', fitCanvas);
+    CanvasRender.watchSize(cvEl);
+
+    let lastSig = null;
+    function renderCanvasTV() {
+      const st = StoreDB.getScreenState(screenId);
+      if (!st || st.kind !== 'free-canvas') {
+        lastSig = null;
+        showOverlay(`${storeInfo.name} • ${screenInfo.name}\nรอการตั้งค่าเนื้อหาจากหลังบ้าน...`);
+        return;
+      }
+      hideOverlay();
+      const ctx = { store: StoreDB.getStore(), products: StoreDB.getProducts() || [], videos: StoreDB.getVideos(), live: true };
+      const sig = JSON.stringify([st, ctx.store && ctx.store.logo, ctx.products, ctx.videos]);
+      if (sig === lastSig) return; // ไม่มีอะไรเปลี่ยน ไม่ต้องวาดใหม่ (วิดีโอจะได้ไม่รีสตาร์ต)
+      lastSig = sig;
+      CanvasRender.render(cvEl, st, ctx);
+    }
+    renderCanvasTV();
+    StoreDB.subscribe(screenId, renderCanvasTV);
+    return;
+  }
+
   StoreDB.applyBrand(document.getElementById('brand-slot'), '.brand-title', '.brand-subtitle');
 
   const stage = document.getElementById('tv-display-stage');

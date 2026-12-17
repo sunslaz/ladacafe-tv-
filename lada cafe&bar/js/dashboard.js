@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="mock-promo-right">
           <span class="mock-brand">${esc(store.name)}</span>
           <strong>เมนูและวิดีโอ</strong>
-          <small>${esc(screen.templateId === 'lada-cafe' ? 'เทมเพลต LaDa Cafe' : screen.templateId)}</small>
+          <small>${esc(({ 'lada-cafe': 'เทมเพลต LaDa Cafe', 'free-canvas': 'แคนวาสอิสระ' })[screen.templateId] || screen.templateId)}</small>
         </div>
       </div>`;
   }
