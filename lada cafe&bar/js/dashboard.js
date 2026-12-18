@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="card-icon-btn" data-act="rename" title="เปลี่ยนชื่อ/สัดส่วน" type="button">✎</button>
             <button class="card-icon-btn" data-act="open" title="เปิดหน้าทีวี" type="button">▶</button>
             <button class="card-icon-btn" data-act="copy" title="คัดลอกลิงก์ทีวี" type="button">⧉</button>
-            <button class="card-icon-btn danger" data-act="delete" title="ลบจอ" type="button">🗑</button>
+            <button class="card-icon-btn danger" data-act="delete" title="ลบจอ" type="button"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
           </div>
           <button class="btn-edit-screen" data-act="edit" type="button">
             <span>แก้ไขจอ</span>

@@ -29,15 +29,15 @@
   const BLOCK_INFO = [
     ['text', 'T', 'ข้อความ', 'พาดหัว คำบรรยาย ใส่ขอบ/เงา/ไล่สีได้'],
     ['badge', '★', 'ป้ายโปรโมชัน', 'ดาวระเบิด ริบบิ้น ป้ายราคา ฟองคำพูด'],
-    ['sticker', '☺', 'สติกเกอร์', 'อีโมจิอาหาร เครื่องดื่ม ตกแต่ง'],
+    ['sticker', '✿', 'สติกเกอร์', 'ภาพอาหาร เครื่องดื่ม ต้นไม้ ตกแต่งร้าน'],
     ['image', '▣', 'รูปภาพ', 'อัปโหลด ใส่ฟิลเตอร์ กรอบรูปทรงต่างๆ'],
     ['slideshow', '▦', 'สไลด์รูป', 'หลายรูปเปลี่ยนอัตโนมัติ'],
     ['video', '▶', 'วิดีโอ', 'เลือกจากคลังวิดีโอของร้าน'],
     ['menu', '☰', 'เมนู', 'เลือกรายการ แสดงแบบช่อง/บรรทัด'],
     ['logo', 'L', 'โลโก้ร้าน', 'ดึงจากหน้าตั้งค่า'],
     ['ticker', '↔', 'ข้อความวิ่ง', 'แถบประกาศวิ่งซ้าย-ขวา'],
-    ['countdown', '⏱', 'นับถอยหลัง', 'โปรโมชันหมดเวลาใน...'],
-    ['clock', '🕒', 'นาฬิกา/วันที่', 'เวลาสดและวันที่ภาษาไทย'],
+    ['countdown', '◔', 'นับถอยหลัง', 'โปรโมชันหมดเวลาใน...'],
+    ['clock', '◷', 'นาฬิกา/วันที่', 'เวลาสดและวันที่ภาษาไทย'],
     ['qr', '▩', 'QR Code', 'ลิงก์ LINE/Facebook/เมนู'],
     ['shape', '■', 'กล่องสี', 'แผ่นพื้นหลัง กรอบ ไล่สี']
   ];
@@ -59,15 +59,158 @@
     ['วนลูป', [['pulse', 'เต้นตุบๆ'], ['bounce', 'เด้ง'], ['float', 'ลอยขึ้นลง'], ['shake', 'สั่น'], ['swing', 'แกว่ง'], ['spin', 'หมุนรอบตัว'], ['blink', 'กะพริบ'], ['heartbeat', 'หัวใจเต้น'], ['wiggle', 'ส่ายไปมา'], ['glowpulse', 'สว่างวาบ']]],
     ['เข้าฉาก (เล่นครั้งเดียว)', [['fadeIn', 'ค่อยๆ ชัด'], ['zoomIn', 'ซูมเข้า'], ['popIn', 'เด้งเข้า'], ['slideLeft', 'เลื่อนจากซ้าย'], ['slideRight', 'เลื่อนจากขวา'], ['slideUp', 'เลื่อนจากล่าง'], ['slideDown', 'เลื่อนจากบน'], ['flipIn', 'พลิกเข้า']]]
   ];
-  const STICKER_CATS = [
-    ['โปรโมชัน', '🔥 ⭐ 🌟 ✨ 💥 💯 🆕 🎉 🎊 🎁 🏷️ 💰 🔔 📢 👑 ❤️ 💖 ⚡ 🎈 🏆 👍 😋 🤤 🥳 🤩'],
-    ['เครื่องดื่ม', '☕ 🍵 🧋 🥤 🍹 🍸 🍷 🍺 🥂 🧃 🍼 🥛 🫖 🧊 🍶 🍾'],
-    ['ขนม', '🍰 🎂 🧁 🥐 🍩 🍪 🍫 🍬 🍭 🍦 🍨 🍧 🥧 🍮 🍯 🍞 🥨 🥯 🍡 🥞'],
-    ['อาหาร', '🍔 🍟 🍕 🌭 🌮 🌯 🥪 🍜 🍝 🍣 🍱 🍛 🥗 🍳 🧇 🥓 🍗 🍖 🥩 🍤 🥟 🍲 🥘 🍚'],
-    ['ผลไม้', '🍓 🍒 🍑 🍋 🍊 🍎 🍉 🍇 🍍 🥭 🍌 🥝 🍈 🫐 🥥 🌽'],
-    ['สัญลักษณ์', '✅ ❌ ➡️ ⬅️ ⬆️ ⬇️ ❗ ❓ 💬 📍 📞 📶 🕒 🚗 🅿️ 📷 🎵 🌐 ♻️ 🚭'],
-    ['ธรรมชาติ/เทศกาล', '🌸 🌺 🌻 🌿 🍀 🌴 🌈 ☀️ 🌙 ❄️ ☔ 🎄 🎅 🎃 🧧 🐉 🎆 🪔 🦋 🌊']
-  ].map(([name, s]) => [name, s.split(' ')]);
+  /* ---------- สติกเกอร์แบบภาพ (SVG ลายเส้นเข้ม + สีเรียบ) ---------- */
+  const STK = (function () {
+    const OL = '#3B2A1E', LT = '#F3ECE2';
+    const ell = (cx, cy, rx, ry, fill, rot, pv) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"${rot ? ` transform="rotate(${rot} ${pv ? pv[0] : cx} ${pv ? pv[1] : cy})"` : ''}/>`;
+    const circ = (cx, cy, r, fill, extra) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"${extra || ''}/>`;
+    const star = (cx, cy, R, r, n) => { const p = []; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, d = i % 2 ? r : R; p.push((cx + d * Math.cos(a)).toFixed(1) + ',' + (cy + d * Math.sin(a)).toFixed(1)); } return p.join(' '); };
+    const beanG = (x, y, s, rot) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" stroke-width="${(3.5 / s).toFixed(2)}"><ellipse rx="22" ry="34" fill="#8B4A1F"/><path d="M0 -30 Q15 -10 0 0 Q-15 10 0 30" stroke="#4A2610" stroke-width="${(5 / s).toFixed(2)}" fill="none"/></g>`;
+    const thick = (d, outer, inner, w1, w2) => `<path d="${d}" stroke="${outer}" stroke-width="${w1}" fill="none"/><path d="${d}" stroke="${inner}" stroke-width="${w2}" fill="none"/>`;
+    const line = (inner) => `<g stroke="${LT}" stroke-width="4.5" fill="none">${inner}</g>`;
+    const sprinkles = (pts, cols) => pts.map((p, i) => `<path d="M${p[0]} ${p[1]} l${p[2]} ${p[3]}" stroke="${cols[i % cols.length]}" stroke-width="3.5"/>`).join('');
+
+    const wreath = () => {
+      let s = '';
+      for (const side of [-1, 1]) for (let i = 0; i < 10; i++) {
+        const a = 18 + i * 16, rad = a * Math.PI / 180, R = 35 + (i % 2 ? 4 : -4);
+        const x = 50 + side * R * Math.sin(rad), y = 52 - R * Math.cos(rad);
+        const ang = side * a + (i % 2 ? 28 : -28);
+        s += ell(x.toFixed(1), y.toFixed(1), 9, 4.6, i % 2 ? '#4FAE5A' : '#7CC76B', ang);
+      }
+      return s;
+    };
+    const fern = () => {
+      let s = '<path d="M50 92 V8" stroke="#2F7D3A" stroke-width="4"/>';
+      for (let i = 0; i < 9; i++) {
+        const y = 84 - i * 8.4, len = 28 - i * 2.6, c = i % 2 ? '#3FA34D' : '#5CBF63';
+        s += ell(50 - len / 2, y, len / 2, 3.8, c, 28, [50, y]) + ell(50 + len / 2, y, len / 2, 3.8, c, -28, [50, y]);
+      }
+      return s + ell(50, 10, 3.5, 7, '#5CBF63');
+    };
+    const wheat = () => {
+      let s = '<path d="M50 94 V30" stroke="#B8872E" stroke-width="4"/>';
+      for (let y = 72, i = 0; y >= 30; y -= 14, i++) s += ell(41, y, 5.5, 10, '#E3B341', -28) + ell(59, y, 5.5, 10, '#E3B341', 28);
+      return s + ell(50, 16, 5.5, 11, '#E3B341');
+    };
+    const branch = () => {
+      let s = '<path d="M12 90 L88 14" stroke="#5E6B25" stroke-width="4.5"/>';
+      for (let i = 0; i < 6; i++) {
+        const px = 22 + i * 11.5, py = 80 - i * 11.5, c = i % 2 ? '#8FA33C' : '#A9BE4F';
+        s += ell(px + 10, py, 10, 4.6, c) + ell(px, py - 10, 10, 4.6, c, 90) + '';
+      }
+      return s + ell(92, 10, 9, 4.2, '#A9BE4F', -45);
+    };
+    const daisy = () => { let s = ''; for (let k = 0; k < 10; k++) s += ell(50, 29, 8, 18, '#FFFFFF', k * 36, [50, 50]); return s + circ(50, 50, 13, '#FFC107'); };
+    const succ = () => {
+      let s = ''; for (let k = 0; k < 8; k++) s += ell(50, 27, 11, 21, '#5FBF9A', k * 45, [50, 50]);
+      for (let k = 0; k < 6; k++) s += ell(50, 36, 9, 14, '#86DDB5', k * 60 + 20, [50, 50]);
+      for (let k = 0; k < 5; k++) s += ell(50, 43, 6, 8, '#B5F0D0', k * 72, [50, 50]);
+      return s;
+    };
+
+    const I = {
+      cupcake: `<path d="M26 54 H74 L68 90 H32 Z" fill="#F29A2E"/><path d="M42 58 L44 86 M58 58 L56 86" stroke="#B86A12" stroke-width="3"/><path d="M20 54 C14 42 26 36 32 36 C30 26 42 20 50 24 C56 18 70 24 68 36 C76 36 86 42 80 54 Z" fill="#F78FB3"/>${circ(50, 15, 6, '#E03131')}`,
+      donut: `<path fill-rule="evenodd" d="M14 50 a36 36 0 1 0 72 0 a36 36 0 1 0 -72 0 M40 50 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0" fill="#F2A65A"/><path fill-rule="evenodd" d="M20 50 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M38 50 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0" fill="#F78FB3"/>${sprinkles([[30, 34, 6, -3], [64, 26, 5, 5], [72, 50, 6, 2], [60, 72, -5, 6], [30, 64, 5, 4], [44, 22, 6, 0]], ['#FFFFFF', '#FFE066', '#6EC6FF'])}`,
+      cookie: `<circle cx="50" cy="50" r="38" fill="#D9A066"/>${[[34, 34, 6], [60, 30, 5], [70, 54, 6], [44, 60, 6], [28, 56, 5], [58, 74, 5], [50, 46, 4]].map(p => circ(p[0], p[1], p[2], '#5A3A22', ' stroke-width="2.5"')).join('')}`,
+      icecream: `<path d="M28 52 L50 94 L72 52 Z" fill="#E9B766"/><path d="M38 58 L58 76 M50 54 L60 66 M36 72 L52 56 M64 58 L48 76" stroke="#B9822F" stroke-width="2.5"/><path d="M24 54 C16 28 34 10 50 10 C66 10 84 28 76 54 Z" fill="#F9A8C9"/><path d="M24 54 q6 8 13 0 q6 8 13 0 q6 8 13 0 q6 8 13 0" fill="#F9A8C9"/>${circ(50, 8, 5, '#E03131', ' ')}`,
+      pancake: `<rect x="16" y="62" width="68" height="16" rx="8" fill="#E8A94F"/><rect x="18" y="48" width="64" height="16" rx="8" fill="#F0B965"/><rect x="16" y="34" width="68" height="16" rx="8" fill="#E8A94F"/><path d="M20 38 Q20 28 50 28 Q80 28 80 38 Q74 36 70 46 Q66 38 60 48 Q54 38 46 46 Q40 38 34 46 Q28 38 20 38Z" fill="#A5551D"/><rect x="42" y="16" width="16" height="11" rx="2" fill="#FFE066"/>`,
+      macaron: `<path d="M16 46 Q16 22 50 22 Q84 22 84 46 Z" fill="#F7A8C4"/><rect x="18" y="46" width="64" height="12" rx="4" fill="#FFF3D6"/><path d="M16 58 Q16 80 50 80 Q84 80 84 58 Z" fill="#F7A8C4"/>`,
+      candy: `<path d="M34 50 L8 32 V68 Z" fill="#FFD23F"/><path d="M66 50 L92 32 V68 Z" fill="#FFD23F"/>${circ(50, 50, 20, '#F2545B')}<path d="M36 42 Q50 52 64 40 M36 58 Q50 66 64 56" stroke="#FFFFFF" stroke-width="4" fill="none"/>`,
+      burger: `<path d="M16 44 Q16 16 50 16 Q84 16 84 44 Z" fill="#E9A64B"/>${[[36, 28], [52, 24], [64, 32], [46, 36]].map(p => `<path d="M${p[0]} ${p[1]} l3 -2" stroke="#FFF3D6" stroke-width="3"/>`).join('')}<path d="M12 50 q9 9 19 0 q9 9 19 0 q9 9 19 0 q9 9 19 0 V44 H12 Z" fill="#59B94F"/><rect x="16" y="54" width="68" height="12" rx="6" fill="#7B4A2A"/><path d="M16 70 H84 V74 Q84 86 72 86 H28 Q16 86 16 74 Z" fill="#E9A64B"/>`,
+      pizza: `<path d="M12 26 Q50 8 88 26 L50 92 Z" fill="#FFD36B"/><path d="M12 26 Q50 8 88 26 L83 35 Q50 18 17 35 Z" fill="#E39A3F"/>${circ(38, 46, 7, '#E03131')}${circ(62, 46, 7, '#E03131')}${circ(50, 66, 7, '#E03131')}`,
+      fries: `${[[26, 14, 8], [36, 8, 8], [46, 12, 8], [56, 6, 8], [66, 12, 8], [74, 18, 8]].map((r, i) => `<rect x="${r[0]}" y="${r[1]}" width="9" height="46" rx="2" fill="${i % 2 ? '#FFD94A' : '#FFC928'}"/>`).join('')}<path d="M22 46 H78 L72 92 H28 Z" fill="#E03131"/><rect x="36" y="60" width="28" height="14" rx="3" fill="#FFFFFF"/>`,
+      hotdog: `<g transform="rotate(-22 50 50)"><rect x="8" y="40" width="84" height="30" rx="15" fill="#F2B25B"/><rect x="4" y="34" width="92" height="22" rx="11" fill="#C4472B"/><path d="M12 45 q6 -8 12 0 t12 0 t12 0 t12 0 t12 0 t12 0" stroke="#FFD23F" stroke-width="4.5" fill="none"/></g>`,
+      ramen: `<path d="M18 40 Q50 16 82 40 Z" fill="#FFE9B8"/><path d="M26 38 q6 -10 12 0 t12 0 t12 0" stroke="#E8A94F" stroke-width="3" fill="none"/><path d="M62 8 L44 40 M74 12 L54 42" stroke="#8B5A2B" stroke-width="4.5"/>${circ(34, 34, 8, '#FFFFFF')}${circ(34, 34, 4, '#FFB000', ' stroke-width="0"')}<path d="M12 46 H88 Q88 82 50 82 Q12 82 12 46Z" fill="#E03131"/><rect x="34" y="82" width="32" height="8" rx="3" fill="#8B5A2B"/>`,
+      sushi: `<rect x="14" y="48" width="72" height="34" rx="14" fill="#FFFFFF"/><path d="M12 52 Q12 26 50 26 Q88 26 88 52 Q50 44 12 52Z" fill="#F56C7C"/><path d="M28 34 L38 48 M52 30 L60 46 M70 34 L78 46" stroke="#FFD2D8" stroke-width="3"/><rect x="42" y="30" width="16" height="52" fill="#2E2E2E"/>`,
+      taco: `<path d="M12 52 Q12 24 28 28 Q36 14 48 24 Q58 14 68 26 Q84 22 88 52 Z" fill="#59B94F"/>${circ(34, 36, 4.5, '#E03131', ' stroke-width="2"')}${circ(60, 34, 4.5, '#E03131', ' stroke-width="2"')}<path d="M10 80 Q10 48 50 48 Q90 48 90 80 Z" fill="#FFC83D"/>`,
+      egg: `<path d="M18 42 Q14 18 42 20 Q60 8 78 24 Q94 38 82 58 Q88 80 62 84 Q44 94 28 80 Q8 68 18 42Z" fill="#FFFFFF"/>${circ(50, 52, 17, '#FFB000')}<path d="M42 46 Q46 40 54 42" stroke="#FFF3C4" stroke-width="3.5" fill="none"/>`,
+      bread: `<path d="M16 46 Q8 20 34 18 H66 Q92 20 84 46 V82 Q84 88 78 88 H22 Q16 88 16 82 Z" fill="#E8A94F"/><path d="M36 38 Q42 52 36 68 M50 36 Q56 52 50 68 M64 38 Q70 52 64 68" stroke="#A86A1E" stroke-width="3.5" fill="none"/>`,
+      drumstick: `${thick('M46 56 L24 78', OL, '#FFF3D6', 13, 6)}${circ(20, 76, 7, '#FFF3D6')}${circ(26, 84, 7, '#FFF3D6')}<path d="M62 14 Q90 18 86 46 Q82 64 58 60 Q40 56 38 38 Q40 12 62 14Z" fill="#D9822B"/><path d="M56 30 Q66 24 74 32" stroke="#F4B46B" stroke-width="4" fill="none"/>`,
+      strawberry: `<path d="M50 92 Q14 64 14 42 Q14 24 32 24 Q42 24 50 28 Q58 24 68 24 Q86 24 86 42 Q86 64 50 92Z" fill="#E83A4B"/><path d="M28 26 L38 12 L50 22 L62 12 L72 26 L50 34Z" fill="#4CAF50"/>${[[34, 46], [50, 46], [66, 46], [42, 60], [58, 60], [50, 74], [30, 58], [70, 58]].map(p => ell(p[0], p[1], 2.2, 3.4, '#FFE08A', 0).replace('<ellipse', '<ellipse stroke-width="0"')).join('')}`,
+      lemon: `<circle cx="50" cy="50" r="40" fill="#FFD21F"/><circle cx="50" cy="50" r="32" fill="#FFE766"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<path d="M50 50 L50 20" stroke="#FFF7CC" stroke-width="4" transform="rotate(${k * 45} 50 50)"/>`).join('')}${circ(50, 50, 5, '#FFF7CC', ' stroke-width="0"')}`,
+      cherry: `<path d="M32 56 Q38 26 60 14 M70 56 Q66 30 60 14" fill="none"/><path d="M60 14 Q76 4 88 16 Q74 28 60 14Z" fill="#4CAF50"/>${circ(32, 72, 17, '#E03131')}${circ(70, 72, 17, '#E03131')}<path d="M24 66 Q27 60 33 60 M62 66 Q65 60 71 60" stroke="#FF9AA2" stroke-width="3.5" fill="none"/>`,
+      bean: beanG(50, 50, 1.12, 35),
+      watermelon: `<g transform="translate(0 -8)"><path d="M8 40 H92 Q92 88 50 88 Q8 88 8 40Z" fill="#3F9E4D"/><path d="M15 40 H85 Q85 80 50 80 Q15 80 15 40Z" fill="#FF5A6A"/><rect x="8" y="34" width="84" height="8" rx="4" fill="#FFF3D6"/>${[[32, 54], [50, 62], [68, 54], [42, 72], [60, 72]].map(p => ell(p[0], p[1], 2.6, 4.2, '#3B2A1E', 0).replace('<ellipse', '<ellipse stroke-width="0"')).join('')}</g>`,
+      apple: `<path d="M50 30 Q36 20 24 30 Q10 44 18 66 Q28 90 44 88 Q50 86 56 88 Q72 90 82 66 Q90 44 76 30 Q64 20 50 30Z" fill="#E53935"/><path d="M50 30 Q50 20 56 12" stroke="${OL}" stroke-width="4.5" fill="none"/><path d="M54 22 Q66 8 80 16 Q72 32 54 22Z" fill="#4CAF50"/><path d="M26 46 Q24 56 28 64" stroke="#FF8A80" stroke-width="3.5" fill="none"/>`,
+      sprout: `<path d="M50 92 V52" stroke="#7CB342" stroke-width="5" fill="none"/><path d="M50 56 Q22 58 14 30 Q44 22 50 56Z" fill="#4CAF50"/><path d="M50 52 Q54 16 88 12 Q88 46 50 52Z" fill="#8BC34A"/>`,
+      croissant: `<path d="M10 66 Q8 38 34 26 Q50 18 66 26 Q92 38 90 66 Q84 78 74 68 Q70 52 50 50 Q30 52 26 68 Q16 78 10 66Z" fill="#E9A24A"/><path d="M36 28 Q44 42 34 58 M50 20 V48 M64 28 Q56 42 66 58 M20 44 Q28 50 26 64 M80 44 Q72 50 74 64" stroke="#A8651B" stroke-width="3" fill="none"/>`,
+      wreath: wreath(),
+      beans: beanG(30, 32, 0.52, -30) + beanG(70, 28, 0.52, 40) + beanG(50, 52, 0.52, 80) + beanG(28, 72, 0.52, 15) + beanG(72, 72, 0.52, -50),
+      latte: `<circle cx="48" cy="52" r="42" fill="#FFF3DC"/><rect x="74" y="44" width="16" height="16" rx="8" fill="#FFFFFF"/><circle cx="48" cy="52" r="31" fill="#FFFFFF"/><circle cx="48" cy="52" r="25" fill="#B2733A"/><path d="M48 68 C32 58 32 42 41 42 Q48 42 48 49 Q48 42 55 42 C64 42 64 58 48 68Z" fill="#FFF3DC" stroke-width="0"/>`,
+      takeaway: `<rect x="22" y="12" width="56" height="12" rx="4" fill="#3B2A1E"/><path d="M27 24 H73 L67 90 H33 Z" fill="#FFFFFF"/><path d="M29 42 H71 L69 70 H31 Z" fill="#8B5A2B"/><path d="M50 62 C42 56 42 48 47 48 Q50 48 50 52 Q50 48 53 48 C58 48 58 56 50 62Z" fill="#FFFFFF" stroke-width="0"/>`,
+      moka: `<path d="M64 24 H82 Q88 24 88 32 V46 Q88 52 82 52 H62" fill="none" stroke="${OL}" stroke-width="12"/><path d="M64 24 H82 Q88 24 88 32 V46 Q88 52 82 52 H62" fill="none" stroke="#5A3A22" stroke-width="5"/><path d="M30 18 H62 L68 46 H24 Z" fill="#C3CCD6"/><path d="M30 18 L20 22 L30 26" fill="#C3CCD6"/>${circ(46, 12, 4, '#3B2A1E', ' stroke-width="0"')}<rect x="25" y="44" width="42" height="9" rx="2" fill="#8E9BA8"/><path d="M28 53 L22 88 H70 L64 53Z" fill="#C3CCD6"/>`,
+      dripper: `<path d="M68 28 H84 Q90 28 90 36 Q90 44 82 44 H62" fill="none" stroke="${OL}" stroke-width="3.5"/><path d="M14 20 H72 L56 52 H32 Z" fill="#F2A33A"/><rect x="38" y="52" width="14" height="6" fill="#F2A33A"/><path d="M30 58 H60 L66 84 Q66 90 60 90 H30 Q24 90 24 84 Z" fill="#7B4A2A"/><path d="M32 68 V82" stroke="#B2733A" stroke-width="3.5"/>`,
+      press: `${circ(47, 11, 6, '#E03131')}<path d="M47 16 V28" stroke-width="4"/><path d="M62 40 H78 Q86 40 86 48 V64 Q86 72 78 72 H62" fill="none" stroke="${OL}" stroke-width="3.5"/><rect x="26" y="34" width="40" height="52" rx="3" fill="#E1EEF6"/><rect x="26" y="54" width="40" height="32" fill="#7B4A2A"/><rect x="22" y="26" width="48" height="9" rx="3" fill="#3B2A1E"/><rect x="22" y="84" width="48" height="8" rx="3" fill="#3B2A1E"/>`,
+      bag: `<path d="M24 24 H76 L80 88 Q80 90 78 90 H22 Q20 90 20 88Z" fill="#8B5A2B"/><rect x="24" y="12" width="52" height="14" rx="3" fill="#A8703A"/><rect x="33" y="42" width="34" height="34" rx="6" fill="#FFF3DC"/>${beanG(50, 59, 0.38, 35)}`,
+      jar: `<rect x="26" y="12" width="48" height="16" rx="4" fill="#F7B6B0"/><rect x="22" y="28" width="56" height="62" rx="10" fill="#E8473D"/><rect x="30" y="46" width="40" height="30" rx="3" fill="#FFE9B8"/><path d="M36 56 H64 M36 66 H56" stroke="#B8793A" stroke-width="3"/>`,
+      syrup: `<rect x="40" y="6" width="20" height="9" rx="2" fill="#D7A441"/><path d="M42 15 H58 V30 Q72 36 72 54 V84 Q72 91 65 91 H35 Q28 91 28 84 V54 Q28 36 42 30Z" fill="#5A3A22"/><rect x="33" y="52" width="34" height="28" rx="3" fill="#FFF3DC"/><path d="M38 61 H62 M38 70 H56" stroke="#B8793A" stroke-width="3"/>`,
+      sugar: `<g transform="rotate(-10 30 30)"><rect x="30" y="12" width="36" height="36" rx="7" fill="#FFFFFF"/></g><rect x="12" y="50" width="36" height="36" rx="7" fill="#FFFFFF" transform="rotate(-6 30 68)"/><rect x="50" y="52" width="36" height="36" rx="7" fill="#FFFFFF" transform="rotate(8 68 70)"/><path d="M20 60 Q22 56 26 55 M58 62 Q60 58 64 57 M40 22 Q42 18 46 17" stroke="#BFD0DC" stroke-width="3" fill="none"/>`,
+      chalkboard: `<path d="M28 72 L18 94 H27 L38 72Z M72 72 L82 94 H73 L62 72Z" fill="#B8793A"/><rect x="14" y="8" width="72" height="66" rx="4" fill="#C98B45"/><rect x="21" y="15" width="58" height="52" rx="2" fill="#2F4538"/><path d="M29 28 H71 M29 40 H71 M29 52 H56" stroke="#F3ECE2" stroke-width="3.5" fill="none"/>`,
+      woodsign: `<path d="M30 40 L50 12 L70 40" fill="none" stroke-width="3"/>${circ(50, 12, 3.5, '#FFF3DC')}<rect x="8" y="38" width="84" height="30" rx="4" fill="#D79B58"/><path d="M16 48 H50 M60 48 H84 M16 58 H36 M46 58 H84" stroke="#A9692B" stroke-width="3" fill="none"/>${circ(14, 53, 2.5, '#3B2A1E', ' stroke-width="0"')}${circ(86, 53, 2.5, '#3B2A1E', ' stroke-width="0"')}`,
+      open: `<path d="M26 32 L32 8 M74 32 L68 8" stroke-width="3"/><rect x="6" y="30" width="88" height="42" rx="6" fill="#1E1E1E"/><rect x="12" y="36" width="76" height="30" rx="4" fill="none" stroke="#F5B82E" stroke-width="3"/><text x="50" y="60" text-anchor="middle" font-size="24" font-weight="900" fill="#F5B82E" stroke="none" font-family="Anton,Impact,'Arial Black',sans-serif" letter-spacing="1">OPEN</text>`,
+      wifi: `<path d="M12 42 A54 54 0 0 1 88 42 M27 58 A33 33 0 0 1 73 58 M40 72 A15 15 0 0 1 60 72" stroke="${OL}" stroke-width="15" fill="none"/><path d="M12 42 A54 54 0 0 1 88 42 M27 58 A33 33 0 0 1 73 58 M40 72 A15 15 0 0 1 60 72" stroke="#2F6BFF" stroke-width="8" fill="none"/>${circ(50, 84, 7, '#2F6BFF')}`,
+      seal: `<circle cx="50" cy="50" r="42" fill="#D8A867"/><circle cx="50" cy="50" r="34" fill="none" stroke="#8B5A2B" stroke-width="3" stroke-dasharray="1 5"/><polygon points="${star(50, 52, 20, 8.5, 5)}" fill="#8B5A2B"/>`,
+      tape: `<defs><clipPath id="stkw"><rect x="8" y="32" width="84" height="36"/></clipPath></defs><rect x="8" y="32" width="84" height="36" fill="#FFC0D9"/><g clip-path="url(#stkw)" stroke="#F06292" stroke-width="6">${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<path d="M${k * 14 - 6} 70 L${k * 14 + 14} 30"/>`).join('')}</g><rect x="8" y="32" width="84" height="36" fill="none"/>`,
+      pin: `<path d="M50 44 V92" stroke="${OL}" stroke-width="9"/><path d="M50 44 V90" stroke="#C7CED6" stroke-width="3.5"/>${circ(50, 30, 20, '#E8283A')}<path d="M40 22 Q43 16 49 15" stroke="#FFB3B8" stroke-width="4" fill="none"/>`,
+      clip: thick('M64 22 V64 Q64 86 46 86 Q28 86 28 64 V26 Q28 10 42 10 Q56 10 56 26 V62 Q56 72 46 72 Q36 72 36 62 V32', OL, '#B7C0CA', 11, 5),
+      cupline: line('<path d="M22 48 H62 V62 Q62 78 42 78 Q22 78 22 62 Z"/><path d="M62 54 H70 Q78 54 78 62 Q78 70 68 70 H60"/><path d="M12 88 H72"/><path d="M31 38 Q27 32 31 26 Q35 20 31 14 M43 38 Q39 32 43 26 Q47 20 43 14 M55 38 Q51 32 55 26 Q59 20 55 14"/>'),
+      icedline: line('<path d="M24 34 H76 L70 90 H30 Z"/><path d="M20 34 H80"/><path d="M52 34 L64 8 H74"/><rect x="38" y="48" width="14" height="14" rx="3" transform="rotate(-10 45 55)"/><rect x="52" y="62" width="14" height="14" rx="3" transform="rotate(12 59 69)"/>'),
+      croissantline: line('<path d="M10 66 Q8 38 34 26 Q50 18 66 26 Q92 38 90 66 Q84 78 74 68 Q70 52 50 50 Q30 52 26 68 Q16 78 10 66Z"/><path d="M36 28 Q44 42 34 58 M50 20 V48 M64 28 Q56 42 66 58"/>'),
+      cakeline: line('<path d="M14 54 Q14 46 22 46 H78 Q86 46 86 54 V84 H14Z"/><path d="M14 62 Q26 72 38 62 Q50 72 62 62 Q74 72 86 62"/>' + '<circle cx="50" cy="34" r="6"/><path d="M50 28 Q52 22 58 18"/>'),
+      donutline: line('<circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="12"/><path d="M26 36 l6 -3 M66 24 l4 5 M74 50 l6 2 M60 74 l-3 6 M28 64 l5 4 M44 22 l6 0"/>'),
+      beanline: line('<g transform="rotate(35 50 50)"><ellipse cx="50" cy="50" rx="24" ry="38"/><path d="M50 14 Q66 36 50 50 Q34 64 50 86"/></g>'),
+      leafline: line('<path d="M18 82 Q12 32 66 18 Q86 14 84 34 Q80 82 18 82Z"/><path d="M16 86 Q46 56 74 26"/>'),
+      heartline: line('<path d="M50 86 C8 58 12 20 36 20 Q46 20 50 32 Q54 20 64 20 C88 20 92 58 50 86Z"/>'),
+      starline: line(`<polygon points="${star(44, 56, 32, 14, 5)}"/><path d="M82 10 V32 M71 21 H93 M84 66 V86 M74 76 H94"/>`),
+      daisy: daisy(),
+      tulip: `<path d="M50 62 V92" stroke="#2F7D3A" stroke-width="5" fill="none"/><path d="M50 90 Q22 82 26 54 Q48 62 50 90Z" fill="#4CAF50"/><path d="M28 28 L39 18 L50 28 L61 18 L72 28 Q76 60 50 66 Q24 60 28 28Z" fill="#F06292"/><path d="M50 28 Q46 48 50 64" stroke="#C2185B" stroke-width="3" fill="none"/>`,
+      branch: branch(),
+      fern: fern(),
+      cactus: `${thick('M38 54 H26 V36', OL, '#4CAF50', 15, 8.5)}${thick('M62 46 H74 V28', OL, '#4CAF50', 15, 8.5)}<rect x="36" y="20" width="28" height="52" rx="14" fill="#4CAF50"/>${circ(50, 14, 7, '#F06292')}<path d="M44 38 V56 M56 38 V56" stroke="#2F7D3A" stroke-width="3" fill="none"/><path d="M28 70 H72 L67 92 H33 Z" fill="#D96C3B"/><rect x="26" y="64" width="48" height="9" rx="3" fill="#E5824F"/>`,
+      wheat: wheat(),
+      succulent: succ()
+    };
+    const NAMES = {
+      cupcake: 'คัพเค้ก', donut: 'โดนัท', cookie: 'คุกกี้ช็อกชิป', icecream: 'ไอศกรีมโคน', pancake: 'แพนเค้ก', macaron: 'มาการอง', candy: 'ลูกอม',
+      burger: 'เบอร์เกอร์', pizza: 'พิซซ่าชิ้น', fries: 'เฟรนช์ฟรายส์', hotdog: 'ฮอตดอก', ramen: 'ก๋วยเตี๋ยว/ราเมน', sushi: 'ซูชิ', taco: 'ทาโก้', egg: 'ไข่ดาว',
+      bread: 'ขนมปังก้อน', drumstick: 'ไก่ทอด', strawberry: 'สตรอว์เบอร์รี่', lemon: 'เลมอนผ่าซีก', cherry: 'เชอร์รี่', bean: 'เมล็ดกาแฟ', watermelon: 'แตงโมชิ้น',
+      apple: 'แอปเปิ้ล', sprout: 'ใบอ่อน', croissant: 'ครัวซองต์', wreath: 'พวงใบไม้ล้อมรอบ', beans: 'เมล็ดกาแฟโปรย', latte: 'ลาเต้อาร์ต', takeaway: 'แก้วกาแฟกระดาษ',
+      moka: 'ไมคาพอต', dripper: 'กาดริปกาแฟ', press: 'เฟรนช์เพรส', bag: 'ถุงเมล็ดกาแฟ', jar: 'ขวดโหล', syrup: 'ขวดไซรัป', sugar: 'ก้อนน้ำตาล',
+      chalkboard: 'ป้ายกระดานดำ', woodsign: 'ป้ายไม้แขวน', open: 'ป้าย OPEN', wifi: 'ไวไฟ', seal: 'ตราประทับ', tape: 'เทปวาชิ', pin: 'หมุดปักกระดาน', clip: 'คลิปหนีบกระดาษ',
+      cupline: 'ถ้วยกาแฟ (เส้น)', icedline: 'แก้วเครื่องดื่มเย็น (เส้น)', croissantline: 'ครัวซองต์ (เส้น)', cakeline: 'เค้กชิ้น (เส้น)', donutline: 'โดนัท (เส้น)',
+      beanline: 'เมล็ดกาแฟ (เส้น)', leafline: 'ใบไม้ (เส้น)', heartline: 'หัวใจ (เส้น)', starline: 'ดาวและประกาย (เส้น)', daisy: 'ดอกเดซี่', tulip: 'ทิวลิป',
+      branch: 'กิ่งมะกอก', fern: 'ใบเฟิร์น', cactus: 'กระบองเพชร', wheat: 'รวงข้าวสาลี', succulent: 'ซัคคิวเลนต์'
+    };
+    const CATS = [
+      ['ขนม', 'cupcake donut cookie icecream pancake macaron candy bread croissant'],
+      ['อาหาร', 'burger pizza fries hotdog ramen sushi taco egg drumstick'],
+      ['ผลไม้', 'strawberry lemon cherry watermelon apple'],
+      ['กาแฟ', 'bean beans latte takeaway moka dripper press bag jar syrup sugar'],
+      ['ป้ายและของตกแต่งร้าน', 'chalkboard woodsign open wifi seal tape pin clip wreath'],
+      ['ไอคอนเส้น', 'cupline icedline croissantline cakeline donutline beanline leafline heartline starline'],
+      ['ต้นไม้/ดอกไม้', 'sprout daisy tulip branch fern cactus wheat succulent']
+    ].map(([n, s]) => [n, s.split(' ')]);
+    /* ข้อมูลเก่าที่บันทึกไว้เป็นอิโมจิ → แปลงเป็นสติกเกอร์ภาพที่ใกล้เคียงที่สุด */
+    const LEGACY = (function () {
+      const m = {}, add = (key, cps) => cps.forEach(c => { m[String.fromCodePoint(c)] = key; });
+      add('starline', [0x2B50, 0x1F31F, 0x2728, 0x1F4A5, 0x1F4AF, 0x1F195, 0x1F389, 0x1F38A, 0x1F381, 0x1F3F7, 0x1F514, 0x1F4E2, 0x1F451, 0x26A1, 0x1F388, 0x1F3C6, 0x1F44D, 0x1F525, 0x1F3B5]);
+      add('heartline', [0x2764, 0x1F496, 0x1F60B, 0x1F924, 0x1F973, 0x1F929]);
+      add('latte', [0x2615, 0x1F375]); add('moka', [0x1FAD6]); add('takeaway', [0x1F9CB, 0x1F964, 0x1F9C3]); add('icedline', [0x1F379, 0x1F378, 0x1F377, 0x1F37A, 0x1F942, 0x1F9CA, 0x1F376, 0x1F37E, 0x1F37C, 0x1F95B]);
+      add('cupcake', [0x1F9C1, 0x1F382, 0x1F36C, 0x1F36D, 0x1F36B, 0x1F36F, 0x1F36E]); add('cakeline', [0x1F370, 0x1F967]); add('croissant', [0x1F950, 0x1F968, 0x1F96F]);
+      add('donut', [0x1F369]); add('cookie', [0x1F36A]); add('icecream', [0x1F366, 0x1F368, 0x1F367]); add('bread', [0x1F35E]); add('pancake', [0x1F95E, 0x1F9C7]);
+      add('burger', [0x1F354, 0x1F96A]); add('fries', [0x1F35F]); add('pizza', [0x1F355]); add('hotdog', [0x1F32D]); add('taco', [0x1F32E, 0x1F32F]);
+      add('ramen', [0x1F35C, 0x1F35D, 0x1F372, 0x1F958, 0x1F35B, 0x1F35A, 0x1F957]); add('sushi', [0x1F363, 0x1F371, 0x1F364, 0x1F95F, 0x1F361]); add('egg', [0x1F373]); add('drumstick', [0x1F357, 0x1F356, 0x1F969, 0x1F953]);
+      add('strawberry', [0x1F353, 0x1F351, 0x1F34D, 0x1F96D, 0x1FAD0, 0x1F965]); add('cherry', [0x1F352, 0x1F347]); add('lemon', [0x1F34B, 0x1F34A, 0x1F34C, 0x1F95D, 0x1F348]); add('apple', [0x1F34E]); add('watermelon', [0x1F349]); add('wheat', [0x1F33D]);
+      add('tulip', [0x1F338, 0x1F33A]); add('daisy', [0x1F33B]); add('sprout', [0x1F33F, 0x1F340, 0x1F334, 0x1F384]); add('wifi', [0x1F4F6, 0x1F310]);
+      add('open', [0x2705, 0x1F4CD, 0x1F4DE, 0x1F697, 0x1F17F]); add('seal', [0x274C, 0x267B, 0x1F6AD, 0x1F4AC, 0x1F4F7, 0x1F54A]);
+      return m;
+    })();
+    const resolve = (k) => { k = String(k == null ? '' : k).replace(/\uFE0F/g, ''); return I[k] ? k : (LEGACY[k] || 'starline'); };
+    const svg = (k, style) => `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="${style || 'width:100%;height:100%;display:block;overflow:visible;'}" aria-hidden="true"><g fill="none" stroke="${OL}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${I[resolve(k)]}</g></svg>`;
+    return { svg, CATS, NAMES, resolve };
+  })();
+  const STICKER_CATS = STK.CATS;
   const BADGE_PRESETS = [
     { name: 'ลดราคา!', o: { kind: 'burst', text: 'ลดราคา!', fill: '#FFD400', fgrad: false, color: '#D90429', font: 'chonburi', size: 2.6, anim: 'pulse', animSpeed: 1.2 } },
     { name: 'NEW', o: { kind: 'circle', text: 'NEW', fill: '#22C55E', fill2: '#15803D', fgrad: true, color: '#FFFFFF', font: 'anton', size: 3.4, sw: 0.3, sc: '#FFFFFF', anim: 'bounce', animSpeed: 1.2 } },
@@ -130,7 +273,7 @@
       case 'menu': { const ids = ((ctx && ctx.products) || []).slice(0, 6).map(p => p.id);
         return { ...base, x: 4, y: 24, w: 54, h: 62, title: 'เมนูแนะนำ', titleColor: '#F6D9A8', textColor: '#FFFFFF', priceColor: '#F6D9A8', cell: 'dark', showPrice: true, items: ids, layout: 'grid' }; }
       case 'shape': return { ...base, x: 35, y: 30, w: 30, h: 30, color: '#FFFFFF', color2: '#FFD27A', fgrad: false, angle: 135, opacity: 15, radius: 1.5 };
-      case 'sticker': return { ...base, x: 44, y: 30, w: 12, h: sq(12), emoji: '⭐' };
+      case 'sticker': return { ...base, x: 44, y: 30, w: 12, h: sq(12), emoji: 'starline' };
       case 'badge': return { ...base, x: 40, y: 25, w: 18, h: sq(18), kind: 'burst', text: 'SALE', size: 3.2, color: '#FFFFFF', fill: '#E11D48', fill2: '#F97316', fgrad: false, sw: 0, sc: '#FFFFFF', font: 'anton', weight: 700, align: 'center', valign: 'middle' };
       case 'clock': return { ...base, x: 70, y: 3, w: 27, h: 12, mode: 'both', size: 4, color: '#FFFFFF', font: 'prompt', weight: 600, align: 'right', seconds: false, h24: true, lang: 'th', tshadow: 'soft' };
       case 'ticker': return { ...base, x: 0, y: 90, w: 100, h: 8, text: 'ยินดีต้อนรับ • โปรโมชันพิเศษวันนี้ • ขอบคุณที่มาอุดหนุน', size: 3, color: '#FFFFFF', bg: '#B91C1C', speed: 4, font: 'prompt', weight: 600, dir: 'left' };
@@ -161,8 +304,8 @@
           nb('text', { x: 4, y: 38, w: 55, h: 10, text: 'ทุกเมนูเครื่องดื่ม วันนี้ - สิ้นเดือน', size: 3.2, color: '#FFFFFF', align: 'left', font: 'mitr', tshadow: 'soft' }),
           nb('menu', { x: 4, y: 52, w: 54, h: 34, title: '', items: firstIds(4, 'drink'), cell: 'light', textColor: '#FFFFFF', priceColor: '#FFE600' }),
           nb('countdown', { x: 62, y: 58, w: 34, h: 24, size: 3.2, boxColor: '#4A0A1D', label: 'โปรโมชันหมดเวลาใน' }),
-          nb('sticker', { x: 57, y: 4, w: 8, h: Math.round(8 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: '🔥', anim: 'bounce', animSpeed: 1 }),
-          nb('sticker', { x: 52, y: 40, w: 9, h: Math.round(9 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: '☕', anim: 'float', animSpeed: 2.4, rot: -12 }),
+          nb('sticker', { x: 57, y: 4, w: 8, h: Math.round(8 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: 'starline', anim: 'bounce', animSpeed: 1 }),
+          nb('sticker', { x: 52, y: 40, w: 9, h: Math.round(9 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: 'latte', anim: 'float', animSpeed: 2.4, rot: -12 }),
           nb('ticker', { text: 'ลดใหญ่ประจำเดือน • 1 แถม 1 ทุกวันพุธ • สั่งก่อนหมด • ขอบคุณที่มาอุดหนุน', bg: '#4A0A1D' })
         ] };
     }
@@ -174,8 +317,8 @@
           nb('clock', { x: 66, y: 4, w: 30, h: 16 }),
           nb('text', { x: 8, y: 30, w: 84, h: 20, text: 'ยินดีต้อนรับ', size: 11, font: 'mitr', color: '#F6D9A8', tshadow: 'soft', anim: 'fadeIn', animSpeed: 1.2 }),
           nb('text', { x: 15, y: 52, w: 70, h: 10, text: 'Welcome • สั่งได้ที่เคาน์เตอร์ ได้เลยค่ะ', size: 3.2, font: 'prompt', weight: 400, color: '#FFFFFF' }),
-          nb('sticker', { x: 8, y: 66, w: 9, h: Math.round(9 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: '☕', anim: 'float', animSpeed: 2.6 }),
-          nb('sticker', { x: 83, y: 66, w: 9, h: Math.round(9 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: '🍰', anim: 'float', animSpeed: 3, animDelay: 0.6 }),
+          nb('sticker', { x: 8, y: 66, w: 9, h: Math.round(9 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: 'latte', anim: 'float', animSpeed: 2.6 }),
+          nb('sticker', { x: 83, y: 66, w: 9, h: Math.round(9 * ((ctx && ctx.ar) || 16 / 9) * 10) / 10, emoji: 'cupcake', anim: 'float', animSpeed: 3, animDelay: 0.6 }),
           nb('ticker', { bg: '#0B3C49' })
         ] };
     }
@@ -440,16 +583,8 @@
       if (num(b.borderW, 0) > 0) inn.style.border = `${U(b.borderW)} solid ${safeColor(b.borderColor, '#fff')}`;
     },
     sticker(inn, b) {
-      const NS = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-      svg.style.cssText = 'width:100%;height:100%;display:block;overflow:visible;' + (b.flip ? 'transform:scaleX(-1);' : '');
-      const t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', '50'); t.setAttribute('y', '53'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
-      t.setAttribute('font-size', '80');
-      t.style.fontFamily = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
-      t.textContent = b.emoji || '⭐';
-      svg.appendChild(t); inn.appendChild(svg); inn.style.overflow = 'visible';
+      inn.innerHTML = STK.svg(b.emoji, 'width:100%;height:100%;display:block;overflow:visible;' + (b.flip ? 'transform:scaleX(-1);' : ''));
+      inn.style.overflow = 'visible';
     },
     clock(inn, b, ctx) {
       inn.style.justifyContent = jc(b.align); inn.style.alignItems = ai(b.valign);
@@ -648,7 +783,7 @@
   }
 
   window.CanvasRender = {
-    FONTS, FONT_LABELS, BLOCK_LABELS, BLOCK_INFO, MASKS, MASK_LABELS, ANIM_GROUPS, STICKER_CATS, BADGE_PRESETS, PRESETS,
+    FONTS, FONT_LABELS, BLOCK_LABELS, BLOCK_INFO, MASKS, MASK_LABELS, ANIM_GROUPS, STICKER_CATS, STICKER_SVG: STK.svg, STICKER_KEY: STK.resolve, STICKER_NAMES: STK.NAMES, BADGE_PRESETS, PRESETS,
     uid, newBlock, makeBadge, presetState, defaultState, render, applyGeometry, watchSize, productImageUrl
   };
 })();

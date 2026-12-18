@@ -191,10 +191,11 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (e.target === $('ce-sheet')) $('ce-sheet').classList.remove('open');
   });
 
-  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '🕒', ticker: '↔', countdown: '⏱', slideshow: '▦', qr: '▩' };
+  const LOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', UNLOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>', TRASH_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩' };
   function blockLabel(b) {
     if (b.type === 'text' || b.type === 'badge') return (b.text || CR.BLOCK_LABELS[b.type]).replace(/\s+/g, ' ').slice(0, 20);
-    if (b.type === 'sticker') return 'สติกเกอร์ ' + (b.emoji || '');
+    if (b.type === 'sticker') return 'สติกเกอร์: ' + (CR.STICKER_NAMES[CR.STICKER_KEY(b.emoji)] || '');
     if (b.type === 'menu') return 'เมนู: ' + (b.title || `${(b.items || []).length} รายการ`);
     if (b.type === 'ticker') return 'วิ่ง: ' + String(b.text || '').slice(0, 14);
     return CR.BLOCK_LABELS[b.type] || b.type;
@@ -233,9 +234,9 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="ce-rowwrap">
         <button type="button" class="ce-row${b.id === selectedId ? ' on' : ''}" data-sel="${b.id}"><span class="ce-ic">${ICON[b.type] || '?'}</span><span class="ce-rl">${esc(blockLabel(b))}</span></button>
         <button type="button" class="ce-eye${b.hidden ? ' off' : ''}" data-togg="hide" data-id="${b.id}" title="ซ่อน/แสดง">${b.hidden ? '○' : '◉'}</button>
-        <button type="button" class="ce-eye${b.locked ? '' : ' off'}" data-togg="lock" data-id="${b.id}" title="ล็อกไม่ให้ขยับ">${b.locked ? '🔒' : '🔓'}</button>
+        <button type="button" class="ce-eye${b.locked ? '' : ' off'}" data-togg="lock" data-id="${b.id}" title="ล็อกไม่ให้ขยับ">${b.locked ? LOCK_SVG : UNLOCK_SVG}</button>
       </div>`).join('');
-    return `<p class="ce-hint">แตะที่จอเพื่อเลือก • ลากย้าย • ลากมุมย่อ/ขยาย • บนสุดของรายการ = ชั้นหน้าสุด • ◉ ซ่อนบล็อก 🔒 ล็อกตำแหน่ง</p>`
+    return `<p class="ce-hint">แตะที่จอเพื่อเลือก • ลากย้าย • ลากมุมย่อ/ขยาย • บนสุดของรายการ = ชั้นหน้าสุด • ◉ ซ่อนบล็อก • ไอคอนกุญแจ = ล็อกตำแหน่ง</p>`
       + (rows || '<p class="ce-hint">ยังไม่มีบล็อก กดปุ่ม “＋” ใต้จอ หรือเปิดแท็บ “คลัง” เพื่อเริ่ม</p>');
   }
 
@@ -281,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
           + (b.kind === 'rect' ? f.range('ความมนมุม', 'radius', b.radius == null ? 1 : b.radius, 0, 8, 0.1) : '') + textAdv(b);
         break;
       case 'sticker':
-        h += `<div class="ce-bigemoji">${esc(b.emoji || '⭐')}</div><button type="button" class="ce-mini" data-replace="1">เปลี่ยนสติกเกอร์ (เปิดคลัง)</button>` + f.check('กลับด้านซ้าย-ขวา', 'flip', b.flip);
+        h += `<div class="ce-bigemoji">${CR.STICKER_SVG(b.emoji)}</div><button type="button" class="ce-mini" data-replace="1">เปลี่ยนสติกเกอร์ (เปิดคลัง)</button>` + f.check('กลับด้านซ้าย-ขวา', 'flip', b.flip);
         break;
       case 'logo':
         h += `<p class="ce-hint">โลโก้ดึงจากหน้า <a href="settings.html">ตั้งค่า</a> ถ้ายังไม่ได้อัปโหลดจะแสดงข้อความแบรนด์</p>` + f.range('ขนาดข้อความแบรนด์', 'size', b.size, 1, 14, 0.1) + f.color('สีข้อความแบรนด์', 'color', b.color);
@@ -357,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let h = `<div class="ce-sethead"><b>${esc(CR.BLOCK_LABELS[b.type] || b.type)}</b>
       <div class="ce-tools">
         <button type="button" data-act="up" title="เลื่อนขึ้นชั้นหน้า">↑</button><button type="button" data-act="down" title="เลื่อนลงชั้นหลัง">↓</button>
-        <button type="button" data-act="dup" title="คัดลอก">⧉</button><button type="button" data-act="del" class="danger" title="ลบ">🗑</button>
+        <button type="button" data-act="dup" title="คัดลอก">⧉</button><button type="button" data-act="del" class="danger" title="ลบ">${TRASH_SVG}</button>
       </div></div>`;
     h += typeFields(b);
     const maskable = ['image', 'video', 'slideshow', 'shape', 'qr', 'logo'].includes(b.type);
@@ -365,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `<div class="ce-aligns">${[['l', 'ซ้าย'], ['c', 'กลางนอน'], ['r', 'ขวา'], ['t', 'บน'], ['m', 'กลางตั้ง'], ['b', 'ล่าง'], ['full', 'เต็มจอ']].map(([k, n]) => `<button type="button" class="ce-mini" data-align="${k}">${n}</button>`).join('')}</div>`
       + `<div class="pf-grid4">${[['x', 'X%'], ['y', 'Y%'], ['w', 'กว้าง%'], ['h', 'สูง%']].map(([p, n]) => `<div><label>${n}</label><input type="number" step="0.5" data-p="${p}" data-num="1" value="${b[p]}"></div>`).join('')}</div>`
       + f.range('หมุน (องศา)', 'rot', b.rot || 0, -180, 180, 1) + f.range('ความโปร่งใส (%)', 'opacity', b.opacity == null ? 100 : b.opacity, 5, 100, 1)
-      + `<div class="pf-row"><button type="button" class="ce-mini${b.locked ? ' on' : ''}" data-act="lock">${b.locked ? '🔒 ล็อกอยู่' : '🔓 ล็อกตำแหน่ง'}</button><button type="button" class="ce-mini${b.hidden ? ' on' : ''}" data-act="hide">${b.hidden ? '○ ซ่อนอยู่' : '◉ แสดงอยู่'}</button></div>`);
+      + `<div class="pf-row"><button type="button" class="ce-mini${b.locked ? ' on' : ''}" data-act="lock">${b.locked ? LOCK_SVG + ' ล็อกอยู่' : UNLOCK_SVG + ' ล็อกตำแหน่ง'}</button><button type="button" class="ce-mini${b.hidden ? ' on' : ''}" data-act="hide">${b.hidden ? '○ ซ่อนอยู่' : '◉ แสดงอยู่'}</button></div>`);
     h += sec('fx', 'เงา กรอบ รูปทรง',
       f.select('เงาของบล็อก', 'fx', b.fx || 'none', [['none', 'ไม่มี'], ['soft', 'นุ่ม'], ['hard', 'แข็ง'], ['glow', 'เรืองแสง']]) + f.color('สีเงา/แสง', 'shadowColor', b.shadowColor || '#000000')
       + f.range('ความหนากรอบ', 'bw', b.bw || 0, 0, 2.5, 0.05) + f.color('สีกรอบ', 'bc', b.bc || '#ffffff') + f.select('ลายกรอบ', 'bstyle', b.bstyle || 'solid', [['solid', 'เส้นทึบ'], ['dashed', 'เส้นประ'], ['dotted', 'จุด'], ['double', 'เส้นคู่']])
@@ -412,8 +413,8 @@ document.addEventListener('DOMContentLoaded', () => {
       h += '<div class="ce-lib-h">ป้ายโปรโมชันสำเร็จรูป (แตะเพื่อเพิ่ม)</div><div class="ce-badges">' + CR.BADGE_PRESETS.map((p, i) => `<button type="button" class="ce-badge-chip" data-badge="${i}" style="background:linear-gradient(135deg,${esc(p.o.fill)},${esc(p.o.fgrad ? p.o.fill2 : p.o.fill)});color:${esc(p.o.color)}">${esc(p.name)}</button>`).join('') + '</div>';
     }
     h += '<div class="ce-lib-h">สติกเกอร์</div><div class="ce-chips">' + CR.STICKER_CATS.map((c, i) => `<button type="button" class="ce-mini${i === libCat ? ' on' : ''}" data-stcat="${i}">${esc(c[0])}</button>`).join('') + '</div>';
-    h += '<div class="ce-emojis">' + cat[1].map(em => `<button type="button" class="ce-emoji" data-emoji="${esc(em)}">${esc(em)}</button>`).join('') + '</div>';
-    h += '<p class="ce-hint" style="margin-top:6px;">สติกเกอร์เป็นอีโมจิ หน้าตาอาจต่างกันเล็กน้อยตามอุปกรณ์/ทีวี</p>';
+    h += '<div class="ce-emojis">' + cat[1].map(em => `<button type="button" class="ce-emoji" data-emoji="${esc(em)}" title="${esc(CR.STICKER_NAMES[em] || '')}">${CR.STICKER_SVG(em)}</button>`).join('') + '</div>';
+    h += '<p class="ce-hint" style="margin-top:6px;">สติกเกอร์เป็นภาพเวกเตอร์ ขยายใหญ่แค่ไหนก็คมชัด และหน้าตาเหมือนกันทุกอุปกรณ์/ทีวี</p>';
     return h;
   }
 
