@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // เทมเพลต "แคนวาสอิสระ": ใช้ตัวแสดงผลกลางแทนโครงเดิม
-  if (screenInfo.templateId === 'free-canvas') {
+  if (['free-canvas', 'coffee-menu', 'dessert-menu'].includes(screenInfo.templateId)) {
     const legacyRoot = document.getElementById('display-root');
     if (legacyRoot) legacyRoot.style.display = 'none';
     const holder = document.createElement('div');

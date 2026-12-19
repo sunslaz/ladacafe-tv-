@@ -120,3 +120,8 @@ body.ce-page #app-sidebar { display: none; }
 .ce-preview { position: fixed; inset: 0; background: #000; z-index: 90; display: flex; align-items: center; justify-content: center; }
 .ce-preview[hidden] { display: none !important; }
 .ce-pv-close { position: absolute; top: 8px; right: 8px; z-index: 5; border: none; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+
+.ce-lays { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin: 3px 0 4px; }
+.ce-lay { border: 1px solid rgba(182,125,50,.3); background: rgba(255,255,255,.7); border-radius: 9px; padding: 5px 4px 4px; font: inherit; font-size: 10.5px; line-height: 1.2; color: var(--text-brown-dark); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ce-lay svg { width: 100%; height: 30px; color: #B67D32; }
+.ce-lay.on { background: #FFE9C2; border-color: #B67D32; box-shadow: 0 0 0 1.5px #B67D32; font-weight: 700; }

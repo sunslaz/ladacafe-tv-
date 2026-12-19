@@ -270,3 +270,12 @@
 .tpl-free .fc-menu { left: 6%; top: 32%; width: 56%; height: 50%; border-radius: 5px; background: rgba(255,255,255,.14); border: 1px dashed rgba(246,217,168,.6); }
 .tpl-free .fc-video { right: 6%; top: 32%; width: 26%; height: 50%; border-radius: 5px; background: #120c08; color: #F6D9A8; font-size: 12px; display: flex !important; align-items: center; justify-content: center; }
 .tpl-free .fc-foot { left: 6%; bottom: 7%; width: 88%; height: 6%; border-radius: 3px; background: rgba(232,210,181,.4); }
+
+/* ===== จัดเรียงการ์ดเทมเพลตจากบนซ้ายไปขวา (รองรับเทมเพลตที่เพิ่มในอนาคต) ===== */
+.template-body { align-items: flex-start; justify-content: flex-start; align-content: flex-start; overflow-y: auto; padding-bottom: 12px; }
+.tpl-grid { max-width: none; width: 100%; align-content: start; justify-content: start; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.tpl-card { min-width: 0; }
+/* ชื่อเทมเพลตเรียงระดับเดียวกัน และปุ่มชิดขอบล่างของการ์ดเสมอ */
+.tpl-card { justify-content: flex-start; }
+.tpl-info { flex: 1; }
+.tpl-info > div { flex: 1; }

@@ -15,6 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const EDITORS = {
     'free-canvas': 'canvas-editor.html',
+    'coffee-menu': 'canvas-editor.html',
+    'dessert-menu': 'canvas-editor.html',
     'lada-cafe': 'template-editor.html'
   };
 
@@ -26,7 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (EDITORS[tplId]) {
         // ถ้าจอนี้มีเนื้อหาของเทมเพลตอื่นอยู่ การเปลี่ยนจะแทนที่เนื้อหาเดิม
         const saved = StoreDB.getScreenState(screenId);
-        const savedKind = saved ? (saved.kind === 'free-canvas' ? 'free-canvas' : 'lada-cafe') : null;
+        const canvasTpls = ['free-canvas', 'coffee-menu', 'dessert-menu'];
+        const savedKind = saved ? (saved.kind === 'free-canvas' ? (canvasTpls.includes(screen.templateId) ? screen.templateId : 'free-canvas') : 'lada-cafe') : null;
         if (savedKind && savedKind !== tplId) {
           if (!confirm('จอนี้มีเนื้อหาจากเทมเพลตอื่นอยู่\nถ้าเปลี่ยนเทมเพลต เนื้อหาเดิมจะถูกแทนที่ ดำเนินการต่อ?')) return;
           StoreDB.clearScreenState(screenId);

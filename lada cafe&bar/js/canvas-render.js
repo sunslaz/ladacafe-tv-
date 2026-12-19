@@ -24,7 +24,8 @@
   const BLOCK_LABELS = {
     text: 'ข้อความ', logo: 'โลโก้ร้าน', image: 'รูปภาพ', video: 'วิดีโอ', menu: 'เมนู', shape: 'กล่องสี',
     sticker: 'สติกเกอร์', badge: 'ป้าย/ป้ายโปร', clock: 'นาฬิกา/วันที่', ticker: 'ข้อความวิ่ง', countdown: 'นับถอยหลัง',
-    slideshow: 'สไลด์รูป', qr: 'QR Code'
+    slideshow: 'สไลด์รูป', qr: 'QR Code',
+    frame: 'กรอบตกแต่ง', divider: 'เส้นคั่นลวดลาย', chalk: 'ป้ายกระดานชอล์ก', wifi: 'การ์ด Wi-Fi', hours: 'เวลาเปิด-ปิด'
   };
   const BLOCK_INFO = [
     ['text', 'T', 'ข้อความ', 'พาดหัว คำบรรยาย ใส่ขอบ/เงา/ไล่สีได้'],
@@ -39,7 +40,12 @@
     ['countdown', '◔', 'นับถอยหลัง', 'โปรโมชันหมดเวลาใน...'],
     ['clock', '◷', 'นาฬิกา/วันที่', 'เวลาสดและวันที่ภาษาไทย'],
     ['qr', '▩', 'QR Code', 'ลิงก์ LINE/Facebook/เมนู'],
-    ['shape', '■', 'กล่องสี', 'แผ่นพื้นหลัง กรอบ ไล่สี']
+    ['shape', '■', 'กล่องสี', 'แผ่นพื้นหลัง กรอบ ไล่สี'],
+    ['frame', '▢', 'กรอบตกแต่ง', 'เส้นคู่ มุม เย็บ นีออน คูปอง'],
+    ['divider', '―', 'เส้นคั่นลวดลาย', 'เส้น คลื่น ซิกแซก ลายเมล็ดกาแฟ'],
+    ['chalk', '▤', 'ป้ายกระดานชอล์ก', 'เขียนข้อความสไตล์ร้านคาเฟ่'],
+    ['wifi', '≋', 'การ์ด Wi-Fi', 'ชื่อไวไฟ รหัสผ่าน + QR สแกนต่อ'],
+    ['hours', '◐', 'เวลาเปิด-ปิด', 'บอกเวลา + สถานะเปิดอยู่ตอนนี้']
   ];
   const MASKS = (function () {
     const star = [];
@@ -281,6 +287,11 @@
         return { ...base, x: 55, y: 62, w: 42, h: 24, target: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`, label: 'โปรโมชันหมดเวลาใน', endText: 'หมดเวลาแล้ว', size: 4, color: '#FFFFFF', boxColor: '#B91C1C', font: 'kanit' }; }
       case 'slideshow': return { ...base, x: 30, y: 22, w: 36, h: 52, images: [], interval: 4, trans: 'fade', fit: 'cover', radius: 1.2 };
       case 'qr': return { ...base, x: 84, y: 66, w: 12, h: sq(12), data: '', fg: '#000000', bg: '#FFFFFF', pad: 0.8, label: '', radius: 0.8 };
+      case 'frame': return { ...base, x: 1.5, y: 2.5, w: 97, h: 95, fstyle: 'double', fc: '#F2C98A', fw: 0.35, fr: 1.5, flen: 5, fill: '#000000', fillOp: 0 };
+      case 'divider': return { ...base, x: 20, y: 40, w: 60, h: 7, dstyle: 'ornament', orn: 'bean', color: '#F2C98A', th: 0.3 };
+      case 'chalk': return { ...base, x: 62, y: 25, w: 32, h: 40, text: 'เมนูแนะนำวันนี้\nลาเต้เย็น 65.-\nมัทฉะลาเต้ 85.-\nขนมปังเนยสด 45.-', size: 2.2, font: 'itim', color: '#F5F1E4', board: '#27382E', wood: '#A9743A', fw: 0.9, align: 'center', head: true };
+      case 'wifi': return { ...base, x: 62, y: 66, w: 34, h: 20, label: 'FREE WI-FI', ssid: 'LaDaCafe', pass: '12345678', bg: '#FFFFFF', bgOp: 92, color: '#3B2A1E', accent: '#2F6BFF', size: 1.6, qr: false, radius: 1.2 };
+      case 'hours': return { ...base, x: 58, y: 22, w: 38, h: 40, title: 'เวลาเปิด-ปิด', open: '08:00', close: '20:00', note: '', live: true, color: '#FFFFFF', accent: '#F2C98A', bg: '#000000', bgOp: 30, size: 1.9, radius: 1.2 };
       default: return base;
     }
   }
@@ -322,6 +333,46 @@
           nb('ticker', { bg: '#0B3C49' })
         ] };
     }
+
+    const ar = (ctx && ctx.ar) || 16 / 9, sqr = (w) => Math.round(w * ar * 10) / 10;
+    if (id === 'coffee') {
+      return { kind: 'free-canvas', v: 2,
+        bg: { type: 'gradient', color: '#2B170D', color2: '#0F0704', angle: 160, pattern: 'dots', patColor: '#F2C98A', patOp: 5, patSize: 2.5, vig: 45, fx: 'beans', fxCount: 9, fxSize: 3, fxSpeed: 2, fxOp: 35 },
+        blocks: [
+          nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'double', fc: '#C8924B', fw: 0.3, fr: 1.5 }),
+          nb('logo', { x: 4, y: 5, w: 16, h: 11 }),
+          nb('text', { x: 22, y: 3.5, w: 56, h: 17, text: 'COFFEE MENU', size: 7, font: 'bebas', color: '#F2C98A', ls: 0.4, tshadow: 'soft', anim: 'fadeIn', animSpeed: 1.2 }),
+          nb('text', { x: 22, y: 19, w: 56, h: 6, text: 'FRESHLY ROASTED • เมล็ดคั่วสดทุกวัน', size: 1.9, font: 'prompt', weight: 400, color: '#E8D2B5', ls: 0.2 }),
+          nb('clock', { x: 76, y: 5, w: 19, h: 12, size: 2.6, color: '#F2C98A' }),
+          nb('divider', { x: 33, y: 26, w: 30, h: 5, dstyle: 'ornament', orn: 'bean', color: '#C8924B' }),
+          nb('menu', { x: 4.5, y: 33, w: 57, h: 55, title: 'กาแฟและเครื่องดื่ม', items: firstIds(6, 'drink'), cell: 'dark', titleColor: '#F2C98A', priceColor: '#F2C98A' }),
+          nb('chalk', { x: 65, y: 26, w: 30.5, h: 31, text: 'เมนูแนะนำวันนี้\nสั่ง 2 แก้ว ลด 10.-\nเพิ่มช็อตกาแฟ +15.-\nถามบาริสต้าได้เลย', size: 1.9, align: 'center', rot: 1.5 }),
+          nb('wifi', { x: 65, y: 58.5, w: 30.5, h: 16, size: 1.4, accent: '#B4651F', ssid: 'LaDaCafe', pass: '12345678' }),
+          nb('sticker', { x: 66, y: 76, w: 6.5, h: sqr(6.5), emoji: 'moka', anim: 'float', animSpeed: 2.6 }),
+          nb('sticker', { x: 76, y: 76, w: 6.5, h: sqr(6.5), emoji: 'press', anim: 'float', animSpeed: 3, animDelay: 0.5 }),
+          nb('sticker', { x: 86, y: 76, w: 6.5, h: sqr(6.5), emoji: 'bag', anim: 'float', animSpeed: 2.8, animDelay: 1 }),
+          nb('ticker', { x: 2.4, y: 89, w: 95.2, h: 6, size: 1.8, bg: '#1A0E07', color: '#F2C98A', text: 'เปิดทุกวัน 08:00–20:00 • กาแฟสดคั่วเอง • Free Wi-Fi • ขอบคุณที่มาอุดหนุน' })
+        ] };
+    }
+    if (id === 'dessert') {
+      const bake = firstIds(8, 'bakery');
+      return { kind: 'free-canvas', v: 2,
+        bg: { type: 'gradient', color: '#FFF3E8', color2: '#FAD2DE', angle: 160, pattern: 'dots', patColor: '#E88AA8', patOp: 10, patSize: 3, vig: 10, fx: 'hearts', fxCount: 10, fxSize: 2.6, fxSpeed: 2.5, fxOp: 55 },
+        blocks: [
+          nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'stitch', fc: '#D9628B', fw: 0.25, fr: 2 }),
+          nb('text', { x: 6, y: 4, w: 56, h: 16, text: 'DESSERT MENU', size: 5.2, font: 'lobster', color: '#B5446E', align: 'left', tshadow: 'hard', tsc: '#FFFFFF', anim: 'fadeIn', animSpeed: 1.2 }),
+          nb('text', { x: 6.5, y: 20, w: 50, h: 6, text: 'ขนมอบสดใหม่ทุกวัน • หวานละมุน', size: 2, font: 'prompt', weight: 500, color: '#8A4B63', align: 'left' }),
+          nb('divider', { x: 6.5, y: 27, w: 30, h: 4, dstyle: 'wave', color: '#E88AA8', th: 0.35 }),
+          nb('shape', { x: 4, y: 32, w: 58, h: 57, color: '#FFFFFF', opacity: 72, radius: 2.5 }),
+          nb('menu', { x: 5, y: 33, w: 56, h: 55, title: 'เบเกอรี่และของหวาน', items: bake.concat(firstIds(8).filter(i => !bake.includes(i))).slice(0, 8), cell: 'none', titleColor: '#B5446E', textColor: '#6B2D45', priceColor: '#C2410C' }),
+          nb('hours', { x: 66, y: 8, w: 29, h: 36, color: '#6B2D45', accent: '#B5446E', bg: '#FFFFFF', bgOp: 75, size: 2 }),
+          nb('badge', { x: 70, y: 47, w: 24, h: 12, kind: 'bubble', text: 'อร่อยมาก!', fill: '#B5446E', color: '#FFFFFF', font: 'chonburi', size: 2.6, rot: -4, anim: 'wiggle', animSpeed: 2.4 }),
+          nb('sticker', { x: 66, y: 62, w: 9, h: sqr(9), emoji: 'cupcake', anim: 'float', animSpeed: 2.6 }),
+          nb('sticker', { x: 77, y: 64, w: 9, h: sqr(9), emoji: 'donut', anim: 'float', animSpeed: 3, animDelay: 0.5 }),
+          nb('sticker', { x: 87, y: 62, w: 8, h: sqr(8), emoji: 'macaron', anim: 'float', animSpeed: 2.8, animDelay: 1 }),
+          nb('ticker', { x: 2.4, y: 89, w: 95.2, h: 6, size: 1.8, bg: '#B5446E', color: '#FFFFFF', text: 'ขนมอบใหม่ทุกวัน • สั่งเค้กวันเกิดล่วงหน้า 1 วัน • ขอบคุณที่มาอุดหนุน' })
+        ] };
+    }
     if (id === 'menuvideo') return defaultState(ctx);
     // เมนูบอร์ดแบบบรรทัด
     return { kind: 'free-canvas', v: 2,
@@ -338,7 +389,9 @@
     { id: 'promo', name: 'โปรโมชันบิลบอร์ด', desc: 'พาดหัวใหญ่ + ป้ายลด + นับถอยหลัง + ข้อความวิ่ง' },
     { id: 'welcome', name: 'ต้อนรับ + นาฬิกา', desc: 'โลโก้ นาฬิกา ข้อความต้อนรับ ข้อความวิ่ง' },
     { id: 'menuboard', name: 'เมนูบอร์ดแบบบรรทัด', desc: 'รายการเมนูพร้อมราคา สไตล์เมนูร้านอาหาร' },
-    { id: 'menuvideo', name: 'เมนู + วิดีโอ', desc: 'โลโก้ เมนูช่อง วิดีโอ ข้อความท้าย' }
+    { id: 'menuvideo', name: 'เมนู + วิดีโอ', desc: 'โลโก้ เมนูช่อง วิดีโอ ข้อความท้าย' },
+    { id: 'coffee', name: 'Coffee Menu (โทนเข้ม)', desc: 'กรอบทอง เมล็ดกาแฟลอย ป้ายชอล์ก Wi-Fi' },
+    { id: 'dessert', name: 'Dessert Menu (โทนหวาน)', desc: 'พาสเทล หัวใจลอย เวลาเปิด-ปิด สติกเกอร์ขนม' }
   ];
   function defaultState(ctx) {
     const nb = (t, o) => ({ ...newBlock(t, ctx), ...o });
@@ -552,6 +605,7 @@
       const items = (b.items || []).map(id => map[id]).filter(Boolean);
       if (!items.length && !ctx.live) { const ph = mk('div', 'cb-placeholder'); ph.textContent = 'ยังไม่ได้เลือกเมนู'; inn.appendChild(ph); return; }
       const tc = safeColor(b.textColor, '#fff'), pc = safeColor(b.priceColor, '#fff');
+      if (MENU_X[b.layout] && items.length) { inn.style.setProperty('--mx', String(num(b.scale, 1))); MENU_X[b.layout](inn, b, ctx, items, tc, pc); return; }
       items.forEach(p => {
         if (list) {
           const row = mk('div', 'cb-row');
@@ -679,6 +733,343 @@
     }
   };
 
+  /* ---------- ลูกเล่นตกแต่งใหม่: กรอบ / เส้นคั่น / กระดานชอล์ก / Wi-Fi / เวลาเปิด-ปิด ---------- */
+  const encC = (c) => String(c).replace('#', '%23');
+  const THAI_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  const toMin = (s, d) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? Math.min(23, +m[1]) * 60 + Math.min(59, +m[2]) : d; };
+  const hhmm = (s, d) => { const v = toMin(s, d); return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+  const wifiEsc = (s) => String(s || '').replace(/([\\;,:"])/g, '\\$1');
+  const ORN_SHAPES = {
+    diamond: (c) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><polygon points="50,12 88,50 50,88 12,50" fill="${c}"/><polygon points="50,30 70,50 50,70 30,50" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4"/></svg>`,
+    dot: (c) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><circle cx="50" cy="50" r="26" fill="${c}"/></svg>`
+  };
+  Object.assign(fillers, {
+    frame(inn, b) {
+      inn.style.overflow = 'visible'; inn.style.alignItems = 'stretch';
+      const c = safeColor(b.fc, '#F2C98A'), w = Math.max(.05, num(b.fw, .35)), r = Math.max(0, num(b.fr, 1.5)), st = b.fstyle || 'double';
+      const box = mk('div', 'fr-box'); inn.appendChild(box);
+      const add = (css) => { const e = mk('div', 'fr-l'); e.style.cssText = css; box.appendChild(e); return e; };
+      const fillA = num(b.fillOp, 0);
+      if (fillA > 0) { box.style.background = rgba(b.fill || '#000000', fillA / 100); box.style.borderRadius = U(r); }
+      switch (st) {
+        case 'corners': { const L = U(Math.max(1.5, num(b.flen, 5)));
+          [['top', 'left'], ['top', 'right'], ['bottom', 'left'], ['bottom', 'right']].forEach(([v, h]) => add(`${v}:0;${h}:0;width:${L};height:${L};border-${v}:${U(w)} solid ${c};border-${h}:${U(w)} solid ${c};border-${v}-${h}-radius:${U(r)}`));
+          break; }
+        case 'stitch':
+          add(`inset:0;border:${U(w)} solid ${c};border-radius:${U(r)}`);
+          add(`inset:${U(w * 3)};border:${U(w * .6)} dashed ${c};border-radius:${U(Math.max(0, r - w * 2))}`);
+          break;
+        case 'neon':
+          add(`inset:0;border:${U(w)} solid ${c};border-radius:${U(r)};box-shadow:0 0 ${U(.5)} ${c},0 0 ${U(1.6)} ${c},inset 0 0 ${U(.8)} ${c}`);
+          break;
+        case 'ornate': { const d = U(Math.max(1.4, w * 4.5));
+          add(`inset:0;border:${U(w)} solid ${c};border-radius:${U(r)}`);
+          add(`inset:${U(w * 2.6)};border:${U(w * .4)} solid ${c};border-radius:${U(Math.max(0, r - w))}`);
+          [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(([x, y]) => add(`${x ? 'right' : 'left'}:0;${y ? 'bottom' : 'top'}:0;width:${d};height:${d};background:${c};transform:translate(${x ? '50%' : '-50%'},${y ? '50%' : '-50%'}) rotate(45deg)`));
+          break; }
+        case 'coupon': { const R = U(Math.max(.8, num(b.flen, 5) * .3));
+          const e = add(`inset:0;border:${U(w)} dashed ${c};border-radius:${U(r)}`);
+          const m = `radial-gradient(circle at 0 50%, #0000 ${R}, #000 calc(${R} + .6px)) left/51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 ${R}, #000 calc(${R} + .6px)) right/51% 100% no-repeat`;
+          e.style.webkitMask = m; e.style.mask = m;
+          if (fillA > 0) { box.style.webkitMask = m; box.style.mask = m; }
+          break; }
+        default:
+          add(`inset:0;border:${U(w)} solid ${c};border-radius:${U(r)}`);
+          add(`inset:${U(w * 3.2)};border:${U(w * .45)} solid ${c};border-radius:${U(Math.max(0, r - w * 2))}`);
+      }
+    },
+    divider(inn, b) {
+      inn.style.alignItems = 'center';
+      const c = safeColor(b.color, '#F2C98A'), th = Math.max(.05, num(b.th, .3)), st = b.dstyle || 'ornament';
+      const row = mk('div', 'dv-row'); inn.appendChild(row);
+      const seg = (css) => { const e = mk('div', 'dv-seg'); e.style.cssText = css; row.appendChild(e); return e; };
+      const tile = (path, vb, hMul, wMul) => seg(`height:${U(th * hMul)};background:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${vb}'><path d='${path}' fill='none' stroke='${c}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>`)}") center/${U(th * wMul)} 100% repeat-x`);
+      switch (st) {
+        case 'solid': seg(`height:${U(th)};background:${c};border-radius:${U(th)}`); break;
+        case 'double': seg(`height:${U(th * 3.6)};border-top:${U(th)} solid ${c};border-bottom:${U(th)} solid ${c}`); break;
+        case 'dashed': seg(`height:${U(th)};background:repeating-linear-gradient(90deg,${c} 0 ${U(th * 6)},transparent ${U(th * 6)} ${U(th * 10)})`); break;
+        case 'dots': seg(`height:${U(th * 2.4)};background:radial-gradient(circle,${c} 36%,transparent 40%) 0 50%/${U(th * 4.8)} 100% repeat-x`); break;
+        case 'wave': tile('M0 5 Q5 -1 10 5 T20 5', '0 0 20 10', 7, 14); break;
+        case 'zigzag': tile('M0 8 L5 2 L10 8 L15 2 L20 8', '0 0 20 10', 7, 14); break;
+        default: {
+          const l = seg(`flex:1;height:${U(th)};background:linear-gradient(90deg,transparent,${c});border-radius:${U(th)}`);
+          const o = mk('div', 'dv-orn'); const k = b.orn || 'bean';
+          o.innerHTML = ORN_SHAPES[k] ? ORN_SHAPES[k](c) : STK.svg(k);
+          row.appendChild(o);
+          seg(`flex:1;height:${U(th)};background:linear-gradient(270deg,transparent,${c});border-radius:${U(th)}`);
+        }
+      }
+    },
+    chalk(inn, b) {
+      inn.style.overflow = 'visible'; inn.style.alignItems = 'stretch';
+      const board = safeColor(b.board, '#27382E'), chalkC = safeColor(b.color, '#F5F1E4'), wood = safeColor(b.wood, '#A9743A'), fw = Math.max(0, num(b.fw, .9));
+      const fr = mk('div', 'ck-frame');
+      fr.style.background = board; fr.style.border = fw > 0 ? `${U(fw)} solid ${wood}` : 'none';
+      const tex = mk('div', 'ck-tex'); tex.style.backgroundImage = `radial-gradient(ellipse at 18% 28%, rgba(255,255,255,.09), transparent 55%), radial-gradient(ellipse at 82% 72%, rgba(255,255,255,.07), transparent 50%), repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 ${U(.3)}, transparent ${U(.3)} ${U(1.2)})`;
+      fr.appendChild(tex);
+      const t = mk('div', 'ck-txt');
+      t.style.justifyContent = jc(b.align || 'center'); t.style.textAlign = b.align || 'center';
+      t.style.fontFamily = FONTS[b.font] || FONTS.itim; t.style.fontSize = U(num(b.size, 2.2)); t.style.color = chalkC;
+      t.style.textShadow = `0 0 ${U(.25)} ${rgba(chalkC, .55)}`; t.style.padding = U(num(b.size, 2.2) * .8);
+      const lines = String(b.text || '').split('\n');
+      const body = mk('div', 'ck-body');
+      lines.forEach((ln, i) => {
+        const d = mk('div', 'ck-line'); d.textContent = ln || '\u00A0';
+        if (i === 0 && b.head !== false && lines.length > 1) {
+          d.style.fontSize = '1.4em'; d.style.marginBottom = U(num(b.size, 2.2) * .25);
+          const u = mk('i', 'ck-ul'); u.style.background = chalkC; u.style.height = U(.22); u.style.margin = `${U(num(b.size, 2.2) * .2)} ${b.align === 'left' ? '0' : 'auto'} ${U(num(b.size, 2.2) * .35)} ${b.align === 'right' ? 'auto' : (b.align === 'left' ? '0' : 'auto')}`;
+          body.appendChild(d); body.appendChild(u);
+        } else body.appendChild(d);
+      });
+      t.appendChild(body); fr.appendChild(t); inn.appendChild(fr);
+    },
+    wifi(inn, b) {
+      inn.style.alignItems = 'stretch';
+      const acc = safeColor(b.accent, '#2F6BFF'), col = safeColor(b.color, '#3B2A1E'), size = num(b.size, 2.2);
+      const card = mk('div', 'wf-card');
+      card.style.background = rgba(b.bg || '#FFFFFF', num(b.bgOp, 92) / 100); card.style.borderRadius = U(num(b.radius, 1.2));
+      card.style.fontFamily = FONTS[b.font] || FONTS.prompt; card.style.color = col; card.style.padding = `${U(size * .55)} ${U(size * .8)}`; card.style.gap = U(size * .8);
+      const ic = mk('div', 'wf-ic'); ic.style.color = acc;
+      ic.innerHTML = `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"><path d="M10 38 A56 56 0 0 1 90 38"/><path d="M25 54 A35 35 0 0 1 75 54"/><path d="M39 69 A16 16 0 0 1 61 69"/><circle cx="50" cy="83" r="4.5" fill="currentColor" stroke="none"/></svg>`;
+      const tx = mk('div', 'wf-tx');
+      const lab = mk('div', 'wf-lab'); lab.textContent = b.label || ''; lab.style.color = acc; lab.style.fontSize = U(size * 1.05);
+      tx.appendChild(lab);
+      const row = (k, v) => { if (!v) return; const r = mk('div', 'wf-row'); const kk = mk('span', 'wf-k'); kk.textContent = k; kk.style.fontSize = U(size * .72); const vv = mk('b', 'wf-v'); vv.textContent = v; vv.style.fontSize = U(size); r.appendChild(kk); r.appendChild(vv); tx.appendChild(r); };
+      row('ชื่อไวไฟ', b.ssid); row('รหัสผ่าน', b.pass);
+      card.appendChild(ic); card.appendChild(tx);
+      if (b.qr && b.ssid) {
+        const q = mk('img', 'wf-qr'); q.alt = 'QR';
+        q.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&format=png&color=${hex6(col, '#3B2A1E')}&bgcolor=${hex6(b.bg, '#FFFFFF')}&data=${encodeURIComponent(`WIFI:T:${b.pass ? 'WPA' : 'nopass'};S:${wifiEsc(b.ssid)};P:${wifiEsc(b.pass)};;`)}`;
+        q.addEventListener('error', () => q.remove(), { once: true });
+        card.appendChild(q);
+      }
+      inn.appendChild(card);
+    },
+    hours(inn, b, ctx) {
+      inn.style.alignItems = 'stretch';
+      const col = safeColor(b.color, '#FFFFFF'), acc = safeColor(b.accent, '#F2C98A'), size = num(b.size, 2.2);
+      const card = mk('div', 'hr-card');
+      card.style.background = rgba(b.bg || '#000000', num(b.bgOp, 30) / 100); card.style.borderRadius = U(num(b.radius, 1.2));
+      card.style.fontFamily = FONTS[b.font] || FONTS.prompt; card.style.color = col; card.style.padding = U(size * .8); card.style.gap = U(size * .25);
+      const closed = [0, 1, 2, 3, 4, 5, 6].map(i => !!b['cd' + i]);
+      const nClosed = closed.filter(Boolean).length;
+      const mk1 = (cls, txt, fs, extra) => { const e = mk('div', cls); e.textContent = txt; e.style.fontSize = U(fs); if (extra) e.style.cssText += extra; card.appendChild(e); return e; };
+      if (b.title) mk1('hr-title', b.title, size * 1.15, `color:${acc};font-weight:700;`);
+      mk1('hr-days', nClosed === 7 ? 'ปิดทุกวัน' : 'เปิดบริการ', size * .85, 'opacity:.9;');
+      mk1('hr-time', `${hhmm(b.open, 480)} – ${hhmm(b.close, 1200)} น.`, size * 1.7, 'font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;');
+      if (nClosed > 0 && nClosed < 7) mk1('hr-off', 'หยุดวัน' + closed.map((c, i) => c ? THAI_DAYS[i] : '').filter(Boolean).join(' '), size * .8, 'opacity:.85;');
+      else if (nClosed === 0) mk1('hr-off', 'ทุกวัน', size * .8, 'opacity:.85;');
+      if (b.note) mk1('hr-note', b.note, size * .78, `color:${acc};`);
+      if (b.live !== false) {
+        const pill = mk('div', 'hr-pill'); pill.style.fontSize = U(size * .85); card.appendChild(pill);
+        const tick = () => {
+          const d = new Date(), mins = d.getHours() * 60 + d.getMinutes(), day = d.getDay();
+          const o = toMin(b.open, 480), c = toMin(b.close, 1200);
+          const open = c > o ? (!closed[day] && mins >= o && mins < c) : ((mins >= o && !closed[day]) || (mins < c && !closed[(day + 6) % 7]));
+          pill.textContent = open ? 'เปิดอยู่ตอนนี้' : 'ปิดอยู่ตอนนี้';
+          pill.style.background = open ? '#16A34A' : '#DC2626';
+        };
+        tick(); if (ctx && ctx.timers) ctx.timers.push(setInterval(tick, 30000));
+      }
+      inn.appendChild(card);
+    }
+  });
+
+  /* ---------- พื้นหลังเคลื่อนไหว (อนุภาคลอย) ---------- */
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const FX_DEFS = {
+    beans: { mode: 'fall', base: 90, svg: () => STK.svg('bean') },
+    leaves: { mode: 'fall', base: 80, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" stroke-linejoin="round" stroke-linecap="round"><path d="M15 86 Q8 32 70 14 Q92 10 86 36 Q80 88 15 86Z" fill="${['#6DBE5B', '#4FA34A', '#9BCB5A'][i % 3]}" stroke="#3B2A1E" stroke-width="4"/><path d="M15 86 Q46 56 78 24" stroke="#3B2A1E" stroke-width="3.5" fill="none"/></svg>` },
+    hearts: { mode: 'rise', base: 70, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><path d="M50 88 C8 58 14 18 38 18 Q48 18 50 30 Q52 18 62 18 C86 18 92 58 50 88Z" fill="${['#F78FB3', '#FF6B8B', '#FFB3C7'][i % 3]}"/></svg>` },
+    bubbles: { mode: 'rise', base: 60, svg: () => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" fill="none" stroke-linecap="round"><circle cx="50" cy="50" r="44" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.85)" stroke-width="4"/><path d="M28 42 Q33 30 46 25" stroke="#fff" stroke-width="6"/></svg>` },
+    steam: { mode: 'rise', base: 50, soft: true, svg: () => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" fill="none" stroke-linecap="round"><path d="M50 96 C22 78 78 62 50 42 C34 30 64 20 50 4" stroke="rgba(255,255,255,.75)" stroke-width="10"/></svg>` },
+    sparkle: { mode: 'twinkle', base: 14, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><path d="M50 2 Q54 46 98 50 Q54 54 50 98 Q46 54 2 50 Q46 46 50 2Z" fill="${['#FFE9A8', '#FFFFFF', '#FFD27A'][i % 3]}"/></svg>` }
+  };
+  function paintFx(root, bg) {
+    const def = FX_DEFS[bg.fx]; if (!def) return;
+    const n = Math.max(1, Math.min(60, Math.round(num(bg.fxCount, 14)))), size = Math.max(.5, num(bg.fxSize, 4)), spd = Math.max(.5, num(bg.fxSpeed, 4));
+    const layer = mk('div', 'cv-fx'); layer.style.opacity = Math.max(.05, Math.min(1, num(bg.fxOp, 70) / 100));
+    const rnd = mulberry(String(bg.fx).length * 977 + n * 31 + 7);
+    for (let i = 0; i < n; i++) {
+      const r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd(), r5 = rnd();
+      const sz = size * (.55 + r1 * .9);
+      const p = mk('i', 'cv-pt'); p.style.left = (r2 * 96).toFixed(1) + '%'; p.style.width = U(sz); p.style.height = U(sz);
+      if (def.soft) p.style.filter = `blur(${U(.12)})`;
+      const dur = (def.base / spd) * (.7 + r3 * .8), dl = -(r4 * dur);
+      const inner = mk('span', 'cv-pt-in'); inner.innerHTML = def.svg(i); p.appendChild(inner);
+      if (def.mode === 'twinkle') {
+        p.style.top = (r4 * 96).toFixed(1) + '%';
+        p.style.animation = `cv-twinkle ${dur.toFixed(2)}s ease-in-out ${dl.toFixed(2)}s infinite`;
+      } else {
+        p.style.top = (r4 * 100 - 6).toFixed(1) + '%';
+        p.style.animation = `${def.mode === 'fall' ? 'cv-fall' : 'cv-rise'} ${dur.toFixed(2)}s linear ${dl.toFixed(2)}s infinite`;
+        inner.style.setProperty('--sx', (1 + r5 * 2.5).toFixed(2)); inner.style.setProperty('--rot', def.mode === 'fall' ? (15 + r5 * 40).toFixed(0) : '8');
+        inner.style.animation = `cv-sway ${(3 + r5 * 3).toFixed(2)}s ease-in-out ${(-r5 * 3).toFixed(2)}s infinite`;
+      }
+      layer.appendChild(p);
+    }
+    root.appendChild(layer);
+  }
+
+  /* ---------- เมนูรูปแบบใหม่ (เมนูเด่น / การ์ดแนวนอน / สไลด์ขยายใหญ่ / ป้ายราคา / อันดับขายดี) ---------- */
+  const isDarkHex = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(String(c)); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 150; };
+  const onColor = (c) => isDarkHex(c) ? '#FFFFFF' : '#1B1209';
+  function mxPic(p, pc, cls) {
+    const pic = mk('div', 'mx-pic' + (cls && cls !== 'mx-pic' ? ' ' + cls : '')); const url = productImageUrl(p);
+    const fb = () => { pic.innerHTML = p.type === 'bakery' ? ICON_CAKE : ICON_CUP; pic.classList.add('mx-pic-icon'); pic.style.color = pc; };
+    if (url) { const img = document.createElement('img'); img.alt = ''; img.src = url; img.addEventListener('error', () => { img.remove(); fb(); }, { once: true }); pic.appendChild(img); } else fb();
+    return pic;
+  }
+  const mxTxt = (cls, txt, color) => { const e = mk('div', cls); e.textContent = txt || ''; if (color) e.style.color = color; return e; };
+  const MENU_X = {
+    featured(inn, b, ctx, items, tc, pc) {
+      const acc = safeColor(b.accent, '#E0A33A'), cell = 'cb-cell-' + (b.cell || 'dark'), showP = b.showPrice !== false;
+      const wrap = mk('div', 'mx-feat'), hero = mk('div', 'mx-hero ' + cell);
+      if (b.ribbon) { const r = mxTxt('mx-ribbon', b.ribbon); r.style.background = acc; r.style.color = onColor(acc); hero.appendChild(r); }
+      hero.appendChild(mxPic(items[0], pc, 'mx-hero-pic'));
+      hero.appendChild(mxTxt('mx-hero-nm', items[0].name, tc));
+      if (showP) hero.appendChild(mxTxt('mx-hero-pr', items[0].price, pc));
+      wrap.appendChild(hero);
+      const side = mk('div', 'mx-side');
+      items.slice(1).forEach(p => {
+        const r = mk('div', 'mx-srow ' + cell);
+        r.appendChild(mxPic(p, pc, 'mx-pic')); r.appendChild(mxTxt('mx-srow-nm', p.name, tc));
+        if (showP) r.appendChild(mxTxt('mx-srow-pr', p.price, pc));
+        side.appendChild(r);
+      });
+      wrap.appendChild(side); inn.appendChild(wrap);
+    },
+    cards(inn, b, ctx, items, tc, pc) {
+      const cols = Math.max(1, Math.min(3, Math.round(num(b.cols, 2)))), cell = 'cb-cell-' + (b.cell || 'dark');
+      const g = mk('div', 'mx-cards'); g.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      items.forEach(p => {
+        const c = mk('div', 'mx-card ' + cell); c.appendChild(mxPic(p, pc, 'mx-card-pic'));
+        const t = mk('div', 'mx-card-tx'); t.appendChild(mxTxt('mx-card-nm', p.name, tc));
+        if (b.showPrice !== false) t.appendChild(mxTxt('mx-card-pr', p.price, pc));
+        c.appendChild(t); g.appendChild(c);
+      });
+      inn.appendChild(g);
+    },
+    spotlight(inn, b, ctx, items, tc, pc) {
+      const acc = safeColor(b.accent, '#E0A33A'), wrap = mk('div', 'mx-spot'), dots = mk('div', 'mx-dots');
+      const slides = items.map((p, i) => {
+        const s = mk('div', 'mx-slide' + (i === 0 ? ' on' : ''));
+        s.appendChild(mxPic(p, pc, 'mx-slide-pic'));
+        const t = mk('div', 'mx-slide-tx');
+        if (b.ribbon) { const r = mxTxt('mx-ribbon mx-ribbon-s', b.ribbon); r.style.background = acc; r.style.color = onColor(acc); t.appendChild(r); }
+        t.appendChild(mxTxt('mx-slide-nm', p.name, tc));
+        if (b.showPrice !== false) t.appendChild(mxTxt('mx-slide-pr', p.price, pc));
+        s.appendChild(t); wrap.appendChild(s);
+        const d = mk('i', 'mx-dot' + (i === 0 ? ' on' : '')); d.style.background = pc; dots.appendChild(d);
+        return s;
+      });
+      if (items.length > 1) wrap.appendChild(dots);
+      inn.appendChild(wrap);
+      if (items.length > 1 && ctx.timers) {
+        let k = 0;
+        ctx.timers.push(setInterval(() => {
+          k = (k + 1) % items.length;
+          slides.forEach((s, i) => s.classList.toggle('on', i === k));
+          [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k));
+        }, Math.max(2, num(b.interval, 5)) * 1000));
+      }
+    },
+    tag(inn, b, ctx, items, tc, pc) {
+      const acc = safeColor(b.accent, '#E0A33A'), cell = 'cb-cell-' + (b.cell || 'dark');
+      const g = mk('div', 'cb-menu-grid mx-tagg');
+      items.forEach(p => {
+        const c = mk('div', 'cb-cell mx-tagcell ' + cell); const pic = mxPic(p, pc, 'cb-cell-pic'); c.appendChild(pic);
+        c.appendChild(mxTxt('cb-cell-name', p.name, tc));
+        if (b.showPrice !== false && p.price) { const t = mxTxt('mx-pricetag', p.price); t.style.background = acc; t.style.color = onColor(acc); c.appendChild(t); }
+        g.appendChild(c);
+      });
+      inn.appendChild(g);
+    },
+    ranked(inn, b, ctx, items, tc, pc) {
+      const acc = safeColor(b.accent, '#E0A33A'), cols = Math.max(1, Math.min(2, Math.round(num(b.cols, 1)))), rowsN = Math.ceil(items.length / cols);
+      const g = mk('div', 'mx-rank'); g.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; g.style.gridTemplateRows = `repeat(${rowsN}, minmax(0, 1fr))`;
+      items.forEach((p, i) => {
+        const r = mk('div', 'mx-rk'); const no = mxTxt('mx-rk-no', String(i + 1));
+        if (i < 3) { no.style.background = acc; no.style.color = onColor(acc); } else { no.style.border = `${U(.18)} solid ${acc}`; no.style.color = acc; }
+        r.appendChild(no); r.appendChild(mxPic(p, pc, 'mx-pic')); r.appendChild(mxTxt('mx-rk-nm', p.name, tc));
+        if (b.showPrice !== false) r.appendChild(mxTxt('mx-rk-pr', p.price, pc));
+        g.appendChild(r);
+      });
+      inn.appendChild(g);
+    }
+  };
+
+  /* ---------- เมนูรูปแบบเพิ่มเติม: ภาพวงกลม / แถบเลื่อน / คู่เด่น / ใบเสร็จ / โพลารอยด์ ---------- */
+  Object.assign(MENU_X, {
+    bubbles(inn, b, ctx, items, tc, pc) {
+      const acc = safeColor(b.accent, '#E0A33A'), g = mk('div', 'mx-bubg');
+      items.forEach(p => {
+        const c = mk('div', 'mx-bub'), pic = mxPic(p, pc, 'mx-bub-pic'); pic.style.borderColor = acc;
+        c.appendChild(pic); c.appendChild(mxTxt('mx-bub-nm', p.name, tc));
+        if (b.showPrice !== false) c.appendChild(mxTxt('mx-bub-pr', p.price, pc));
+        g.appendChild(c);
+      });
+      inn.appendChild(g);
+    },
+    marquee(inn, b, ctx, items, tc, pc) {
+      const cell = 'cb-cell-' + (b.cell || 'dark'), wrap = mk('div', 'mx-mq'), track = mk('div', 'mx-mq-track');
+      const group = () => { const gp = mk('div', 'mx-mq-group'); items.forEach(p => {
+        const c = mk('div', 'mx-mqi ' + cell); c.appendChild(mxPic(p, pc, 'mx-mqi-pic')); c.appendChild(mxTxt('mx-mqi-nm', p.name, tc));
+        if (b.showPrice !== false) c.appendChild(mxTxt('mx-mqi-pr', p.price, pc));
+        gp.appendChild(c); }); return gp; };
+      track.appendChild(group()); track.appendChild(group());
+      track.style.animationDuration = Math.max(6, items.length * 5 / Math.max(.5, num(b.speed, 4) / 4)).toFixed(1) + 's';
+      wrap.appendChild(track); inn.appendChild(wrap);
+    },
+    duo(inn, b, ctx, items, tc, pc) {
+      const acc = safeColor(b.accent, '#E0A33A'), cell = 'cb-cell-' + (b.cell || 'dark'), wrap = mk('div', 'mx-duo'), dots = mk('div', 'mx-dots');
+      const pages = []; for (let i = 0; i < items.length; i += 2) pages.push(items.slice(i, i + 2));
+      const slides = pages.map((pg, i) => {
+        const s = mk('div', 'mx-duo-slide' + (i === 0 ? ' on' : ''));
+        pg.forEach(p => {
+          const h = mk('div', 'mx-hero ' + cell); h.appendChild(mxPic(p, pc, 'mx-hero-pic')); h.appendChild(mxTxt('mx-hero-nm', p.name, tc));
+          if (b.showPrice !== false) h.appendChild(mxTxt('mx-hero-pr', p.price, pc));
+          s.appendChild(h);
+        });
+        wrap.appendChild(s);
+        const d = mk('i', 'mx-dot' + (i === 0 ? ' on' : '')); d.style.background = acc; dots.appendChild(d);
+        return s;
+      });
+      if (pages.length > 1) wrap.appendChild(dots);
+      inn.appendChild(wrap);
+      if (pages.length > 1 && ctx.timers) {
+        let k = 0;
+        ctx.timers.push(setInterval(() => { k = (k + 1) % pages.length; slides.forEach((s, i) => s.classList.toggle('on', i === k)); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); }, Math.max(2, num(b.interval, 6)) * 1000));
+      }
+    },
+    receipt(inn, b, ctx, items) {
+      const ink = safeColor(b.ink, '#3B2A1E'), paper = safeColor(b.paper, '#FBF7EE');
+      const wrap = mk('div', 'mx-rcp-wrap'), p = mk('div', 'mx-rcp'); p.style.background = paper; p.style.color = ink;
+      const t = inn.querySelector('.cb-menu-title');
+      if (t) { t.style.color = ink; t.style.textAlign = 'center'; t.style.borderBottom = `${U(.2)} dashed ${rgba(ink, .5)}`; t.style.paddingBottom = U(.6); p.appendChild(t); }
+      const body = mk('div', 'mx-rcp-body');
+      items.forEach(it => {
+        const r = mk('div', 'mx-rcp-row'); r.appendChild(mxTxt('mx-rcp-nm', it.name));
+        const d = mk('span', 'mx-rcp-dash'); d.style.borderBottomColor = rgba(ink, .4); r.appendChild(d);
+        if (b.showPrice !== false) r.appendChild(mxTxt('mx-rcp-pr', it.price));
+        body.appendChild(r);
+      });
+      p.appendChild(body);
+      if (b.ribbon) p.appendChild(mxTxt('mx-rcp-foot', b.ribbon));
+      wrap.appendChild(p); inn.appendChild(wrap);
+    },
+    polaroid(inn, b, ctx, items) {
+      const ink = safeColor(b.ink, '#3B2A1E'), acc = safeColor(b.accent, '#C2410C'), g = mk('div', 'mx-polg');
+      items.forEach((p, i) => {
+        const c = mk('div', 'mx-pol'); c.style.transform = `rotate(${i % 2 ? 1.8 : -2}deg)`;
+        c.appendChild(mxPic(p, ink, 'mx-pol-pic')); c.appendChild(mxTxt('mx-pol-nm', p.name, ink));
+        if (b.showPrice !== false) c.appendChild(mxTxt('mx-pol-pr', p.price, acc));
+        g.appendChild(c);
+      });
+      inn.appendChild(g);
+    }
+  });
+
   /* ---------- ประกอบบล็อก ---------- */
   function applyGeometry(el, b) {
     el.style.left = b.x + '%'; el.style.top = b.y + '%';
@@ -744,6 +1135,7 @@
       p.style.backgroundImage = img; if (size) p.style.backgroundSize = size;
       root.appendChild(p);
     }
+    if (bg.fx && bg.fx !== 'none') paintFx(root, bg);
     if (bg.type !== 'color' && num(bg.dim, 0) > 0 && (bg.type === 'image' || bg.type === 'video')) {
       const dim = mk('div', 'cv-dim'); dim.style.background = `rgba(0,0,0,${Math.min(90, bg.dim) / 100})`; root.appendChild(dim);
     }

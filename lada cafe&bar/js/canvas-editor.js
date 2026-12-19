@@ -27,8 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const getCtx = (live) => ({ store: StoreDB.getStore(), products, videos: StoreDB.getVideos(), live: !!live, warn: !live, editor: !live, ar: ratio });
 
   let state = StoreDB.getScreenState(screenId);
+  const TPL_PRESET = { 'coffee-menu': 'coffee', 'dessert-menu': 'dessert' };
   if (!state || state.kind !== 'free-canvas') {
-    state = CR.defaultState(getCtx());
+    state = TPL_PRESET[screen.templateId] ? CR.presetState(TPL_PRESET[screen.templateId], getCtx()) : CR.defaultState(getCtx());
     try { StoreDB.saveScreenState(screenId, state); } catch (_) {}
   }
   state.v = 2; state.blocks = state.blocks || []; state.bg = state.bg || { type: 'color', color: '#222222' };
@@ -192,11 +193,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const LOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', UNLOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>', TRASH_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩' };
+  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩', frame: '▢', divider: '―', chalk: '▤', wifi: '≋', hours: '◐' };
   function blockLabel(b) {
     if (b.type === 'text' || b.type === 'badge') return (b.text || CR.BLOCK_LABELS[b.type]).replace(/\s+/g, ' ').slice(0, 20);
     if (b.type === 'sticker') return 'สติกเกอร์: ' + (CR.STICKER_NAMES[CR.STICKER_KEY(b.emoji)] || '');
     if (b.type === 'menu') return 'เมนู: ' + (b.title || `${(b.items || []).length} รายการ`);
+    if (b.type === 'chalk') return 'ชอล์ก: ' + String(b.text || '').split('\n')[0].slice(0, 14);
     if (b.type === 'ticker') return 'วิ่ง: ' + String(b.text || '').slice(0, 14);
     return CR.BLOCK_LABELS[b.type] || b.type;
   }
@@ -241,6 +243,36 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ---------- แผง: ตั้งค่าบล็อก ---------- */
+  const MENU_LAYOUTS = [
+    ['grid', 'ช่อง (มีรูป)', '<rect x="4" y="4" width="11" height="13" rx="2"/><rect x="18" y="4" width="11" height="13" rx="2"/><rect x="32" y="4" width="11" height="13" rx="2"/><rect x="46" y="4" width="11" height="13" rx="2"/><rect x="4" y="20" width="11" height="13" rx="2"/><rect x="18" y="20" width="11" height="13" rx="2"/><rect x="32" y="20" width="11" height="13" rx="2"/><rect x="46" y="20" width="11" height="13" rx="2"/>'],
+    ['list', 'บรรทัด (มีจุดไข่ปลา)', '<rect x="4" y="5" width="20" height="3" rx="1.5"/><rect x="48" y="5" width="8" height="3" rx="1.5"/><circle cx="29" cy="7.5" r="1" /><circle cx="34" cy="7.5" r="1"/><circle cx="39" cy="7.5" r="1"/><rect x="4" y="16" width="16" height="3" rx="1.5"/><rect x="48" y="16" width="8" height="3" rx="1.5"/><circle cx="26" cy="18.5" r="1"/><circle cx="31" cy="18.5" r="1"/><circle cx="36" cy="18.5" r="1"/><circle cx="41" cy="18.5" r="1"/><rect x="4" y="27" width="22" height="3" rx="1.5"/><rect x="48" y="27" width="8" height="3" rx="1.5"/>'],
+    ['featured', 'เมนูเด่น (ใหญ่ 1 + รายการ)', '<rect x="3" y="3" width="28" height="30" rx="3"/><rect x="34" y="3" width="23" height="8" rx="2" opacity=".6"/><rect x="34" y="14" width="23" height="8" rx="2" opacity=".6"/><rect x="34" y="25" width="23" height="8" rx="2" opacity=".6"/><rect x="3" y="7" width="12" height="4" rx="2" fill="#fff" opacity=".7"/>'],
+    ['cards', 'การ์ดแนวนอน (รูป+ชื่อ)', '<rect x="3" y="3" width="26" height="14" rx="3" opacity=".35"/><rect x="5" y="5" width="10" height="10" rx="2"/><rect x="18" y="7" width="9" height="2.5" rx="1"/><rect x="18" y="11" width="6" height="2.5" rx="1"/><rect x="31" y="3" width="26" height="14" rx="3" opacity=".35"/><rect x="33" y="5" width="10" height="10" rx="2"/><rect x="46" y="7" width="9" height="2.5" rx="1"/><rect x="46" y="11" width="6" height="2.5" rx="1"/><rect x="3" y="20" width="26" height="14" rx="3" opacity=".35"/><rect x="5" y="22" width="10" height="10" rx="2"/><rect x="18" y="24" width="9" height="2.5" rx="1"/><rect x="31" y="20" width="26" height="14" rx="3" opacity=".35"/><rect x="33" y="22" width="10" height="10" rx="2"/><rect x="46" y="24" width="9" height="2.5" rx="1"/>'],
+    ['spotlight', 'สไลด์ขยายใหญ่ (สลับทีละเมนู)', '<rect x="4" y="4" width="26" height="24" rx="3"/><rect x="35" y="8" width="20" height="4" rx="2"/><rect x="35" y="15" width="13" height="6" rx="2" opacity=".6"/><circle cx="26" cy="33" r="1.6" opacity=".4"/><circle cx="30" cy="33" r="1.6"/><circle cx="34" cy="33" r="1.6" opacity=".4"/>'],
+    ['tag', 'ป้ายราคา (ราคาลอยบนรูป)', '<rect x="4" y="6" width="15" height="24" rx="3" opacity=".5"/><rect x="22" y="6" width="15" height="24" rx="3" opacity=".5"/><rect x="40" y="6" width="15" height="24" rx="3" opacity=".5"/><rect x="10" y="3" width="11" height="6" rx="3"/><rect x="28" y="3" width="11" height="6" rx="3"/><rect x="46" y="3" width="11" height="6" rx="3"/>'],
+    ['ranked', 'อันดับขายดี (เลข 1,2,3)', '<circle cx="8" cy="7" r="4.5"/><rect x="16" y="4" width="14" height="6" rx="2" opacity=".6"/><rect x="40" y="5.5" width="14" height="3" rx="1.5"/><circle cx="8" cy="18" r="4.5"/><rect x="16" y="15" width="18" height="6" rx="2" opacity=".6"/><rect x="40" y="16.5" width="14" height="3" rx="1.5"/><circle cx="8" cy="29" r="4.5" opacity=".5"/><rect x="16" y="26" width="12" height="6" rx="2" opacity=".6"/><rect x="40" y="27.5" width="14" height="3" rx="1.5"/>'],
+    ['bubbles', 'ภาพวงกลม', '<circle cx="11" cy="12" r="7"/><circle cx="30" cy="12" r="7"/><circle cx="49" cy="12" r="7"/><rect x="5" y="23" width="12" height="3" rx="1.5" opacity=".6"/><rect x="24" y="23" width="12" height="3" rx="1.5" opacity=".6"/><rect x="43" y="23" width="12" height="3" rx="1.5" opacity=".6"/>'],
+    ['marquee', 'แถบเลื่อนอัตโนมัติ', '<rect x="2" y="8" width="16" height="20" rx="3" opacity=".6"/><rect x="21" y="8" width="16" height="20" rx="3"/><rect x="40" y="8" width="16" height="20" rx="3" opacity=".6"/><path d="M57 18 l-3 -3 v6z" opacity=".9"/>'],
+    ['duo', 'คู่เด่น (ใหญ่ 2 ใบ สลับหน้า)', '<rect x="3" y="3" width="26" height="26" rx="3"/><rect x="31" y="3" width="26" height="26" rx="3"/><circle cx="26" cy="33" r="1.5"/><circle cx="30" cy="33" r="1.5" opacity=".4"/><circle cx="34" cy="33" r="1.5" opacity=".4"/>'],
+    ['receipt', 'ใบเสร็จ (กระดาษขอบหยัก)', '<path d="M14 2 H46 V30 l-2 3 l-2 -3 l-2 3 l-2 -3 l-2 3 l-2 -3 l-2 3 l-2 -3 l-2 3 l-2 -3 l-2 3 l-2 -3 l-2 3 l-2 -3 H14z" opacity=".35"/><rect x="19" y="7" width="14" height="2.5" rx="1"/><rect x="38" y="7" width="3" height="2.5" rx="1"/><rect x="19" y="14" width="10" height="2.5" rx="1"/><rect x="38" y="14" width="3" height="2.5" rx="1"/><rect x="19" y="21" width="12" height="2.5" rx="1"/><rect x="38" y="21" width="3" height="2.5" rx="1"/>'],
+    ['polaroid', 'โพลารอยด์ (ภาพเอียงเล็กน้อย)', '<g transform="rotate(-5 17 18)"><rect x="6" y="5" width="20" height="25" rx="1.5"/><rect x="8" y="7" width="16" height="15" fill="#fff" opacity=".45"/></g><g transform="rotate(5 43 18)"><rect x="33" y="5" width="20" height="25" rx="1.5" opacity=".7"/><rect x="35" y="7" width="16" height="15" fill="#fff" opacity=".45"/></g>']
+  ];
+  function menuOpts(b) {
+    const lay = b.layout || 'grid';
+    const chips = '<div class="pf"><label>รูปแบบเมนู (กดเลือกได้)</label><div class="ce-lays">' + MENU_LAYOUTS.map(([k, n, svg]) => `<button type="button" class="ce-lay${k === lay ? ' on' : ''}" data-lay="${k}"><svg viewBox="0 0 60 36" fill="currentColor">${svg}</svg><span>${n}</span></button>`).join('') + '</div></div>';
+    const colMax = lay === 'cards' ? 3 : lay === 'ranked' ? 2 : lay === 'list' ? 3 : 0;
+    return chips
+      + (['grid', 'featured', 'cards', 'tag', 'marquee', 'duo'].includes(lay) ? f.select('พื้นช่อง', 'cell', b.cell, [['dark', 'เข้มโปร่ง'], ['light', 'สว่างโปร่ง'], ['none', 'ไม่มีพื้น']]) : '')
+      + (colMax ? f.range('จำนวนคอลัมน์', 'cols', b.cols || (lay === 'cards' ? 2 : 1), 1, colMax, 1) : '')
+      + (['featured', 'spotlight'].includes(lay) ? f.text('ป้ายพิเศษบนเมนูแรก (เช่น เมนูแนะนำ / ขายดี)', 'ribbon', b.ribbon) : '')
+      + (lay === 'receipt' ? f.text('ข้อความท้ายใบเสร็จ', 'ribbon', b.ribbon) + `<div class="pf-row">${f.color('สีกระดาษ', 'paper', b.paper || '#FBF7EE')}${f.color('สีหมึก', 'ink', b.ink || '#3B2A1E')}</div>` : '')
+      + (lay === 'polaroid' ? f.color('สีตัวอักษรโพลารอยด์', 'ink', b.ink || '#3B2A1E') : '')
+      + (lay === 'marquee' ? f.range('ความเร็วเลื่อน', 'speed', b.speed || 4, 1, 12, 1) : '')
+      + ((lay === 'spotlight' || lay === 'duo') ? f.range('สลับเมนูทุกกี่วินาที', 'interval', b.interval || (lay === 'duo' ? 6 : 5), 2, 20, 1) : '')
+      + (['featured', 'spotlight', 'tag', 'ranked', 'bubbles', 'duo', 'polaroid'].includes(lay) ? f.color('สีเน้น (ป้าย/ขอบ/ราคา)', 'accent', b.accent || (lay === 'polaroid' ? '#C2410C' : '#E0A33A')) : '')
+      + (lay !== 'grid' && lay !== 'list' ? f.range('ขนาดตัวอักษรเมนู', 'scale', b.scale || 1, 0.6, 1.8, 0.05) : '');
+  }
+
   function menuPicker(b) {
     const labels = { all: 'ทั้งหมด', drink: 'เครื่องดื่ม', bakery: 'เบเกอรี่', other: 'อื่นๆ' };
     const chips = Object.keys(labels).map(k => `<button type="button" class="ce-mini${menuFilter === k ? ' on' : ''}" data-filter="${k}">${labels[k]}</button>`).join('');
@@ -311,9 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
           + '<p class="ce-hint">ในหน้านี้เป็นภาพตัวอย่าง วิดีโอเล่นจริงบนทีวี/ตัวอย่าง</p>';
         break; }
       case 'menu':
-        h += f.text('หัวข้อ (เว้นว่าง = ไม่แสดง)', 'title', b.title)
-          + `<div class="pf-row">${f.select('รูปแบบ', 'layout', b.layout || 'grid', [['grid', 'ช่อง (มีรูป)'], ['list', 'บรรทัด (เมนูร้านอาหาร)']])}${f.select('พื้นช่อง', 'cell', b.cell, [['dark', 'เข้มโปร่ง'], ['light', 'สว่างโปร่ง'], ['none', 'ไม่มีพื้น']])}</div>`
-          + (b.layout === 'list' ? f.range('จำนวนคอลัมน์', 'cols', b.cols || 1, 1, 3, 1) : '')
+        h += f.text('หัวข้อ (เว้นว่าง = ไม่แสดง)', 'title', b.title) + menuOpts(b)
           + `<div class="pf-row">${f.color('สีหัวข้อ', 'titleColor', b.titleColor)}${f.color('สีชื่อเมนู', 'textColor', b.textColor)}</div>`
           + `<div class="pf-row">${f.color('สีราคา', 'priceColor', b.priceColor)}${f.check('แสดงราคา', 'showPrice', b.showPrice !== false)}</div>`
           + sec('mfont', 'ฟอนต์/หัวข้อ', f.select('ฟอนต์เมนู', 'font', b.font || 'prompt', fonts) + f.select('ฟอนต์หัวข้อ', 'titleFont', b.titleFont || '', [['', 'เหมือนเมนู'], ...fonts])
@@ -347,6 +377,40 @@ document.addEventListener('DOMContentLoaded', () => {
         h += f.text('ลิงก์หรือข้อความใน QR', 'data', b.data) + f.text('ข้อความใต้ QR (ไม่บังคับ)', 'label', b.label)
           + `<div class="pf-row">${f.color('สี QR', 'fg', b.fg)}${f.color('สีพื้น', 'bg', b.bg)}</div>` + f.range('ขอบขาวรอบ QR', 'pad', b.pad == null ? 0.8 : b.pad, 0, 3, 0.1) + f.range('ความมนของมุม', 'radius', b.radius || 0, 0, 5, 0.1)
           + '<p class="ce-hint">QR สร้างผ่านบริการออนไลน์ (api.qrserver.com) ต้องมีอินเทอร์เน็ต ข้อความใน QR ควรเป็นข้อมูลสาธารณะ เช่น ลิงก์ LINE/Facebook</p>';
+        break;
+      case 'frame':
+        h += f.select('ลายกรอบ', 'fstyle', b.fstyle || 'double', [['double', 'เส้นคู่'], ['corners', 'มุมวงเล็บ'], ['stitch', 'เส้นเย็บ'], ['neon', 'นีออนเรืองแสง'], ['ornate', 'ลายหรู (มุมเพชร)'], ['coupon', 'คูปอง (รอยบากข้าง)']])
+          + f.color('สีเส้น', 'fc', b.fc || '#F2C98A') + f.range('ความหนาเส้น', 'fw', b.fw == null ? 0.35 : b.fw, 0.1, 1.5, 0.05) + f.range('ความมนมุม', 'fr', b.fr == null ? 1.5 : b.fr, 0, 8, 0.1)
+          + ((b.fstyle === 'corners' || b.fstyle === 'coupon') ? f.range(b.fstyle === 'coupon' ? 'ขนาดรอยบาก' : 'ความยาวมุม', 'flen', b.flen || 5, 2, 14, 0.5) : '')
+          + f.color('สีพื้นในกรอบ', 'fill', b.fill || '#000000') + f.range('ความทึบพื้นในกรอบ (%)', 'fillOp', b.fillOp || 0, 0, 100, 1)
+          + '<p class="ce-hint">กรอบโปร่งตรงกลาง แตะที่เส้นกรอบเพื่อเลือก หรือเลือกจากแท็บ “บล็อก”</p>';
+        break;
+      case 'divider':
+        h += f.select('ลายเส้นคั่น', 'dstyle', b.dstyle || 'ornament', [['ornament', 'เส้น + ลายกลาง'], ['solid', 'เส้นเดี่ยว'], ['double', 'เส้นคู่'], ['dashed', 'เส้นประ'], ['dots', 'จุดไข่ปลา'], ['wave', 'คลื่น'], ['zigzag', 'ซิกแซก']])
+          + ((b.dstyle || 'ornament') === 'ornament' ? f.select('ลายตรงกลาง', 'orn', b.orn || 'bean', [['bean', 'เมล็ดกาแฟ'], ['beans', 'เมล็ดกาแฟโปรย'], ['diamond', 'เพชร'], ['dot', 'จุดกลม'], ['sprout', 'ใบอ่อน'], ['wheat', 'รวงข้าว'], ['daisy', 'ดอกเดซี่'], ['tulip', 'ทิวลิป'], ['cupcake', 'คัพเค้ก'], ['strawberry', 'สตรอว์เบอร์รี่'], ['latte', 'ลาเต้อาร์ต']]) : '')
+          + f.color('สีเส้น', 'color', b.color || '#F2C98A') + f.range('ความหนา', 'th', b.th || 0.3, 0.1, 1.2, 0.05);
+        break;
+      case 'chalk':
+        h += f.area('ข้อความ (บรรทัดแรกเป็นหัวข้อ)', 'text', b.text) + f.check('บรรทัดแรกเป็นหัวข้อ + ขีดเส้นใต้', 'head', b.head !== false)
+          + f.range('ขนาดตัวอักษร', 'size', b.size || 2.2, 1, 8, 0.1) + f.select('จัดข้อความ', 'align', b.align || 'center', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']])
+          + `<div class="pf-row">${f.color('สีชอล์ก', 'color', b.color || '#F5F1E4')}${f.color('สีกระดาน', 'board', b.board || '#27382E')}</div>`
+          + f.color('สีกรอบไม้', 'wood', b.wood || '#A9743A') + f.range('ความหนากรอบไม้ (0 = ไม่มี)', 'fw', b.fw == null ? 0.9 : b.fw, 0, 2.5, 0.05)
+          + f.select('ฟอนต์', 'font', b.font || 'itim', fonts);
+        break;
+      case 'wifi':
+        h += f.text('หัวข้อ', 'label', b.label) + f.text('ชื่อไวไฟ (SSID)', 'ssid', b.ssid) + f.text('รหัสผ่าน (เว้นว่าง = ไม่มีรหัส)', 'pass', b.pass)
+          + f.check('แสดง QR สแกนเชื่อมต่อไวไฟ (ต้องมีอินเทอร์เน็ต)', 'qr', b.qr) + f.range('ขนาดตัวอักษร', 'size', b.size || 2.2, 1, 6, 0.1)
+          + `<div class="pf-row">${f.color('สีไอคอน/หัวข้อ', 'accent', b.accent || '#2F6BFF')}${f.color('สีตัวอักษร', 'color', b.color || '#3B2A1E')}</div>`
+          + f.color('สีการ์ด', 'bg', b.bg || '#FFFFFF') + f.range('ความทึบการ์ด (%)', 'bgOp', b.bgOp == null ? 92 : b.bgOp, 0, 100, 1) + f.range('ความมนมุม', 'radius', b.radius == null ? 1.2 : b.radius, 0, 6, 0.1)
+          + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
+        break;
+      case 'hours':
+        h += f.text('หัวข้อ', 'title', b.title) + `<div class="pf-row"><div class="pf"><label>เวลาเปิด</label><input type="time" data-p="open" value="${esc(b.open || '08:00')}"></div><div class="pf"><label>เวลาปิด</label><input type="time" data-p="close" value="${esc(b.close || '20:00')}"></div></div>`
+          + '<p class="ce-hint">ติ๊กวันที่ร้านหยุด</p><div class="pf-row" style="flex-wrap:wrap">' + ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((n, i) => f.check(n, 'cd' + i, b['cd' + i])).join('') + '</div>'
+          + f.text('ข้อความเพิ่มเติม (ไม่บังคับ)', 'note', b.note) + f.check('แสดงสถานะ “เปิดอยู่ตอนนี้/ปิดอยู่ตอนนี้” อัตโนมัติ', 'live', b.live !== false)
+          + f.range('ขนาดตัวอักษร', 'size', b.size || 2.2, 1, 6, 0.1) + `<div class="pf-row">${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}${f.color('สีหัวข้อ', 'accent', b.accent || '#F2C98A')}</div>`
+          + f.color('สีการ์ด', 'bg', b.bg || '#000000') + f.range('ความทึบการ์ด (%)', 'bgOp', b.bgOp == null ? 30 : b.bgOp, 0, 100, 1) + f.range('ความมนมุม', 'radius', b.radius == null ? 1.2 : b.radius, 0, 6, 0.1)
+          + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
         break;
     }
     return h;
@@ -399,7 +463,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const patBody = f.select('ลวดลาย', 'pattern', bg.pattern || 'none', [['none', 'ไม่มี'], ['dots', 'จุด'], ['stripes', 'ริ้วตั้ง'], ['diagonal', 'ริ้วเฉียง'], ['grid', 'ตาราง'], ['checker', 'หมากรุก'], ['rays', 'แสงพุ่ง (Sunburst)']], 'data-scope="bg" data-rerender="1"')
       + (bg.pattern && bg.pattern !== 'none' ? f.color('สีลวดลาย', 'patColor', bg.patColor || '#ffffff', S) + f.range('ความเข้มลวดลาย (%)', 'patOp', bg.patOp == null ? 15 : bg.patOp, 2, 60, 1, S) + f.range(bg.pattern === 'rays' ? 'ความกว้างลำแสง' : 'ขนาดลาย', 'patSize', bg.patSize || 4, 1, 20, 0.5, S)
         + (bg.pattern === 'rays' ? f.check('หมุนแสงช้าๆ', 'patSpin', bg.patSpin).replace('data-p=', 'data-scope="bg" data-p=') : '') : '');
-    h += sec('bgpat', 'ลวดลายพื้นหลัง', patBody) + sec('bgfx', 'เอฟเฟกต์', f.range('ขอบมืด (Vignette) %', 'vig', bg.vig || 0, 0, 90, 5, S));
+    const fxBody = f.select('เอฟเฟกต์ลอย', 'fx', bg.fx || 'none', [['none', 'ไม่มี'], ['beans', 'เมล็ดกาแฟร่วง'], ['leaves', 'ใบไม้ปลิว'], ['hearts', 'หัวใจลอยขึ้น'], ['bubbles', 'ฟองอากาศ'], ['steam', 'ไอน้ำร้อนลอย'], ['sparkle', 'ประกายระยิบ']], 'data-scope="bg" data-rerender="1"')
+      + (bg.fx && bg.fx !== 'none' ? f.range('จำนวน', 'fxCount', bg.fxCount || 14, 3, 40, 1, S) + f.range('ขนาด', 'fxSize', bg.fxSize || 4, 1, 12, 0.5, S) + f.range('ความเร็ว', 'fxSpeed', bg.fxSpeed || 4, 1, 12, 0.5, S) + f.range('ความเข้ม (%)', 'fxOp', bg.fxOp == null ? 70 : bg.fxOp, 10, 100, 5, S) + '<p class="ce-hint">ในหน้านี้หยุดนิ่งไว้ แต่จะลอยจริงบนทีวี/ตัวอย่าง</p>' : '');
+    h += sec('bgpat', 'ลวดลายพื้นหลัง', patBody) + sec('bgfloat', 'เอฟเฟกต์ลอย (เมล็ดกาแฟ/หัวใจ/ประกาย)', fxBody) + sec('bgfx', 'เอฟเฟกต์', f.range('ขอบมืด (Vignette) %', 'vig', bg.vig || 0, 0, 90, 5, S));
     return h;
   }
 
@@ -449,7 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
     target[p] = v;
     if (t.type === 'range') { const rv = t.parentElement.querySelector('.rv'); if (rv) rv.textContent = v; }
     redraw(); schedulePersist();
-    if (t.dataset.rerender || t.type === 'checkbox' || ['kind', 'layout', 'type', 'pattern'].includes(p)) renderPanel();
+    if (t.dataset.rerender || t.type === 'checkbox' || ['kind', 'layout', 'type', 'pattern', 'fstyle', 'dstyle', 'fx'].includes(p)) renderPanel();
   });
 
   const needBlock = () => { const b = getBlock(selectedId); return b || null; };
@@ -499,6 +565,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (bd) { addBlock(CR.makeBadge(Number(bd.dataset.badge), getCtx()), true); toast('เพิ่มป้ายแล้ว — ลากบนจอเพื่อย้าย'); return; }
     const sc = t.closest('[data-stcat]');
     if (sc) { libCat = Number(sc.dataset.stcat); renderPanel(); return; }
+    const layBtn = t.closest('[data-lay]');
+    if (layBtn) { const mb = getBlock(selectedId); if (mb) { mb.layout = layBtn.dataset.lay; redraw(); schedulePersist(); renderPanel(); } return; }
     const em = t.closest('[data-emoji]');
     if (em) {
       const cur = getBlock(selectedId);
