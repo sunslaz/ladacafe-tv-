@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="mock-promo-right">
           <span class="mock-brand">${esc(store.name)}</span>
           <strong>เมนูและวิดีโอ</strong>
-          <small>${esc(({ 'lada-cafe': 'เทมเพลต LaDa Cafe', 'free-canvas': 'แคนวาสอิสระ', 'coffee-menu': 'Coffee Menu', 'dessert-menu': 'DESSERT MENU' })[screen.templateId] || screen.templateId)}</small>
+          <small>${esc(({ 'lada-cafe': 'เทมเพลต LaDa Cafe', 'free-canvas': 'แคนวาสอิสระ', 'coffee-menu': 'Coffee Menu', 'dessert-menu': 'DESSERT MENU', 'tpl-promo': 'โปรโมชันบิลบอร์ด', 'tpl-welcome': 'ต้อนรับ + นาฬิกา', 'tpl-menuboard': 'เมนูบอร์ดแบบบรรทัด', 'tpl-menuvideo': 'เมนู + วิดีโอ', 'tpl-chalk': 'Chalkboard Classic', 'tpl-matcha': 'Matcha Green', 'tpl-brunch': 'Brunch & Bakery', 'tpl-summer': 'Cool Summer Drinks', 'tpl-night': 'Night Bar Neon' })[screen.templateId] || screen.templateId)}</small>
         </div>
       </div>`;
   }

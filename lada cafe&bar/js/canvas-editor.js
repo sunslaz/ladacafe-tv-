@@ -27,9 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const getCtx = (live) => ({ store: StoreDB.getStore(), products, videos: StoreDB.getVideos(), live: !!live, warn: !live, editor: !live, ar: ratio });
 
   let state = StoreDB.getScreenState(screenId);
-  const TPL_PRESET = { 'coffee-menu': 'coffee', 'dessert-menu': 'dessert' };
+  const tplPreset = CR.templatePreset(screen.templateId);
   if (!state || state.kind !== 'free-canvas') {
-    state = TPL_PRESET[screen.templateId] ? CR.presetState(TPL_PRESET[screen.templateId], getCtx()) : CR.defaultState(getCtx());
+    state = tplPreset ? CR.presetState(tplPreset, getCtx()) : CR.defaultState(getCtx());
     try { StoreDB.saveScreenState(screenId, state); } catch (_) {}
   }
   state.v = 2; state.blocks = state.blocks || []; state.bg = state.bg || { type: 'color', color: '#222222' };
@@ -179,7 +179,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.closest('[data-openlib]')) { tab = 'lib'; libReplace = false; libCat = 0; renderTabs(); renderPanel(); }
   });
   // เพิ่มองค์ประกอบทั้งหมด
-  $('ce-sheet-grid').innerHTML = CR.BLOCK_INFO.map(([t, ic, name, desc]) => `<button type="button" class="ce-sheet-item" data-type="${t}"><i>${esc(ic)}</i><b>${esc(name)}</b><span>${esc(desc)}</span></button>`).join('');
+  // หน้าต่าง "อื่นๆ": แสดงเฉพาะเครื่องมือที่ปรับแต่งได้จริง (ไม่ซ้ำกับปุ่มด้านล่าง และไม่มีสติกเกอร์ธรรมดา)
+  const SHEET_GROUPS = [
+    ['เครื่องมือตกแต่ง', ['frame', 'divider', 'banner', 'seal', 'note', 'band', 'stars', 'steamcup', 'shape']],
+    ['ป้ายข้อมูลร้าน', ['chalk', 'wifi', 'hours', 'logo', 'clock', 'countdown', 'ticker']],
+    ['สื่อและลิงก์', ['slideshow', 'qr']]
+  ];
+  $('ce-sheet-grid').innerHTML = SHEET_GROUPS.map(([title, types]) => {
+    const items = types.map(t => CR.BLOCK_INFO.find(x => x[0] === t)).filter(Boolean);
+    return `<div class="ce-sheet-h">${esc(title)}</div>` + items.map(([t, ic, name, desc]) => `<button type="button" class="ce-sheet-item" data-type="${t}"><i>${esc(ic)}</i><b>${esc(name)}</b><span>${esc(desc)}</span></button>`).join('');
+  }).join('');
   $('ce-more').addEventListener('click', () => $('ce-sheet').classList.add('open'));
   $('ce-sheet-close').addEventListener('click', () => $('ce-sheet').classList.remove('open'));
   $('ce-sheet').addEventListener('click', (e) => {
@@ -193,7 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const LOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', UNLOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>', TRASH_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩', frame: '▢', divider: '―', chalk: '▤', wifi: '≋', hours: '◐' };
+  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩', frame: '▢', divider: '―', chalk: '▤', wifi: '≋', hours: '◐', banner: '▭', steamcup: '♨', seal: '◎', note: '▤', band: '▦', stars: '★' };
   function blockLabel(b) {
     if (b.type === 'text' || b.type === 'badge') return (b.text || CR.BLOCK_LABELS[b.type]).replace(/\s+/g, ' ').slice(0, 20);
     if (b.type === 'sticker') return 'สติกเกอร์: ' + (CR.STICKER_NAMES[CR.STICKER_KEY(b.emoji)] || '');
@@ -243,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ---------- แผง: ตั้งค่าบล็อก ---------- */
+  const DECOR_ORN = [['bean', 'เมล็ดกาแฟ'], ['beans', 'เมล็ดกาแฟโปรย'], ['latte', 'ลาเต้อาร์ต'], ['takeaway', 'แก้วกาแฟ'], ['cupcake', 'คัพเค้ก'], ['donut', 'โดนัท'], ['macaron', 'มาการอง'], ['croissant', 'ครัวซองต์'], ['bread', 'ขนมปัง'], ['egg', 'ไข่ดาว'], ['strawberry', 'สตรอว์เบอร์รี่'], ['lemon', 'เลมอน'], ['cherry', 'เชอร์รี่'], ['sprout', 'ใบอ่อน'], ['daisy', 'ดอกเดซี่'], ['tulip', 'ทิวลิป'], ['wheat', 'รวงข้าว'], ['starline', 'ดาว (เส้น)'], ['heartline', 'หัวใจ (เส้น)'], ['cupline', 'ถ้วยกาแฟ (เส้น)'], ['icedline', 'แก้วเย็น (เส้น)'], ['beanline', 'เมล็ดกาแฟ (เส้น)']];
   const MENU_LAYOUTS = [
     ['grid', 'ช่อง (มีรูป)', '<rect x="4" y="4" width="11" height="13" rx="2"/><rect x="18" y="4" width="11" height="13" rx="2"/><rect x="32" y="4" width="11" height="13" rx="2"/><rect x="46" y="4" width="11" height="13" rx="2"/><rect x="4" y="20" width="11" height="13" rx="2"/><rect x="18" y="20" width="11" height="13" rx="2"/><rect x="32" y="20" width="11" height="13" rx="2"/><rect x="46" y="20" width="11" height="13" rx="2"/>'],
     ['list', 'บรรทัด (มีจุดไข่ปลา)', '<rect x="4" y="5" width="20" height="3" rx="1.5"/><rect x="48" y="5" width="8" height="3" rx="1.5"/><circle cx="29" cy="7.5" r="1" /><circle cx="34" cy="7.5" r="1"/><circle cx="39" cy="7.5" r="1"/><rect x="4" y="16" width="16" height="3" rx="1.5"/><rect x="48" y="16" width="8" height="3" rx="1.5"/><circle cx="26" cy="18.5" r="1"/><circle cx="31" cy="18.5" r="1"/><circle cx="36" cy="18.5" r="1"/><circle cx="41" cy="18.5" r="1"/><rect x="4" y="27" width="22" height="3" rx="1.5"/><rect x="48" y="27" width="8" height="3" rx="1.5"/>'],
@@ -379,7 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
           + '<p class="ce-hint">QR สร้างผ่านบริการออนไลน์ (api.qrserver.com) ต้องมีอินเทอร์เน็ต ข้อความใน QR ควรเป็นข้อมูลสาธารณะ เช่น ลิงก์ LINE/Facebook</p>';
         break;
       case 'frame':
-        h += f.select('ลายกรอบ', 'fstyle', b.fstyle || 'double', [['double', 'เส้นคู่'], ['corners', 'มุมวงเล็บ'], ['stitch', 'เส้นเย็บ'], ['neon', 'นีออนเรืองแสง'], ['ornate', 'ลายหรู (มุมเพชร)'], ['coupon', 'คูปอง (รอยบากข้าง)']])
+        h += f.select('ลายกรอบ', 'fstyle', b.fstyle || 'double', [['double', 'เส้นคู่'], ['corners', 'มุมวงเล็บ'], ['stitch', 'เส้นเย็บ'], ['neon', 'นีออนเรืองแสง'], ['ornate', 'ลายหรู (มุมเพชร)'], ['coupon', 'คูปอง (รอยบากข้าง)'], ['bulbs', 'หลอดไฟกะพริบ']])
           + f.color('สีเส้น', 'fc', b.fc || '#F2C98A') + f.range('ความหนาเส้น', 'fw', b.fw == null ? 0.35 : b.fw, 0.1, 1.5, 0.05) + f.range('ความมนมุม', 'fr', b.fr == null ? 1.5 : b.fr, 0, 8, 0.1)
           + ((b.fstyle === 'corners' || b.fstyle === 'coupon') ? f.range(b.fstyle === 'coupon' ? 'ขนาดรอยบาก' : 'ความยาวมุม', 'flen', b.flen || 5, 2, 14, 0.5) : '')
           + f.color('สีพื้นในกรอบ', 'fill', b.fill || '#000000') + f.range('ความทึบพื้นในกรอบ (%)', 'fillOp', b.fillOp || 0, 0, 100, 1)
@@ -389,6 +399,30 @@ document.addEventListener('DOMContentLoaded', () => {
         h += f.select('ลายเส้นคั่น', 'dstyle', b.dstyle || 'ornament', [['ornament', 'เส้น + ลายกลาง'], ['solid', 'เส้นเดี่ยว'], ['double', 'เส้นคู่'], ['dashed', 'เส้นประ'], ['dots', 'จุดไข่ปลา'], ['wave', 'คลื่น'], ['zigzag', 'ซิกแซก']])
           + ((b.dstyle || 'ornament') === 'ornament' ? f.select('ลายตรงกลาง', 'orn', b.orn || 'bean', [['bean', 'เมล็ดกาแฟ'], ['beans', 'เมล็ดกาแฟโปรย'], ['diamond', 'เพชร'], ['dot', 'จุดกลม'], ['sprout', 'ใบอ่อน'], ['wheat', 'รวงข้าว'], ['daisy', 'ดอกเดซี่'], ['tulip', 'ทิวลิป'], ['cupcake', 'คัพเค้ก'], ['strawberry', 'สตรอว์เบอร์รี่'], ['latte', 'ลาเต้อาร์ต']]) : '')
           + f.color('สีเส้น', 'color', b.color || '#F2C98A') + f.range('ความหนา', 'th', b.th || 0.3, 0.1, 1.2, 0.05);
+        break;
+      case 'banner':
+        h += f.text('ข้อความ', 'text', b.text) + `<div class="pf-row">${f.color('สีริบบิ้น', 'fill', b.fill || '#B5446E')}${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}</div>`
+          + f.range('ขนาดตัวอักษร', 'size', b.size || 3, 1, 8, 0.1) + f.range('ระยะห่างตัวอักษร', 'ls', b.ls || 0, 0, 0.4, 0.01) + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts);
+        break;
+      case 'steamcup':
+        h += `<div class="pf-row">${f.color('สีถ้วย', 'cup', b.cup || '#FFFFFF')}${f.color('สีกาแฟ', 'coffee', b.coffee || '#6B3F1D')}</div>` + f.color('สีไอน้ำ', 'steam', b.steam || '#FFFFFF') + f.range('ความเร็วไอน้ำ', 'speed', b.speed || 1, 0.4, 3, 0.1);
+        break;
+      case 'seal':
+        h += f.text('ข้อความวนรอบวง', 'text', b.text) + f.select('ภาพตรงกลาง', 'orn', b.orn || 'bean', [['none', 'ไม่มี']].concat(DECOR_ORN))
+          + `<div class="pf-row">${f.color('สีพื้น', 'fill', b.fill || '#2B170D')}${f.color('สีขอบ/ตัวอักษร', 'color', b.color || '#F2C98A')}</div>` + f.check('หมุนช้าๆ', 'spin', b.spin !== false) + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
+        break;
+      case 'note':
+        h += f.area('ข้อความ', 'text', b.text) + f.range('ขนาดตัวอักษร', 'size', b.size || 2.2, 1, 6, 0.1) + f.select('จัดข้อความ', 'align', b.align || 'center', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']])
+          + `<div class="pf-row">${f.color('สีกระดาษ', 'paper', b.paper || '#FFE680')}${f.color('สีตัวอักษร', 'color', b.color || '#4A3B12')}</div>` + f.check('มีเทปติดด้านบน', 'tape', b.tape !== false) + f.select('ฟอนต์', 'font', b.font || 'itim', fonts)
+          + '<p class="ce-hint">หมุนเอียงได้ที่แท็บ “ตั้งค่า” → การหมุน</p>';
+        break;
+      case 'band':
+        h += f.select('ลายที่ 1', 'orn', b.orn || 'bean', DECOR_ORN) + f.select('ลายที่ 2 (สลับกัน)', 'orn2', b.orn2 || 'none', [['none', 'ไม่ใช้']].concat(DECOR_ORN))
+          + f.range('ระยะห่างระหว่างลาย', 'gap', b.gap == null ? 0.6 : b.gap, 0, 3, 0.1) + f.check('เลื่อนวนอัตโนมัติ', 'scroll', b.scroll !== false) + f.range('ความเร็วเลื่อน', 'speed', b.speed || 3, 1, 10, 0.5);
+        break;
+      case 'stars':
+        h += f.range('คะแนน (0–5)', 'rating', b.rating == null ? 4.9 : b.rating, 0, 5, 0.1) + f.text('ข้อความข้างดาว', 'label', b.label) + f.range('ขนาด', 'size', b.size || 3, 1, 8, 0.1)
+          + `<div class="pf-row">${f.color('สีดาว', 'color', b.color || '#FFC107')}${f.color('สีข้อความ', 'tcolor', b.tcolor || '#FFFFFF')}</div>` + f.select('จัดวาง', 'align', b.align || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]) + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
         break;
       case 'chalk':
         h += f.area('ข้อความ (บรรทัดแรกเป็นหัวข้อ)', 'text', b.text) + f.check('บรรทัดแรกเป็นหัวข้อ + ขีดเส้นใต้', 'head', b.head !== false)
@@ -475,8 +509,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let h = '';
     if (libReplace) h += '<p class="ce-hint" style="color:#B45309;font-weight:700;">เลือกสติกเกอร์ใหม่เพื่อแทนที่ตัวที่เลือกอยู่</p>';
     else {
-      h += '<div class="ce-lib-h">แบบสำเร็จรูปทั้งหน้า</div><div class="ce-layouts">' + CR.PRESETS.map(p => `<button type="button" class="ce-layout" data-layout="${p.id}"><b>${esc(p.name)}</b><span>${esc(p.desc)}</span></button>`).join('') + '</div>';
-      h += '<div class="ce-lib-h">ป้ายโปรโมชันสำเร็จรูป (แตะเพื่อเพิ่ม)</div><div class="ce-badges">' + CR.BADGE_PRESETS.map((p, i) => `<button type="button" class="ce-badge-chip" data-badge="${i}" style="background:linear-gradient(135deg,${esc(p.o.fill)},${esc(p.o.fgrad ? p.o.fill2 : p.o.fill)});color:${esc(p.o.color)}">${esc(p.name)}</button>`).join('') + '</div>';
+      const DECO_GROUPS = [['กรอบและเส้นคั่น', ['frame', 'divider']], ['ริบบิ้นและตราประทับ', ['banner', 'seal']], ['โน้ต แถบลาย และของตกแต่ง', ['note', 'band', 'stars', 'steamcup']], ['ป้ายข้อมูลร้าน', ['chalk', 'wifi', 'hours']]];
+      DECO_GROUPS.forEach(([title, types]) => {
+        h += `<div class="ce-lib-h">${esc(title)}</div><div class="ce-deco">` + CR.DECOR_TOOLS.map((t, i) => types.includes(t.type) ? `<button type="button" class="ce-deco-btn" data-tool="${i}"><i>${esc(ICON[t.type] || '•')}</i><span>${esc(t.name)}</span></button>` : '').join('') + '</div>';
+      });
+      h += '<div class="ce-lib-h">ป้ายโปรโมชันสำเร็จรูป (แตะเพื่อเพิ่ม)</div><div class="ce-badges">' + CR.BADGE_PRESETS.map((p, i) => `<button type="button" class="ce-badge-chip" data-badge="${i}" style="background:linear-gradient(135deg,${esc(p.o.fill)},${esc(p.o.fill2 || p.o.fill)});color:${esc(p.o.color)}">${esc(p.name)}</button>`).join('') + '</div>';
+      h += '<p class="ce-hint">อยากเปลี่ยนแบบทั้งหน้า? กดปุ่ม “เทมเพลต” ด้านบน แล้วเลือกจากแบบสำเร็จรูปได้เลย</p>';
     }
     h += '<div class="ce-lib-h">สติกเกอร์</div><div class="ce-chips">' + CR.STICKER_CATS.map((c, i) => `<button type="button" class="ce-mini${i === libCat ? ' on' : ''}" data-stcat="${i}">${esc(c[0])}</button>`).join('') + '</div>';
     h += '<div class="ce-emojis">' + cat[1].map(em => `<button type="button" class="ce-emoji" data-emoji="${esc(em)}" title="${esc(CR.STICKER_NAMES[em] || '')}">${CR.STICKER_SVG(em)}</button>`).join('') + '</div>';
@@ -561,6 +599,8 @@ document.addEventListener('DOMContentLoaded', () => {
       state = CR.presetState(lay.dataset.layout, getCtx()); state.v = 2; selectedId = null; tab = 'blocks';
       redraw(); schedulePersist(); renderTabs(); renderPanel(); toast('ใช้แบบสำเร็จรูปแล้ว'); return;
     }
+    const tl = t.closest('[data-tool]');
+    if (tl) { const d = CR.DECOR_TOOLS[Number(tl.dataset.tool)]; if (d) { const nbk = { ...CR.newBlock(d.type, getCtx()), ...d.o }; if (d.o.x == null) { nbk.x = r1(clamp((100 - nbk.w) / 2, 0, 100 - nbk.w)); nbk.y = r1(clamp(30 + Math.random() * 10, 0, 100 - nbk.h)); } addBlock(nbk, true); toast('เพิ่ม ' + d.name + ' แล้ว — ลากบนจอเพื่อย้าย'); } return; }
     const bd = t.closest('[data-badge]');
     if (bd) { addBlock(CR.makeBadge(Number(bd.dataset.badge), getCtx()), true); toast('เพิ่มป้ายแล้ว — ลากบนจอเพื่อย้าย'); return; }
     const sc = t.closest('[data-stcat]');

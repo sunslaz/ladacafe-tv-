@@ -25,7 +25,8 @@
     text: 'ข้อความ', logo: 'โลโก้ร้าน', image: 'รูปภาพ', video: 'วิดีโอ', menu: 'เมนู', shape: 'กล่องสี',
     sticker: 'สติกเกอร์', badge: 'ป้าย/ป้ายโปร', clock: 'นาฬิกา/วันที่', ticker: 'ข้อความวิ่ง', countdown: 'นับถอยหลัง',
     slideshow: 'สไลด์รูป', qr: 'QR Code',
-    frame: 'กรอบตกแต่ง', divider: 'เส้นคั่นลวดลาย', chalk: 'ป้ายกระดานชอล์ก', wifi: 'การ์ด Wi-Fi', hours: 'เวลาเปิด-ปิด'
+    frame: 'กรอบตกแต่ง', divider: 'เส้นคั่นลวดลาย', chalk: 'ป้ายกระดานชอล์ก', wifi: 'การ์ด Wi-Fi', hours: 'เวลาเปิด-ปิด',
+    banner: 'ริบบิ้นป้าย', steamcup: 'ถ้วยกาแฟมีไอ', seal: 'ตราประทับวงกลม', note: 'โน้ตกระดาษแปะ', band: 'แถบลายสติกเกอร์', stars: 'ดาวรีวิว'
   };
   const BLOCK_INFO = [
     ['text', 'T', 'ข้อความ', 'พาดหัว คำบรรยาย ใส่ขอบ/เงา/ไล่สีได้'],
@@ -45,7 +46,13 @@
     ['divider', '―', 'เส้นคั่นลวดลาย', 'เส้น คลื่น ซิกแซก ลายเมล็ดกาแฟ'],
     ['chalk', '▤', 'ป้ายกระดานชอล์ก', 'เขียนข้อความสไตล์ร้านคาเฟ่'],
     ['wifi', '≋', 'การ์ด Wi-Fi', 'ชื่อไวไฟ รหัสผ่าน + QR สแกนต่อ'],
-    ['hours', '◐', 'เวลาเปิด-ปิด', 'บอกเวลา + สถานะเปิดอยู่ตอนนี้']
+    ['hours', '◐', 'เวลาเปิด-ปิด', 'บอกเวลา + สถานะเปิดอยู่ตอนนี้'],
+    ['banner', '▭', 'ริบบิ้นป้าย', 'ริบบิ้นพับปลายสำหรับหัวข้อ'],
+    ['steamcup', '♨', 'ถ้วยกาแฟมีไอ', 'ถ้วยกาแฟไอน้ำลอย (เคลื่อนไหว)'],
+    ['seal', '◎', 'ตราประทับวงกลม', 'ตัวหนังสือวนรอบ หมุนช้าๆ'],
+    ['note', '▤', 'โน้ตกระดาษแปะ', 'โพสต์อิทติดเทป เขียนโปรสั้นๆ'],
+    ['band', '▦', 'แถบลายสติกเกอร์', 'แถบไอคอนซ้ำ เลื่อนวนได้'],
+    ['stars', '★', 'ดาวรีวิว', 'คะแนนดาว + ข้อความ']
   ];
   const MASKS = (function () {
     const star = [];
@@ -214,7 +221,8 @@
     })();
     const resolve = (k) => { k = String(k == null ? '' : k).replace(/\uFE0F/g, ''); return I[k] ? k : (LEGACY[k] || 'starline'); };
     const svg = (k, style) => `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="${style || 'width:100%;height:100%;display:block;overflow:visible;'}" aria-hidden="true"><g fill="none" stroke="${OL}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${I[resolve(k)]}</g></svg>`;
-    return { svg, CATS, NAMES, resolve };
+    const raw = (k) => `<g fill="none" stroke="${OL}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${I[resolve(k)]}</g>`;
+    return { svg, raw, OL, CATS, NAMES, resolve };
   })();
   const STICKER_CATS = STK.CATS;
   const BADGE_PRESETS = [
@@ -287,6 +295,12 @@
         return { ...base, x: 55, y: 62, w: 42, h: 24, target: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`, label: 'โปรโมชันหมดเวลาใน', endText: 'หมดเวลาแล้ว', size: 4, color: '#FFFFFF', boxColor: '#B91C1C', font: 'kanit' }; }
       case 'slideshow': return { ...base, x: 30, y: 22, w: 36, h: 52, images: [], interval: 4, trans: 'fade', fit: 'cover', radius: 1.2 };
       case 'qr': return { ...base, x: 84, y: 66, w: 12, h: sq(12), data: '', fg: '#000000', bg: '#FFFFFF', pad: 0.8, label: '', radius: 0.8 };
+      case 'banner': return { ...base, x: 30, y: 40, w: 40, h: 12, text: 'เมนูแนะนำ', fill: '#B5446E', color: '#FFFFFF', size: 3, font: 'mitr', ls: 0 };
+      case 'steamcup': return { ...base, x: 42, y: 30, w: 14, h: 25, cup: '#FFFFFF', coffee: '#6B3F1D', steam: '#FFFFFF', speed: 1 };
+      case 'seal': return { ...base, x: 70, y: 30, w: 18, h: sq(18), text: 'FRESH ROASTED • HAND MADE', orn: 'bean', fill: '#2B170D', color: '#F2C98A', font: 'prompt', spin: true };
+      case 'note': return { ...base, x: 60, y: 30, w: 24, h: 28, text: 'เมนูพิเศษวันนี้\nลาเต้เย็น 65.-\nเค้กชิ้นละ 59.-', paper: '#FFE680', color: '#4A3B12', size: 2.2, font: 'itim', align: 'center', tape: true, rot: 3 };
+      case 'band': return { ...base, x: 0, y: 90, w: 100, h: 8, orn: 'bean', orn2: 'beans', gap: 0.6, speed: 3, scroll: true };
+      case 'stars': return { ...base, x: 30, y: 40, w: 40, h: 7, rating: 4.9, size: 3, color: '#FFC107', label: 'รีวิวจากลูกค้า', tcolor: '#FFFFFF', font: 'prompt', align: 'left' };
       case 'frame': return { ...base, x: 1.5, y: 2.5, w: 97, h: 95, fstyle: 'double', fc: '#F2C98A', fw: 0.35, fr: 1.5, flen: 5, fill: '#000000', fillOp: 0 };
       case 'divider': return { ...base, x: 20, y: 40, w: 60, h: 7, dstyle: 'ornament', orn: 'bean', color: '#F2C98A', th: 0.3 };
       case 'chalk': return { ...base, x: 62, y: 25, w: 32, h: 40, text: 'เมนูแนะนำวันนี้\nลาเต้เย็น 65.-\nมัทฉะลาเต้ 85.-\nขนมปังเนยสด 45.-', size: 2.2, font: 'itim', color: '#F5F1E4', board: '#27382E', wood: '#A9743A', fw: 0.9, align: 'center', head: true };
@@ -301,7 +315,7 @@
   }
 
   /* ---------- แบบสำเร็จรูปทั้งหน้า ---------- */
-  function presetState(id, ctx) {
+  function presetStateBase(id, ctx) {
     const nb = (t, o) => ({ ...newBlock(t, ctx), ...o });
     const prods = ((ctx && ctx.products) || []);
     const firstIds = (n, type) => prods.filter(p => !type || p.type === type).slice(0, n).map(p => p.id);
@@ -393,6 +407,120 @@
     { id: 'coffee', name: 'Coffee Menu (โทนเข้ม)', desc: 'กรอบทอง เมล็ดกาแฟลอย ป้ายชอล์ก Wi-Fi' },
     { id: 'dessert', name: 'Dessert Menu (โทนหวาน)', desc: 'พาสเทล หัวใจลอย เวลาเปิด-ปิด สติกเกอร์ขนม' }
   ];
+  /* ---------- เทมเพลตสำเร็จรูป (แสดงในหน้าเลือกเทมเพลต) ---------- */
+  const TEMPLATES = [
+    { id: 'coffee-menu', preset: 'coffee', name: 'Coffee Menu', desc: 'โทนน้ำตาลเข้มสไตล์บาร์กาแฟ เมนูกาแฟและเครื่องดื่ม', tools: ['กรอบทอง', 'เส้นคั่น', 'ป้ายชอล์ก', 'Wi-Fi', 'เมล็ดกาแฟลอย'] },
+    { id: 'dessert-menu', preset: 'dessert', name: 'DESSERT MENU', desc: 'โทนพาสเทลละมุน เหมาะโชว์เค้กและของหวาน', tools: ['กรอบเย็บ', 'เส้นคลื่น', 'เวลาเปิด-ปิด', 'หัวใจลอย', 'สติกเกอร์ขนม'] },
+    { id: 'tpl-promo', preset: 'promo', name: 'โปรโมชันบิลบอร์ด', desc: 'พาดหัวใหญ่ ป้ายลดราคา นับถอยหลัง ข้อความวิ่ง', tools: ['กรอบหลอดไฟ', 'ตราประทับหมุน', 'ประกายลอย', 'สติกเกอร์'] },
+    { id: 'tpl-welcome', preset: 'welcome', name: 'ต้อนรับ + นาฬิกา', desc: 'หน้าจอต้อนรับ โลโก้ นาฬิกา Wi-Fi สำหรับลูกค้า', tools: ['กรอบมุม', 'การ์ด Wi-Fi', 'แถบลายเลื่อน', 'ไอน้ำลอย', 'สติกเกอร์'] },
+    { id: 'tpl-menuboard', preset: 'menuboard', name: 'เมนูบอร์ดแบบบรรทัด', desc: 'รายการเมนูพร้อมราคา สไตล์เมนูร้านอาหาร', tools: ['กรอบลายหรู', 'ริบบิ้น', 'เส้นคั่น', 'แถบลายเลื่อน', 'ประกายลอย'] },
+    { id: 'tpl-menuvideo', preset: 'menuvideo', name: 'เมนู + วิดีโอ', desc: 'เมนูฝั่งซ้าย วิดีโอฝั่งขวา โลโก้และข้อความท้าย', tools: ['กรอบมุม', 'ดาวรีวิว', 'ตราประทับ', 'ถ้วยกาแฟมีไอ', 'ไอน้ำลอย'] },
+    { id: 'tpl-chalk', preset: 'chalk', name: 'Chalkboard Classic', desc: 'กระดานดำเขียนชอล์กแบบคาเฟ่ดั้งเดิม', tools: ['กรอบไม้', 'ป้ายชอล์ก', 'ริบบิ้น', 'เวลาเปิด-ปิด', 'แถบไอคอนเส้น'] },
+    { id: 'tpl-matcha', preset: 'matcha', name: 'Matcha Green', desc: 'โทนเขียวสดชื่น สำหรับร้านชา มัทฉะ และเครื่องดื่มสุขภาพ', tools: ['กรอบลายหรู', 'ริบบิ้น', 'ตราประทับหมุน', 'ใบไม้ปลิว', 'การ์ด Wi-Fi'] },
+    { id: 'tpl-brunch', preset: 'brunch', name: 'Brunch & Bakery', desc: 'โทนครีมอบอุ่น เมนูเด่นอาหารเช้าและเบเกอรี่', tools: ['โน้ตแปะ', 'ดาวรีวิว', 'ตราประทับ', 'แถบลายเลื่อน', 'เวลาเปิด-ปิด'] },
+    { id: 'tpl-summer', preset: 'summer', name: 'Cool Summer Drinks', desc: 'โทนฟ้าสดใส เมนูเครื่องดื่มเย็นและโปรซัมเมอร์', tools: ['กรอบนีออน', 'ริบบิ้น', 'ตราประทับหมุน', 'โน้ตแปะ', 'ฟองอากาศ'] },
+    { id: 'tpl-night', preset: 'night', name: 'Night Bar Neon', desc: 'โทนไฟนีออนยามค่ำ สำหรับบาร์และเมนูกลางคืน', tools: ['กรอบนีออน', 'ริบบิ้น', 'ตราประทับหมุน', 'ประกายลอย', 'เส้นคั่น'] }
+  ];
+  const CANVAS_TPL_IDS = ['free-canvas'].concat(TEMPLATES.map(t => t.id));
+  const isCanvasTpl = (id) => CANVAS_TPL_IDS.includes(id);
+  const templatePreset = (id) => { const t = TEMPLATES.find(x => x.id === id); return t ? t.preset : null; };
+
+  function templateState(id, ctx) {
+    const nb = (t, o) => ({ ...newBlock(t, ctx), ...o });
+    const prods = ((ctx && ctx.products) || []);
+    const ids = (n, type) => prods.filter(p => !type || p.type === type).slice(0, n).map(p => p.id);
+    const ar = (ctx && ctx.ar) || 16 / 9, sqr = (w) => Math.round(w * ar * 10) / 10;
+    const st = (x, y, w, emoji, o) => nb('sticker', { x, y, w, h: sqr(w), emoji, ...o });
+    const mkS = (bg, blocks) => ({ kind: 'free-canvas', v: 2, bg, blocks });
+    if (id === 'chalk') {
+      return mkS({ type: 'gradient', color: '#2D3E34', color2: '#1B2720', angle: 160, pattern: 'dots', patColor: '#FFFFFF', patOp: 5, patSize: 3, vig: 40, fx: 'sparkle', fxCount: 10, fxSize: 1.6, fxSpeed: 3, fxOp: 40 }, [
+        nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'double', fc: '#B9803F', fw: 0.5, fr: 0.8 }),
+        nb('banner', { x: 30, y: 3, w: 40, h: 12, text: "TODAY'S MENU", fill: '#B9803F', color: '#FFF6E5', font: 'bebas', size: 3.4, ls: 0.1 }),
+        nb('shape', { x: 5, y: 20, w: 44, h: 66, color: '#1F2D25', borderW: 0.8, borderColor: '#B9803F', radius: 0.8 }),
+        nb('menu', { x: 6, y: 21, w: 42, h: 64, title: 'เครื่องดื่ม', items: ids(8, 'drink'), layout: 'list', cell: 'none', titleFont: 'itim', font: 'itim', titleColor: '#FFD27A', textColor: '#F5F1E4', priceColor: '#FFD27A' }),
+        nb('chalk', { x: 51, y: 20, w: 44, h: 30, text: 'เมนูแนะนำวันนี้\nสั่งครบ 2 แก้ว ลด 10.-\nขนมปังปิ้งเนยสด 45.-\nถามพนักงานได้เลย', size: 2.1 }),
+        nb('hours', { x: 51, y: 54, w: 44, h: 26, size: 1.5, bg: '#1F2D25', bgOp: 90, color: '#F5F1E4', accent: '#FFD27A', title: 'เปิดบริการ' }),
+        st(53, 81, 4.6, 'cupline'), st(61, 81, 4.6, 'icedline'), st(69, 81, 4.6, 'beanline'), st(77, 81, 4.6, 'cakeline'), st(85, 81, 4.6, 'heartline'),
+        nb('divider', { x: 51, y: 50.5, w: 44, h: 2.5, dstyle: 'dashed', color: '#F5F1E4', th: 0.25 }),
+        nb('band', { x: 5, y: 89, w: 90, h: 6, orn: 'beanline', orn2: 'cupline', gap: 1.2, speed: 2 })
+      ]);
+    }
+    if (id === 'matcha') {
+      return mkS({ type: 'gradient', color: '#EAF4DC', color2: '#BFDDA0', angle: 160, pattern: 'dots', patColor: '#4E7D32', patOp: 8, patSize: 3, vig: 10, fx: 'leaves', fxCount: 8, fxSize: 3.4, fxSpeed: 2, fxOp: 60 }, [
+        nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'ornate', fc: '#4E7D32', fw: 0.28, fr: 2 }),
+        nb('text', { x: 6, y: 4, w: 56, h: 14, text: 'MATCHA CAFE', size: 5.4, font: 'pattaya', color: '#2F5D1E', align: 'left', tshadow: 'hard', tsc: '#FFFFFF' }),
+        nb('banner', { x: 64, y: 5, w: 31, h: 11, text: 'เมนูมัทฉะ', fill: '#4E7D32', size: 2.6 }),
+        nb('divider', { x: 6, y: 19, w: 44, h: 4, dstyle: 'ornament', orn: 'sprout', color: '#4E7D32' }),
+        nb('shape', { x: 4, y: 25, w: 60, h: 63, color: '#FFFFFF', opacity: 68, radius: 2.5 }),
+        nb('menu', { x: 5, y: 26, w: 58, h: 61, title: '', layout: 'bubbles', items: ids(6, 'drink'), accent: '#4E7D32', textColor: '#254717', priceColor: '#2F5D1E' }),
+        nb('seal', { x: 69, y: 20, w: 24, h: sqr(24), text: 'NATURAL • JAPAN MATCHA', orn: 'sprout', fill: '#2F5D1E', color: '#E6F2D8' }),
+        nb('wifi', { x: 66, y: 71, w: 29, h: 17, size: 1.45, accent: '#4E7D32', ssid: 'MatchaCafe', pass: '12345678' }),
+        st(66, 3, 5, 'sprout', { anim: 'float', animSpeed: 2.8, rot: 0 })
+      ]);
+    }
+    if (id === 'brunch') {
+      return mkS({ type: 'gradient', color: '#FFF8E7', color2: '#FBE3B8', angle: 160, pattern: 'checker', patColor: '#E07A1F', patOp: 4, patSize: 4, vig: 8 }, [
+        nb('text', { x: 5, y: 3, w: 50, h: 15, text: 'BRUNCH', size: 7.2, font: 'bebas', color: '#B8560E', align: 'left', ls: 0.2 }),
+        nb('stars', { x: 5.5, y: 17.5, w: 44, h: 5.5, rating: 4.9, size: 2.6, label: 'รีวิวจากลูกค้า 4.9', tcolor: '#7A3E0B', color: '#F59E0B' }),
+        nb('note', { x: 67, y: 4, w: 27, h: 32, text: 'เมนูพิเศษวันนี้\nไข่เบเนดิกต์ + กาแฟ\nเพียง 129.-', rot: 4, size: 2.2 }),
+        nb('menu', { x: 4, y: 26, w: 60, h: 62, title: 'เมนูแนะนำ', layout: 'featured', items: ids(6), ribbon: 'เมนูแนะนำ', accent: '#E07A1F', cell: 'light', titleColor: '#B8560E', textColor: '#5A2D0C', priceColor: '#B8560E' }),
+        nb('seal', { x: 70, y: 37, w: 14, h: sqr(14), text: 'FRESH BAKED • DAILY', orn: 'croissant', fill: '#B8560E', color: '#FFF3E0' }),
+        nb('hours', { x: 66, y: 64, w: 29, h: 26, size: 1.5, color: '#5A2D0C', accent: '#B8560E', bg: '#FFFFFF', bgOp: 70 }),
+        nb('band', { x: 0, y: 91, w: 100, h: 7, orn: 'bread', orn2: 'egg', gap: 1.4, speed: 2.5 }),
+        st(52, 4, 7, 'egg', { anim: 'float', animSpeed: 3 })
+      ]);
+    }
+    if (id === 'summer') {
+      return mkS({ type: 'gradient', color: '#00B4DB', color2: '#0072A8', angle: 160, pattern: 'diagonal', patColor: '#FFFFFF', patOp: 5, patSize: 3, vig: 15, fx: 'bubbles', fxCount: 14, fxSize: 2.6, fxSpeed: 4, fxOp: 70 }, [
+        nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'neon', fc: '#FFFFFF', fw: 0.3, fr: 2 }),
+        nb('text', { x: 5, y: 4, w: 55, h: 16, text: 'COOL DRINKS', size: 5.4, font: 'anton', color: '#FFFFFF', align: 'left', ls: 0.1, tshadow: 'hard', tsc: '#005F87' }),
+        nb('banner', { x: 62, y: 6, w: 32, h: 11, text: 'ซัมเมอร์โปร', fill: '#FF7A00', size: 2.6, font: 'chonburi' }),
+        nb('menu', { x: 4, y: 25, w: 58, h: 63, title: 'เครื่องดื่มเย็น', layout: 'cards', cols: 2, items: ids(6, 'drink'), cell: 'light', accent: '#FFD27A', titleColor: '#FFFFFF', textColor: '#FFFFFF', priceColor: '#FFE066' }),
+        nb('seal', { x: 68, y: 21, w: 25, h: sqr(25), text: 'ICE COLD • REFRESHING', orn: 'lemon', fill: '#005F87', color: '#FFFFFF' }),
+        nb('note', { x: 67, y: 69, w: 27, h: 19, text: '1 แถม 1\nทุกวันพุธ', rot: -3, size: 2.4 }),
+        st(49, 3, 5.5, 'watermelon', { anim: 'float', animSpeed: 2.6 }),
+        st(55.5, 3, 5.5, 'cherry', { anim: 'float', animSpeed: 3, animDelay: 0.5 })
+      ]);
+    }
+    if (id === 'night') {
+      return mkS({ type: 'gradient', color: '#120B24', color2: '#05030D', angle: 160, pattern: 'grid', patColor: '#8B5CF6', patOp: 6, patSize: 4, vig: 50, fx: 'sparkle', fxCount: 16, fxSize: 1.8, fxSpeed: 3, fxOp: 70 }, [
+        nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'neon', fc: '#F472B6', fw: 0.3, fr: 2 }),
+        nb('text', { x: 6, y: 4, w: 60, h: 16, text: 'NIGHT BAR', size: 6.4, font: 'anton', color: '#F9A8D4', align: 'left', ls: 0.15, tshadow: 'neon', tsc: '#F472B6', anim: 'glowpulse', animSpeed: 2 }),
+        nb('banner', { x: 66, y: 6, w: 28, h: 11, text: 'HAPPY HOUR', fill: '#7C3AED', size: 2.2, font: 'anton', ls: 0.1 }),
+        nb('divider', { x: 6, y: 21, w: 50, h: 4, dstyle: 'double', color: '#F472B6', th: 0.2 }),
+        nb('menu', { x: 5, y: 28, w: 56, h: 60, title: 'เมนูแนะนำ', layout: 'ranked', items: ids(6), accent: '#F472B6', titleColor: '#F9A8D4', textColor: '#FFFFFF', priceColor: '#FDE68A' }),
+        nb('seal', { x: 70, y: 24, w: 20, h: sqr(20), text: 'OPEN LATE • GOOD VIBES', orn: 'icedline', fill: '#1E1038', color: '#F9A8D4' }),
+        nb('hours', { x: 65, y: 64, w: 30, h: 26, size: 1.5, color: '#FFFFFF', accent: '#F9A8D4', bg: '#1E1038', bgOp: 85, open: '17:00', close: '02:00' })
+      ]);
+    }
+    // เทมเพลตเดิมที่ยังต้องเพิ่มเครื่องมือตกแต่ง
+    const s = presetStateBase(id, ctx);
+    if (id === 'promo') {
+      s.bg.fx = 'sparkle'; s.bg.fxCount = 14; s.bg.fxSize = 2.4; s.bg.fxSpeed = 3; s.bg.fxOp = 70;
+      s.blocks.unshift(nb('frame', { x: 0.8, y: 1.4, w: 98.4, h: 97.2, fstyle: 'bulbs', fc: '#FFE08A', fw: 0.3, fr: 1 }));
+      s.blocks.push(nb('seal', { x: 40, y: 2, w: 13, h: sqr(13), text: 'HOT DEAL • LIMITED', orn: 'starline', fill: '#4A0A1D', color: '#FFE600' }));
+    } else if (id === 'welcome') {
+      s.bg.fx = 'steam'; s.bg.fxCount = 8; s.bg.fxSize = 3.4; s.bg.fxSpeed = 3; s.bg.fxOp = 45;
+      s.blocks.unshift(nb('frame', { x: 1.5, y: 2.5, w: 97, h: 95, fstyle: 'corners', fc: '#F6D9A8', fw: 0.35, flen: 6, fr: 1.2 }));
+      s.blocks.push(nb('band', { x: 0, y: 21, w: 100, h: 6, orn: 'latte', orn2: 'cupcake', gap: 1.6, speed: 2.5 }));
+      s.blocks.push(nb('wifi', { x: 25, y: 66, w: 50, h: 19, size: 1.7, ssid: 'LaDaCafe', pass: '12345678', qr: false }));
+    } else if (id === 'menuboard') {
+      s.bg.fx = 'sparkle'; s.bg.fxCount = 8; s.bg.fxSize = 1.6; s.bg.fxSpeed = 3; s.bg.fxOp = 50;
+      s.blocks.unshift(nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'ornate', fc: '#FFD27A', fw: 0.28, fr: 1.2 }));
+      s.blocks.push(nb('banner', { x: 66, y: 5, w: 28, h: 10, text: 'เมนูแนะนำ', fill: '#B45309', size: 2.6 }));
+      s.blocks.push(nb('divider', { x: 52, y: 63.5, w: 22, h: 4, dstyle: 'wave', color: '#FFD27A', th: 0.3 }));
+      s.blocks.push(nb('band', { x: 3, y: 91, w: 94, h: 5.5, orn: 'bean', orn2: 'cupline', gap: 1.5, speed: 2 }));
+    } else if (id === 'menuvideo') {
+      s.bg.fx = 'steam'; s.bg.fxCount = 6; s.bg.fxSize = 3; s.bg.fxSpeed = 3; s.bg.fxOp = 35;
+      s.blocks.unshift(nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'corners', fc: '#F6D9A8', fw: 0.3, flen: 5, fr: 1 }));
+      s.blocks.push(nb('stars', { x: 24, y: 17.5, w: 38, h: 5, rating: 4.9, size: 2.4, label: 'รีวิว 4.9', tcolor: '#E8D2B5' }));
+      s.blocks.push(nb('steamcup', { x: 80, y: 3, w: 12, h: 21 }));
+      s.blocks.push(nb('seal', { x: 85, y: 70, w: 11, h: sqr(11), text: 'FRESH • DAILY', orn: 'bean', fill: '#2B170D', color: '#F2C98A' }));
+    }
+    return s;
+  }
+
+  const presetState = (id, ctx) => templateState(id, ctx);
   function defaultState(ctx) {
     const nb = (t, o) => ({ ...newBlock(t, ctx), ...o });
     const blocks = [
@@ -767,6 +895,11 @@
           add(`inset:${U(w * 2.6)};border:${U(w * .4)} solid ${c};border-radius:${U(Math.max(0, r - w))}`);
           [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(([x, y]) => add(`${x ? 'right' : 'left'}:0;${y ? 'bottom' : 'top'}:0;width:${d};height:${d};background:${c};transform:translate(${x ? '50%' : '-50%'},${y ? '50%' : '-50%'}) rotate(45deg)`));
           break; }
+        case 'bulbs': { const s = Math.max(1.6, w * 5), dot = `radial-gradient(circle, ${c} 28%, ${rgba(c, .35)} 44%, transparent 64%)`;
+          const side = (css, hor, off, delay) => add(`${css};background:${dot} ${hor ? off + ' 50%' : '50% ' + off} / ${hor ? U(s) + ' 100%' : '100% ' + U(s)} ${hor ? 'repeat-x' : 'repeat-y'};animation:cv-bulb 1.2s ease-in-out ${delay}s infinite alternate`);
+          [[`left:0;right:0;top:0;height:${U(s)}`, 1], [`left:0;right:0;bottom:0;height:${U(s)}`, 1], [`top:0;bottom:0;left:0;width:${U(s)}`, 0], [`top:0;bottom:0;right:0;width:${U(s)}`, 0]].forEach(([css, hor]) => { side(css, hor, '0', 0); side(css, hor, U(s / 2), -1.2); });
+          add(`inset:${U(s / 2)};border:${U(w * .35)} solid ${rgba(c, .5)};border-radius:${U(r)}`);
+          break; }
         case 'coupon': { const R = U(Math.max(.8, num(b.flen, 5) * .3));
           const e = add(`inset:0;border:${U(w)} dashed ${c};border-radius:${U(r)}`);
           const m = `radial-gradient(circle at 0 50%, #0000 ${R}, #000 calc(${R} + .6px)) left/51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 ${R}, #000 calc(${R} + .6px)) right/51% 100% no-repeat`;
@@ -823,7 +956,7 @@
       });
       t.appendChild(body); fr.appendChild(t); inn.appendChild(fr);
     },
-    wifi(inn, b) {
+    wifi(inn, b, ctx) {
       inn.style.alignItems = 'stretch';
       const acc = safeColor(b.accent, '#2F6BFF'), col = safeColor(b.color, '#3B2A1E'), size = num(b.size, 2.2);
       const card = mk('div', 'wf-card');
@@ -844,6 +977,8 @@
         card.appendChild(q);
       }
       inn.appendChild(card);
+      const fitW = () => { const cs = getComputedStyle(card), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), avail = card.clientHeight - pad, need = tx.scrollHeight; if (avail > 0 && need > avail) { tx.style.transform = `scale(${(avail / need).toFixed(3)})`; tx.style.transformOrigin = 'left center'; } };
+      if (ctx && ctx.fits) ctx.fits.push(fitW);
     },
     hours(inn, b, ctx) {
       inn.style.alignItems = 'stretch';
@@ -871,7 +1006,11 @@
         };
         tick(); if (ctx && ctx.timers) ctx.timers.push(setInterval(tick, 30000));
       }
-      inn.appendChild(card);
+      const inner = mk('div', 'hr-in'); inner.style.gap = U(size * .25);
+      while (card.firstChild) inner.appendChild(card.firstChild);
+      card.style.gap = '0'; card.appendChild(inner); inn.appendChild(card);
+      const fit = () => { const cs = getComputedStyle(card), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), avail = card.clientHeight - pad, need = inner.offsetHeight; if (avail > 0 && need > avail) { inner.style.transform = `scale(${(avail / need).toFixed(3)})`; inner.style.transformOrigin = 'center center'; } };
+      if (ctx && ctx.fits) ctx.fits.push(fit);
     }
   });
 
@@ -1070,6 +1209,97 @@
     }
   });
 
+  /* ---------- เครื่องมือตกแต่งเพิ่มเติม: ริบบิ้น / ถ้วยกาแฟมีไอ / ตราประทับ / โน้ตแปะ / แถบลายซ้ำ / ดาวรีวิว ---------- */
+  const STAR_PTS = '12,1.8 14.9,8.6 22.2,9.2 16.6,14 18.4,21.2 12,17.3 5.6,21.2 7.4,14 1.8,9.2 9.1,8.6';
+  Object.assign(fillers, {
+    banner(inn, b) {
+      inn.style.overflow = 'visible'; inn.style.alignItems = 'stretch';
+      const fill = safeColor(b.fill, '#B5446E'), col = safeColor(b.color, '#FFFFFF');
+      const w = mk('div', 'bn-wrap');
+      ['bn-l', 'bn-r', 'bn-fl', 'bn-fr'].forEach(c => { const e = mk('div', 'bn-p ' + c); e.style.background = fill; w.appendChild(e); });
+      const m = mk('div', 'bn-main'); m.style.background = fill; m.style.color = col; m.textContent = b.text || '';
+      m.style.fontFamily = FONTS[b.font] || FONTS.mitr; m.style.fontSize = U(num(b.size, 3)); m.style.letterSpacing = num(b.ls, 0) + 'em';
+      w.appendChild(m); inn.appendChild(w);
+    },
+    steamcup(inn, b) {
+      inn.style.overflow = 'visible';
+      const cup = safeColor(b.cup, '#FFFFFF'), cof = safeColor(b.coffee, '#6B3F1D'), st = safeColor(b.steam, '#FFFFFF'), sp = Math.max(.4, num(b.speed, 1));
+      const steam = [[36, 0], [50, .9], [64, 1.8]].map(([x, d]) => `<path d="M${x} 42 C${x - 7} 33 ${x + 7} 27 ${x} 16" stroke="${st}" stroke-width="5" opacity="0" style="animation:cv-steam ${(3.2 / sp).toFixed(2)}s ease-in-out ${(d / sp).toFixed(2)}s infinite"/>`).join('');
+      inn.innerHTML = `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;overflow:visible" fill="none" stroke="${STK.OL}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><g class="sc-steam">${steam}</g><ellipse cx="48" cy="90" rx="38" ry="7" fill="#E8E0D4"/><path d="M80 58 H86 Q95 58 95 67 Q95 77 84 77 H76" stroke-width="9"/><path d="M80 58 H86 Q95 58 95 67 Q95 77 84 77 H76" stroke="${cup}" stroke-width="3.5"/><path d="M18 50 H78 V68 Q78 88 48 88 Q18 88 18 68Z" fill="${cup}"/><ellipse cx="48" cy="50" rx="30" ry="6" fill="${cof}"/><path d="M26 60 Q28 72 34 78" stroke="rgba(0,0,0,.14)" stroke-width="3.5"/></svg>`;
+    },
+    seal(inn, b) {
+      inn.style.overflow = 'visible';
+      const fill = safeColor(b.fill, '#2B170D'), col = safeColor(b.color, '#F2C98A'), id = 'sp' + String(b.id || '').replace(/[^a-z0-9]/gi, '');
+      let txt = String(b.text || 'FRESH ROASTED • HAND MADE'); const base = txt; while (txt.length < 26) txt += ' • ' + base;
+      const wrap = mk('div', 'sl-wrap');
+      wrap.innerHTML = `<svg viewBox="0 0 200 200" style="width:100%;height:100%;display:block;overflow:visible"><circle cx="100" cy="100" r="97" fill="${fill}" stroke="${col}" stroke-width="3"/><circle cx="100" cy="100" r="60" fill="none" stroke="${col}" stroke-width="1.6" opacity=".6"/><g style="transform-origin:100px 100px;${b.spin !== false ? 'animation:cv-spin 26s linear infinite' : ''}"><defs><path id="${id}" d="M100 100 m-78 0 a78 78 0 1 1 156 0 a78 78 0 1 1 -156 0"/></defs><text font-size="19" font-weight="700" fill="${col}" font-family="${esc2(FONTS[b.font] || FONTS.prompt)}"><textPath href="#${id}" startOffset="0" textLength="484" lengthAdjust="spacing">${esc2(txt)}</textPath></text></g></svg>`;
+      if (b.orn && b.orn !== 'none') { const c = mk('div', 'sl-c'); c.innerHTML = STK.svg(b.orn); wrap.appendChild(c); }
+      inn.appendChild(wrap);
+    },
+    note(inn, b) {
+      inn.style.overflow = 'visible'; inn.style.alignItems = 'stretch';
+      const paper = safeColor(b.paper, '#FFE680'), col = safeColor(b.color, '#4A3B12'), size = num(b.size, 2.2);
+      const p = mk('div', 'nt-paper'); p.style.background = paper; p.style.color = col;
+      const t = mk('div', 'nt-txt'); t.style.fontFamily = FONTS[b.font] || FONTS.itim; t.style.fontSize = U(size); t.style.textAlign = b.align || 'center'; t.style.justifyContent = jc(b.align || 'center'); t.style.padding = U(size * .9);
+      const body = mk('div', 'nt-body'); body.textContent = b.text || ''; t.appendChild(body); p.appendChild(t);
+      p.appendChild(mk('div', 'nt-curl'));
+      inn.appendChild(p);
+      if (b.tape !== false) { const tp = mk('div', 'nt-tape'); inn.appendChild(tp); }
+    },
+    band(inn, b, ctx) {
+      const gapU = Math.max(0, num(b.gap, .6)) * 100, ks = [b.orn || 'bean']; if (b.orn2 && b.orn2 !== 'none') ks.push(b.orn2);
+      const cell = 100 + gapU, vbW = cell * ks.length;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} 100">${ks.map((k, i) => `<g transform="translate(${i * cell + gapU / 2} 0)">${STK.raw(k)}</g>`).join('')}</svg>`;
+      const strip = mk('div', 'bd-strip'); strip.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      strip.style.backgroundSize = 'auto 100%'; strip.style.backgroundRepeat = 'repeat-x';
+      inn.appendChild(strip);
+      if (b.scroll !== false) {
+        const apply = () => { const h = strip.clientHeight; if (!h) return; strip.style.setProperty('--tw', (h * vbW / 100).toFixed(1) + 'px'); strip.style.animation = `bd-scroll ${(26 / Math.max(.5, num(b.speed, 3))).toFixed(1)}s linear infinite`; };
+        if (ctx && ctx.fits) ctx.fits.push(apply); else apply();
+      }
+    },
+    stars(inn, b) {
+      const size = num(b.size, 3), rating = Math.max(0, Math.min(5, num(b.rating, 4.9))), col = safeColor(b.color, '#FFC107');
+      inn.style.justifyContent = jc(b.align || 'left'); inn.style.fontFamily = FONTS[b.font] || FONTS.prompt;
+      const row = mk('div', 'st-wrap'); row.style.fontSize = U(size); row.style.gap = U(size * .5);
+      const star = (c) => `<svg viewBox="0 0 24 24" class="st-s"><polygon points="${STAR_PTS}" fill="${c}"/></svg>`;
+      const rs = mk('div', 'st-row');
+      const base = mk('div', 'st-lay'); base.innerHTML = star('rgba(255,255,255,.28)').repeat(5);
+      const top = mk('div', 'st-lay st-top'); top.style.width = (rating / 5 * 100).toFixed(1) + '%'; top.innerHTML = star(col).repeat(5);
+      rs.appendChild(base); rs.appendChild(top); row.appendChild(rs);
+      if (b.label) { const l = mk('div', 'st-lab'); l.textContent = b.label; l.style.color = safeColor(b.tcolor, '#FFFFFF'); l.style.fontSize = '.62em'; row.appendChild(l); }
+      inn.appendChild(row);
+    }
+  });
+  function esc2(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  /* ---------- เครื่องมือตกแต่งสำเร็จรูป (แตะเพื่อเพิ่มจากแท็บ "ตกแต่ง") ---------- */
+  const DECOR_TOOLS = [
+    { name: 'ริบบิ้น เมนูแนะนำ', type: 'banner', o: { text: 'เมนูแนะนำ', fill: '#B5446E' } },
+    { name: 'ริบบิ้น ลดพิเศษ', type: 'banner', o: { text: 'ลดพิเศษ!', fill: '#D90429', color: '#FFE600', font: 'chonburi' } },
+    { name: 'ริบบิ้น ทอง', type: 'banner', o: { text: 'BEST SELLER', fill: '#B9803F', color: '#2B170D', font: 'anton', ls: 0.08 } },
+    { name: 'ตรา FRESH ROASTED', type: 'seal', o: { text: 'FRESH ROASTED • HAND MADE', orn: 'bean', fill: '#2B170D', color: '#F2C98A' } },
+    { name: 'ตรา NATURAL', type: 'seal', o: { text: 'NATURAL • ORGANIC', orn: 'sprout', fill: '#2F5D1E', color: '#E6F2D8' } },
+    { name: 'ตรา SWEET', type: 'seal', o: { text: 'SWEET • HOMEMADE', orn: 'cupcake', fill: '#B5446E', color: '#FFF3E8' } },
+    { name: 'ถ้วยกาแฟมีไอ', type: 'steamcup', o: {} },
+    { name: 'โน้ตกระดาษเหลือง', type: 'note', o: { paper: '#FFE680' } },
+    { name: 'โน้ตกระดาษชมพู', type: 'note', o: { paper: '#FFC2D4', color: '#6B2D45', text: 'วันนี้ขนมอบใหม่\nหมดแล้วหมดเลย!' } },
+    { name: 'โน้ตกระดาษเขียว', type: 'note', o: { paper: '#C8E6A0', color: '#254717', text: 'มัทฉะนำเข้า\nจากญี่ปุ่น' } },
+    { name: 'แถบเมล็ดกาแฟ', type: 'band', o: { orn: 'bean', orn2: 'beans' } },
+    { name: 'แถบขนมหวาน', type: 'band', o: { orn: 'cupcake', orn2: 'donut' } },
+    { name: 'แถบใบไม้/ดอกไม้', type: 'band', o: { orn: 'sprout', orn2: 'daisy' } },
+    { name: 'ดาวรีวิว', type: 'stars', o: {} },
+    { name: 'กรอบหลอดไฟกะพริบ', type: 'frame', o: { fstyle: 'bulbs', fc: '#FFE08A', fw: 0.3 } },
+    { name: 'กรอบทองสองชั้น', type: 'frame', o: { fstyle: 'double', fc: '#C8924B' } },
+    { name: 'กรอบนีออน', type: 'frame', o: { fstyle: 'neon', fc: '#6EE7F9' } },
+    { name: 'กรอบคูปอง', type: 'frame', o: { fstyle: 'coupon', fc: '#F2C98A', x: 20, y: 30, w: 60, h: 40, fill: '#000000', fillOp: 25 } },
+    { name: 'เส้นคั่นเมล็ดกาแฟ', type: 'divider', o: { dstyle: 'ornament', orn: 'bean' } },
+    { name: 'เส้นคั่นคลื่น', type: 'divider', o: { dstyle: 'wave' } },
+    { name: 'กระดานชอล์ก', type: 'chalk', o: {} },
+    { name: 'การ์ด Wi-Fi', type: 'wifi', o: {} },
+    { name: 'เวลาเปิด-ปิด', type: 'hours', o: {} }
+  ];
+
   /* ---------- ประกอบบล็อก ---------- */
   function applyGeometry(el, b) {
     el.style.left = b.x + '%'; el.style.top = b.y + '%';
@@ -1175,7 +1405,7 @@
   }
 
   window.CanvasRender = {
-    FONTS, FONT_LABELS, BLOCK_LABELS, BLOCK_INFO, MASKS, MASK_LABELS, ANIM_GROUPS, STICKER_CATS, STICKER_SVG: STK.svg, STICKER_KEY: STK.resolve, STICKER_NAMES: STK.NAMES, BADGE_PRESETS, PRESETS,
+    FONTS, FONT_LABELS, BLOCK_LABELS, BLOCK_INFO, MASKS, MASK_LABELS, ANIM_GROUPS, STICKER_CATS, STICKER_SVG: STK.svg, STICKER_KEY: STK.resolve, STICKER_NAMES: STK.NAMES, BADGE_PRESETS, PRESETS, TEMPLATES, DECOR_TOOLS, isCanvasTpl, templatePreset,
     uid, newBlock, makeBadge, presetState, defaultState, render, applyGeometry, watchSize, productImageUrl
   };
 })();
