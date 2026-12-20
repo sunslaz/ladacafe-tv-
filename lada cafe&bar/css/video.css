@@ -1,8 +1,417 @@
-.vid-row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed rgba(182,125,50,.3);}
-.vid-row:last-child{border-bottom:none;}
-.vid-thumb{width:84px;height:48px;border-radius:8px;background:#2D221B center/cover no-repeat;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#F6E4CA;font-size:18px;}
-.vid-info{flex:1;min-width:0;}
-.vid-title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.vid-sub{font-size:10.5px;color:var(--text-brown-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.vid-tag{font-size:9.5px;background:#E8D2B5;border-radius:6px;padding:1px 7px;margin-right:6px;}
-.vid-empty{font-size:12px;color:var(--text-brown-mid);padding:10px 4px;}
+/* ===== หน้าจัดการวิดีโอ ===== */
+
+.vid-workspace { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.vid-wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+[hidden] { display: none !important; }
+
+.file-input-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ----- สรุปตัวเลข ----- */
+
+.vid-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.vid-stat {
+  background: var(--bg-card, #fffaf2);
+  border: 1px solid rgba(182,125,50,.28);
+  border-radius: 14px;
+  padding: 11px 14px;
+  box-shadow: 0 2px 8px rgba(120,80,30,.07);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vid-stat strong {
+  font-size: 20px;
+  line-height: 1.2;
+  color: #8a5a1c;
+  font-variant-numeric: tabular-nums;
+}
+
+.vid-stat span { font-size: 11px; color: var(--text-brown-mid, #92785a); }
+
+/* ----- การ์ดหลัก ----- */
+
+.vid-card {
+  background: var(--bg-card, #fffaf2);
+  border: 1px solid rgba(182,125,50,.28);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 3px 12px rgba(120,80,30,.08);
+}
+
+.vid-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.vid-card-head h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+
+.vid-count-badge {
+  font-size: 11px;
+  font-weight: 600;
+  background: #E8D2B5;
+  color: #5a3a14;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+/* ----- แท็บ / ตัวกรอง ----- */
+
+.vid-tabs,
+.vid-filters {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: #F1E3CD;
+  border-radius: 999px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.vid-tabs::-webkit-scrollbar,
+.vid-filters::-webkit-scrollbar { display: none; }
+
+.vid-tab,
+.vid-filter {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #6b4a26;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 14px;
+  min-height: 34px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vid-tab.active,
+.vid-filter.active {
+  background: #fff;
+  color: #8a5a1c;
+  box-shadow: 0 1px 4px rgba(120,80,30,.2);
+}
+
+.vid-tabpane { display: none; }
+.vid-tabpane.active { display: block; }
+
+/* ----- โซนอัปโหลด ----- */
+
+.vid-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  padding: 22px 14px;
+  margin-bottom: 12px;
+  border: 2px dashed #d3b182;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffaf1, #fbf0df);
+  color: #6b4a26;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, transform .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vid-drop svg { width: 34px; height: 34px; color: #c58a37; }
+.vid-drop strong { font-size: 14px; color: #4c321c; }
+.vid-drop span { font-size: 11px; color: var(--text-brown-mid, #92785a); }
+
+.vid-drop:hover,
+.vid-drop.drag {
+  border-color: #c58a37;
+  background: #fff3df;
+}
+
+.vid-drop.drag { transform: scale(1.01); }
+.vid-drop.loading { opacity: .6; pointer-events: none; }
+.vid-drop.loading strong::after { content: " ...กำลังอ่านไฟล์"; font-weight: 400; }
+
+/* ไฟล์ที่เลือกแล้ว */
+
+.vid-picked {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: #fbf4e9;
+  border: 1px solid #e3cfb1;
+  border-radius: 12px;
+}
+
+.vid-picked.show { display: flex; }
+
+.vid-picked-thumb {
+  width: 96px;
+  height: 54px;
+  flex: 0 0 96px;
+  border-radius: 8px;
+  background: #2D221B center/cover no-repeat;
+}
+
+.vid-picked-info { flex: 1; min-width: 0; }
+
+.vid-picked-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vid-picked-meta { font-size: 11px; color: var(--text-brown-mid, #92785a); margin-top: 2px; }
+
+/* ปุ่มเพิ่ม */
+
+.vid-add-foot { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.vid-add-btn { min-height: 42px; padding-left: 22px; padding-right: 22px; }
+.vid-add-btn:disabled { opacity: .55; cursor: wait; }
+
+.vid-saving { display: none; font-size: 12px; color: #8a5a1c; }
+.vid-saving.show { display: inline-flex; align-items: center; gap: 7px; }
+.vid-saving.show::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid #e3cfb1;
+  border-top-color: #c58a37;
+  border-radius: 50%;
+  animation: vid-spin .8s linear infinite;
+}
+
+@keyframes vid-spin { to { transform: rotate(360deg); } }
+
+/* ----- รายการวิดีโอ ----- */
+
+.vid-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.vcard {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid rgba(182,125,50,.25);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(120,80,30,.07);
+  transition: transform .15s, box-shadow .15s;
+}
+
+.vcard:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(120,80,30,.15); }
+
+.vcard-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  padding: 0;
+  background: #2D221B center/cover no-repeat;
+  cursor: pointer;
+  display: block;
+}
+
+.vcard-thumb.no-img {
+  background-image: linear-gradient(135deg, #3a2a1d, #1f1710);
+}
+
+.vcard-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.5);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+  transition: transform .15s, background .15s;
+}
+
+.vcard-play svg { width: 22px; height: 22px; margin-left: 2px; }
+.vcard-thumb:hover .vcard-play { background: rgba(197,138,55,.9); transform: scale(1.08); }
+
+.vcard-dur {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  background: rgba(0,0,0,.75);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vcard-body { padding: 10px 12px 4px; flex: 1; min-width: 0; }
+
+.vcard-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vcard-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; }
+
+.vcard-sub {
+  font-size: 10.5px;
+  color: var(--text-brown-mid, #92785a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.vid-tag {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 600;
+  background: #E8D2B5;
+  color: #5a3a14;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+
+.vid-tag.kind-local { background: #dcefe3; color: #1d6a43; }
+.vid-tag.kind-youtube { background: #fbdcdc; color: #a12a2a; }
+
+.vcard-actions { display: flex; gap: 6px; padding: 8px 12px 12px; }
+.vcard-actions .ui-btn { flex: 1; min-height: 34px; }
+
+.vid-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-brown-mid, #92785a);
+  padding: 28px 10px;
+  border: 1.5px dashed #dcc39b;
+  border-radius: 12px;
+  background: #fffaf2;
+}
+
+/* ----- หน้าต่างดูตัวอย่าง ----- */
+
+.vid-player {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(8,8,8,.92);
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.vid-player.open { display: flex; }
+
+.vid-player-box {
+  width: min(100%, 960px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #111;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #fff;
+}
+
+.vid-player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #1a1a1a;
+}
+
+.vid-player-head strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vid-player-head button {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vid-player-stage {
+  position: relative;
+  min-height: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vid-player-stage video { width: 100%; max-height: calc(100dvh - 90px); display: block; background: #000; }
+.vid-player-stage iframe { width: 100%; aspect-ratio: 16 / 9; max-height: calc(100dvh - 90px); border: 0; display: block; }
+
+.vp-msg { padding: 40px 16px; text-align: center; font-size: 13px; color: rgba(255,255,255,.8); line-height: 1.6; }
+
+/* ----- จอเล็ก ----- */
+
+@media (max-width: 640px) {
+  .vid-stats { gap: 6px; }
+  .vid-stat { padding: 9px 10px; }
+  .vid-stat strong { font-size: 16px; }
+  .vid-card { padding: 12px; }
+  .vid-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 9px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .vid-player-stage video,
+  .vid-player-stage iframe { max-height: calc(100dvh - 70px); }
+}

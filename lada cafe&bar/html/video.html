@@ -27,18 +27,76 @@
         </div>
       </header>
 
-      <section class="workspace-body" style="display:block;overflow-y:auto;">
-        <div class="ui-panel" style="max-width:760px;margin-bottom:12px;">
-          <h2>เพิ่มวิดีโอเข้าคลังของร้าน</h2>
-          <div class="ui-field"><label for="inp-vid-title">ชื่อวิดีโอ</label><input id="inp-vid-title" placeholder="เช่น โปรโมชันหน้าฝน"></div>
-          <div class="ui-field"><label for="inp-vid-url">ลิงก์วิดีโอ (YouTube หรือไฟล์ .mp4)</label><input id="inp-vid-url" placeholder="https://www.youtube.com/watch?v=... หรือ https://.../clip.mp4"></div>
-          <div class="ui-error" id="vid-error"></div>
-          <button class="ui-btn ui-btn-primary" id="btn-add-video" type="button">+ เพิ่มวิดีโอ</button>
-          <p class="ui-hint" style="margin-top:8px;">ตอนนี้เพิ่มด้วยลิงก์ก่อน เมื่อเชื่อม Firebase Storage แล้วจะอัปโหลดไฟล์จากเครื่องได้โดยตรง</p>
-        </div>
-        <div class="ui-panel" style="max-width:760px;">
-          <h2>คลังวิดีโอ (<span id="vid-count">0</span>)</h2>
-          <div id="video-list"></div>
+      <section class="workspace-body vid-workspace">
+        <div class="vid-wrap">
+
+          <div class="vid-stats">
+            <div class="vid-stat"><strong id="stat-count">0</strong><span>วิดีโอทั้งหมด</span></div>
+            <div class="vid-stat"><strong id="stat-local">0</strong><span>อัปโหลดจากเครื่อง</span></div>
+            <div class="vid-stat"><strong id="stat-size">0 MB</strong><span>พื้นที่ที่ใช้</span></div>
+          </div>
+
+          <div class="vid-card vid-add">
+            <div class="vid-card-head">
+              <h2>เพิ่มวิดีโอเข้าคลังของร้าน</h2>
+              <div class="vid-tabs" role="tablist">
+                <button type="button" class="vid-tab active" data-tab="upload" role="tab">อัปโหลดจากเครื่อง</button>
+                <button type="button" class="vid-tab" data-tab="link" role="tab">ใส่ลิงก์</button>
+              </div>
+            </div>
+
+            <div class="vid-tabpane active" id="pane-upload">
+              <label class="vid-drop" id="vid-drop" for="inp-vid-file">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                <strong>แตะเพื่อเลือกวิดีโอจากเครื่อง</strong>
+                <span>หรือลากไฟล์มาวางที่นี่ · MP4, WebM, MOV · ไม่เกิน 300 MB</span>
+              </label>
+              <input type="file" id="inp-vid-file" accept="video/*" class="file-input-hidden" tabindex="-1">
+
+              <div class="vid-picked" id="vid-picked">
+                <div class="vid-picked-thumb" id="picked-thumb"></div>
+                <div class="vid-picked-info">
+                  <div class="vid-picked-name" id="picked-name"></div>
+                  <div class="vid-picked-meta" id="picked-meta"></div>
+                </div>
+                <button type="button" class="ui-btn ui-btn-sm" id="btn-picked-clear">เปลี่ยนไฟล์</button>
+              </div>
+            </div>
+
+            <div class="vid-tabpane" id="pane-link">
+              <div class="ui-field">
+                <label for="inp-vid-url">ลิงก์วิดีโอ (YouTube หรือไฟล์ .mp4)</label>
+                <input id="inp-vid-url" placeholder="https://www.youtube.com/watch?v=... หรือ https://.../clip.mp4">
+              </div>
+            </div>
+
+            <div class="ui-field">
+              <label for="inp-vid-title">ชื่อวิดีโอ</label>
+              <input id="inp-vid-title" placeholder="เช่น โปรโมชันหน้าฝน">
+            </div>
+
+            <div class="ui-error" id="vid-error"></div>
+
+            <div class="vid-add-foot">
+              <button class="ui-btn ui-btn-primary vid-add-btn" id="btn-add-video" type="button">+ เพิ่มวิดีโอ</button>
+              <span class="vid-saving" id="vid-saving">กำลังบันทึกไฟล์...</span>
+            </div>
+            <p class="ui-hint" id="vid-hint">ไฟล์ที่อัปโหลดจะเก็บไว้ในเบราว์เซอร์เครื่องนี้ จอ TV เครื่องอื่นจะเห็นได้เมื่อเชื่อมที่เก็บไฟล์กลาง (เช่น Firebase Storage)</p>
+          </div>
+
+          <div class="vid-card">
+            <div class="vid-card-head">
+              <h2>คลังวิดีโอ <span class="vid-count-badge" id="vid-count">0</span></h2>
+              <div class="vid-filters" id="vid-filters">
+                <button type="button" class="vid-filter active" data-f="all">ทั้งหมด</button>
+                <button type="button" class="vid-filter" data-f="local">จากเครื่อง</button>
+                <button type="button" class="vid-filter" data-f="youtube">YouTube</button>
+                <button type="button" class="vid-filter" data-f="link">ลิงก์</button>
+              </div>
+            </div>
+            <div id="video-list" class="vid-grid"></div>
+          </div>
+
         </div>
       </section>
     </main>
@@ -46,6 +104,7 @@
 
   <script src="../js/store-db.js"></script>
   <script src="../js/layout.js"></script>
+  <script src="../js/video-blob.js"></script>
   <script src="../js/video.js"></script>
 </body>
 </html>
