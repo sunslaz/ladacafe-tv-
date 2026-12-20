@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.CanvasRender) CanvasRender.TEMPLATES.forEach(t => { EDITORS[t.id] = 'canvas-editor.html'; });
 
   tplCards.forEach(card => {
-    card.addEventListener('click', () => {
+    card.addEventListener('click', async () => {
       const tplId = card.getAttribute('data-tpl-id');
       const tplName = card.getAttribute('data-tpl-name');
 
@@ -59,6 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
           StoreDB.clearScreenState(screenId);
         }
         StoreDB.updateScreen(screenId, { templateId: tplId });
+        await StoreDB.flush(8000);
         window.location.href = `${EDITORS[tplId]}?screen=${encodeURIComponent(screenId)}&tpl=${tplId}`;
       } else {
         tplCards.forEach(c => c.classList.remove('selected'));

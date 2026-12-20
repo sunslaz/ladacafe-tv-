@@ -18,19 +18,54 @@
         <p>ระบบกลางจัดการจอเมนู/วิดีโอสำหรับร้านอาหารและคาเฟ่</p>
       </div>
 
-      <div class="login-tabs">
-        <button type="button" id="tab-login" class="active">เข้าสู่ระบบ</button>
-        <button type="button" id="tab-register">สมัครร้านใหม่</button>
-      </div>
-
       <div class="ui-field"><label for="inp-store-id">รหัสร้าน</label><input id="inp-store-id" autocomplete="username" placeholder="เช่น lada"></div>
-      <div class="ui-field" id="row-name" style="display:none"><label for="inp-store-name">ชื่อร้าน</label><input id="inp-store-name" placeholder="เช่น LaDaCafe' Bar"></div>
-      <div class="ui-field"><label for="inp-password">รหัสผ่าน</label><input id="inp-password" type="password" autocomplete="current-password" placeholder="อย่างน้อย 6 ตัว"></div>
+      <div class="ui-field"><label for="inp-password">รหัสผ่าน</label><input id="inp-password" type="password" autocomplete="current-password" placeholder="รหัสผ่านของร้าน"></div>
       <div class="ui-error" id="login-error"></div>
       <button class="ui-btn ui-btn-primary" id="btn-submit" type="button">เข้าสู่ระบบ</button>
+      <p class="ui-hint login-note">บัญชีร้านสร้างโดยผู้ดูแลระบบ หากยังไม่มีบัญชีโปรดติดต่อผู้ดูแล</p>
+      <button class="master-link" id="btn-master-open" type="button">🔑 ผู้ดูแลระบบ (Master Key)</button>
+    </div>
+  </div>
+
+  <!-- ป๊อปอัปผู้ดูแลระบบ: เพิ่ม/ลบร้าน -->
+  <div class="ui-modal-backdrop" id="master-modal">
+    <div class="ui-modal master-modal">
+
+      <div id="master-step-key">
+        <h3>ผู้ดูแลระบบ (Master Key)</h3>
+        <div class="ui-field"><label for="inp-master-key">Master Key</label><input id="inp-master-key" type="password" autocomplete="off" placeholder="กรอก Master Key"></div>
+        <div class="ui-error" id="master-key-error"></div>
+        <div class="ui-modal-actions">
+          <button class="ui-btn ui-btn-ghost" id="btn-master-cancel" type="button">ยกเลิก</button>
+          <button class="ui-btn ui-btn-primary" id="btn-master-enter" type="button">เข้าสู่ระบบผู้ดูแล</button>
+        </div>
+      </div>
+
+      <div id="master-step-panel" style="display:none">
+        <div class="master-head">
+          <h3>จัดการร้าน</h3>
+          <button class="ui-btn ui-btn-ghost ui-btn-sm" id="btn-master-close" type="button">ปิดและออกจากโหมดผู้ดูแล</button>
+        </div>
+        <div class="master-grid">
+          <div class="master-col">
+            <h4>ร้านทั้งหมด <span class="ui-hint" id="master-count"></span></h4>
+            <div class="master-list" id="master-store-list"></div>
+          </div>
+          <div class="master-col">
+            <h4>เพิ่มร้านใหม่</h4>
+            <div class="ui-field"><label for="inp-new-id">รหัสร้าน (ใช้ล็อกอิน a-z 0-9 - _)</label><input id="inp-new-id" autocomplete="off" placeholder="เช่น lada"></div>
+            <div class="ui-field"><label for="inp-new-name">ชื่อร้าน</label><input id="inp-new-name" autocomplete="off" placeholder="เช่น LaDa Cafe &amp; Bar"></div>
+            <div class="ui-field"><label for="inp-new-pass">รหัสผ่านของร้าน (อย่างน้อย 6 ตัว)</label><input id="inp-new-pass" type="text" autocomplete="off" placeholder="ตั้งรหัสผ่านให้ร้าน"></div>
+            <div class="ui-error" id="master-add-error"></div>
+            <div class="master-ok" id="master-add-ok"></div>
+            <button class="ui-btn ui-btn-primary" id="btn-add-store" type="button">เพิ่มร้าน</button>
+          </div>
+        </div>
+      </div>
 
     </div>
   </div>
+
   <script src="../js/store-db.js"></script>
   <script src="../js/login.js"></script>
 </body>

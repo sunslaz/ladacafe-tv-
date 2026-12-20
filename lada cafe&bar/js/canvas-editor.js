@@ -415,7 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
           + `<div class="pf-row">${f.color('สีพื้นการ์ด', 'bg', b.bg || '#000000')}${f.range('ความทึบ (%)', 'bgOp', b.bgOp == null ? 45 : b.bgOp, 0, 100, 1)}</div>`
           + f.check('พื้นไล่สี', 'grad', b.grad) + (b.grad ? f.color('สีปลายไล่สี', 'bg2', b.bg2 || '#000000') : '')
           + f.select('แถบสี', 'accSide', b.accSide || 'left', [['left', 'แถบซ้าย'], ['top', 'แถบบน'], ['none', 'ไม่มีแถบ']]) + f.color('สีแถบ', 'acc', b.acc || '#F2C98A')
-          + `<div class="pf-row">${f.color('สีขอบ', 'cbc', b.cbc || '#F2C98A')}${f.range('หนาขอบ (0=ไม่มี)', 'cbw', b.cbw == null ? 0.15 : b.bw, 0, 1, 0.05)}</div>`
+          + `<div class="pf-row">${f.color('สีขอบ', 'cbc', b.cbc || '#F2C98A')}${f.range('หนาขอบ (0=ไม่มี)', 'cbw', b.cbw == null ? 0.15 : b.cbw, 0, 1, 0.05)}</div>`
           + f.range('ความมนมุม', 'radius', b.radius == null ? 1.4 : b.radius, 0, 6, 0.1) + f.check('มีเงา', 'shadow', b.shadow !== false) + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
         break;
       case 'glass':

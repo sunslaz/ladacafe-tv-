@@ -112,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     StoreDB.setSelectedScreen(id);
+    await StoreDB.flush(8000);
     window.location.href = `template-select.html?screen=${encodeURIComponent(id)}`;
   });
 

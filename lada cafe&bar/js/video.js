@@ -139,16 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    if (navigator.storage && navigator.storage.estimate) {
-      try {
-        const est = await navigator.storage.estimate();
-        if (est.quota && est.quota - (est.usage || 0) < file.size * 1.1) {
-          showError('พื้นที่เก็บข้อมูลในเบราว์เซอร์ไม่พอ ลองลบวิดีโอเก่าหรือเลือกไฟล์ที่เล็กลง');
-          return;
-        }
-      } catch (e) {}
-    }
-
     dropEl.classList.add('loading');
 
     try {
@@ -398,7 +388,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (e) { src = ''; }
 
       if (!src) {
-        stage.innerHTML = '<div class="vp-msg">ไม่พบไฟล์วิดีโอนี้ในเบราว์เซอร์เครื่องนี้<br>(อาจอัปโหลดไว้จากเครื่องอื่น)</div>';
+        stage.innerHTML = '<div class="vp-msg">ไม่พบไฟล์วิดีโอนี้<br>(ไฟล์เก่าที่เคยเก็บไว้ในเบราว์เซอร์ ต้องอัปโหลดใหม่)</div>';
         return;
       }
     }

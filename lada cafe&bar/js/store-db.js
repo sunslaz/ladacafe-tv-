@@ -29,6 +29,8 @@
   const NS = 'ladasys';
   // Firebase Auth ต้องใช้อีเมล: เราแปลง "รหัสร้าน" เป็นอีเมลภายใน เช่น lada@store.ladasys.app
   const EMAIL_DOMAIN = 'store.ladasys.app';
+  const MASTER_ID = 'master';     // บัญชีผู้ดูแล = master@store.ladasys.app (สร้างเองใน Firebase Console)
+  const RESERVED_IDS = ['master', 'admin'];
   const OFFLOAD_MIN = 12000;     // สตริงรูป data: ที่ยาวเกินนี้จะถูกอัปโหลดไป Storage
   const MAX_DOC_BYTES = 950000;  // Firestore จำกัด 1 MiB ต่อเอกสาร
 
@@ -44,6 +46,8 @@
   const watchers = new Set();
   const uploaded = {};           // hash -> url (กันอัปโหลดรูปเดิมซ้ำ)
   let lastWriteError = null;
+  let storeGone = false;         // ยืนยันจากเซิร์ฟเวอร์แล้วว่าร้านนี้ถูกลบ
+  let uploading = 0;             // จำนวนงานอัปโหลดรูป/วิดีโอที่กำลังทำอยู่
   let notifyTimer = null;
   let notifyKeys = new Set();
 
@@ -153,8 +157,18 @@
     });
   }
   window.addEventListener('beforeunload', (e) => {
-    if (dirty.size || inflight.size) { e.preventDefault(); e.returnValue = ''; }
+    if (uploading > 0) { e.preventDefault(); e.returnValue = ''; }
   });
+  // กดลิงก์เปลี่ยนหน้าตอนที่ยังบันทึกไม่เสร็จ -> รอให้บันทึกเสร็จก่อนค่อยไป
+  origAdd('click', (e) => {
+    if (!(dirty.size || inflight.size)) return;
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const raw = a.getAttribute('href') || '';
+    if ((a.target && a.target !== '_self') || /^(#|javascript:|mailto:|tel:)/i.test(raw)) return;
+    e.preventDefault();
+    flush(8000).then(() => { window.location.href = a.href; });
+  }, true);
 
   function canWrite() {
     return !!(fb && user && sessionStoreId && sessionStoreId === currentStoreId());
@@ -183,10 +197,13 @@
     const mime = (str.match(/^data:([^;]+);/) || [])[1] || 'image/jpeg';
     const ext = (mime.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
     const r = fb.S.ref(fb.storage, `stores/${sid}/media/${h}.${ext}`);
-    await fb.S.uploadString(r, str, 'data_url', { contentType: mime, cacheControl: 'public,max-age=31536000' });
-    const url = await fb.S.getDownloadURL(r);
-    uploaded[h] = url;
-    return url;
+    uploading++;
+    try {
+      await fb.S.uploadString(r, str, 'data_url', { contentType: mime, cacheControl: 'public,max-age=31536000' });
+      const url = await fb.S.getDownloadURL(r);
+      uploaded[h] = url;
+      return url;
+    } finally { uploading--; }
   }
   const byteLen = (s) => new TextEncoder().encode(s).length;
 
@@ -247,7 +264,11 @@
     return new Promise((resolve) => {
       const F = fb.F;
       let first1 = true, first2 = true, count = 0;
-      const done = () => { if (++count === 2) resolve(); };
+      const done = () => { if (++count === 2) { clearTimeout(timer); resolve(); } };
+      const finish1 = () => { if (first1) { first1 = false; done(); } };
+      const finish2 = () => { if (first2) { first2 = false; done(); } };
+      // เน็ตช้า/ออฟไลน์: รอ 3.5 วินาทีแล้วใช้ข้อมูลที่แคชในเครื่องไปก่อน
+      const timer = setTimeout(() => { finish1(); finish2(); }, 3500);
 
       F.onSnapshot(F.doc(fb.db, 'stores', sid), (snap) => {
         if (!first1 && snap.metadata.hasPendingWrites) return;
@@ -257,29 +278,30 @@
           storeDoc = { id: snap.id, ...d };
         } else {
           storeDoc = null;
+          if (!snap.metadata.fromCache) storeGone = true;
         }
-        if (first1) { first1 = false; done(); } else notify('__profile__');
+        if (first1) { if (!snap.metadata.fromCache) finish1(); } else notify('__profile__');
       }, (err) => {
         console.error('store listener', err);
-        if (first1) { first1 = false; done(); }
+        finish1();
       });
 
       F.onSnapshot(F.collection(fb.db, 'stores', sid, 'data'), (snap) => {
+        const initial = first2;
         snap.docChanges().forEach((ch) => {
           const key = ch.doc.id;
-          if (ch.doc.metadata.hasPendingWrites) return;      // การเขียนของเราเอง
-          if (dirty.has(key) || inflight.has(key)) return;   // เรามีเวอร์ชันใหม่กว่า
+          if (dirty.has(key) || inflight.has(key)) return;   // หน้านี้มีเวอร์ชันใหม่กว่า
           if (ch.type === 'removed') {
-            if (key in cache) { delete cache[key]; if (!first2) notify(key); }
+            if (key in cache) { delete cache[key]; if (!initial) notify(key); }
           } else {
             const j = ch.doc.data().json;
-            if (typeof j === 'string' && cache[key] !== j) { cache[key] = j; if (!first2) notify(key); }
+            if (typeof j === 'string' && cache[key] !== j) { cache[key] = j; if (!initial) notify(key); }
           }
         });
-        if (first2) { first2 = false; done(); }
+        if (initial && !snap.metadata.fromCache) finish2();
       }, (err) => {
         console.error('data listener', err);
-        if (first2) { first2 = false; done(); }
+        finish2();
       });
     });
   }
@@ -305,7 +327,7 @@
         db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
       } catch (_) { db = F.getFirestore(app); }
       const storage = S.getStorage(app);
-      fb = { app, auth, db, storage, A, F, S };
+      fb = { app, auth, db, storage, A, F, S, M: appM, creator: null };
 
       user = await new Promise((res) => { const off = A.onAuthStateChanged(auth, (u) => { off(); res(u); }); });
       sessionStoreId = idFromUser(user);
@@ -314,7 +336,12 @@
       if (qs) storeOverride = qs;
 
       const sid = currentStoreId();
-      if (sid) await Promise.race([startSync(sid), sleep(12000)]);
+      if (sid && sid !== MASTER_ID) await Promise.race([startSync(sid), sleep(12000)]);
+      // ร้านถูกผู้ดูแลลบไปแล้ว -> ออกจากระบบอัตโนมัติ
+      if (user && sessionStoreId && sessionStoreId !== MASTER_ID && !storeOverride && !storeDoc && storeGone) {
+        try { await A.signOut(auth); } catch (_) {}
+        user = null; sessionStoreId = null;
+      }
     } catch (e) {
       console.error('Firebase boot error', e);
       banner('เชื่อมต่อ Firebase ไม่สำเร็จ: ' + friendlyError(e), true);
@@ -355,69 +382,21 @@
     if (!fb) return notReady();
     const id = normalizeId(storeId);
     if (!id) return { ok: false, error: 'กรุณากรอกรหัสร้าน' };
+    if (RESERVED_IDS.includes(id)) return { ok: false, error: 'รหัสร้านหรือรหัสผ่านไม่ถูกต้อง' };
     try {
       const cred = await fb.A.signInWithEmailAndPassword(fb.auth, emailOf(id), String(password || ''));
+      const snap = await fb.F.getDoc(fb.F.doc(fb.db, 'stores', id));
+      if (!snap.exists()) {
+        // บัญชีมีอยู่แต่ร้านถูกผู้ดูแลปิดไปแล้ว
+        await fb.A.signOut(fb.auth);
+        return { ok: false, error: 'ร้านนี้ถูกปิดใช้งานแล้ว กรุณาติดต่อผู้ดูแลระบบ' };
+      }
       user = cred.user;
       sessionStoreId = id;
-      // ซ่อมให้อัตโนมัติ: ถ้าบัญชีมีแต่ยังไม่มีเอกสารร้าน
-      const ref = fb.F.doc(fb.db, 'stores', id);
-      const snap = await fb.F.getDoc(ref);
-      if (!snap.exists()) {
-        await fb.F.setDoc(ref, { name: id, brandMain: id, brandSub: '', logo: '', createdAt: fb.F.serverTimestamp() });
-      }
       return { ok: true };
     } catch (e) {
       return { ok: false, error: authError(e) };
     }
-  }
-
-  // นำข้อมูลเก่าที่เคยเก็บใน localStorage ของเครื่องนี้ (ถ้ามี) ขึ้น Firebase ตอนสมัครร้านรหัสเดียวกัน
-  function migrateLegacy(sid) {
-    try {
-      const g = (name) => { const r = localStorage.getItem(`${NS}:${sid}:${name}`); return r ? JSON.parse(r) : null; };
-      const screens = g('screens');
-      if (Array.isArray(screens) && screens.length) {
-        wr('screens', screens);
-        screens.forEach(sc => { const st = g(`screen:${sc.id}:state`); if (st) wr('state:' + sc.id, st); });
-      }
-      const products = g('products');
-      if (Array.isArray(products) && products.length) wr('products', products);
-      const videos = g('videos');
-      if (Array.isArray(videos)) {
-        const keep = videos.filter(v => /^https?:\/\//i.test((v && v.url) || ''));
-        if (keep.length) wr('videos', keep);
-      }
-    } catch (_) {}
-  }
-
-  async function registerStore({ id, name, password }) {
-    await ready;
-    if (!fb) return notReady();
-    const sid = normalizeId(id);
-    const storeName = String(name || '').trim();
-    if (sid.length < 3) return { ok: false, error: 'รหัสร้านต้องมี 3 ตัวอักษรขึ้นไป (a-z, 0-9, - , _)' };
-    if (!storeName) return { ok: false, error: 'กรุณากรอกชื่อร้าน' };
-    if (String(password || '').length < 6) return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว' };
-    let cred;
-    try {
-      cred = await fb.A.createUserWithEmailAndPassword(fb.auth, emailOf(sid), String(password));
-    } catch (e) {
-      return { ok: false, error: authError(e) };
-    }
-    user = cred.user;
-    sessionStoreId = sid;
-    try {
-      const profile = { name: storeName, brandMain: storeName.slice(0, 12), brandSub: '', logo: '' };
-      await fb.F.setDoc(fb.F.doc(fb.db, 'stores', sid), { ...profile, createdAt: fb.F.serverTimestamp() });
-      storeDoc = { id: sid, ...profile };
-    } catch (e) {
-      try { await fb.A.deleteUser(cred.user); } catch (_) {}
-      user = null; sessionStoreId = null;
-      return { ok: false, error: 'สร้างร้านไม่สำเร็จ: ' + friendlyError(e) + ' (ตรวจสอบ Firestore Rules)' };
-    }
-    migrateLegacy(sid);
-    await flush();
-    return { ok: true, store: getStore() };
   }
 
   async function logout() {
@@ -425,6 +404,116 @@
     storeDoc = null;
     if (fb) { await flush(8000); await fb.A.signOut(fb.auth); }
     user = null;
+  }
+
+  /* ---------- โหมดผู้ดูแลระบบ (Master Key): เพิ่ม/ลบร้าน ---------- */
+  const isMaster = () => !!(user && sessionStoreId === MASTER_ID);
+  const needMaster = () => { if (!fb || !isMaster()) throw new Error('ต้องเข้าสู่ระบบผู้ดูแลก่อน'); };
+
+  async function masterLogin(key) {
+    await ready;
+    if (!fb) return notReady();
+    try {
+      const cred = await fb.A.signInWithEmailAndPassword(fb.auth, emailOf(MASTER_ID), String(key || ''));
+      user = cred.user;
+      sessionStoreId = MASTER_ID;
+      storeDoc = null;
+      return { ok: true };
+    } catch (e) {
+      const code = (e && e.code) || '';
+      if (code === 'auth/network-request-failed') return { ok: false, error: 'เชื่อมต่ออินเทอร์เน็ตไม่ได้' };
+      if (code === 'auth/too-many-requests') return { ok: false, error: 'ลองผิดหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่' };
+      return { ok: false, error: 'Master Key ไม่ถูกต้อง (หรือยังไม่ได้สร้างบัญชี ' + emailOf(MASTER_ID) + ' ใน Firebase Authentication)' };
+    }
+  }
+  async function masterLogout() {
+    if (fb) { try { await fb.A.signOut(fb.auth); } catch (_) {} }
+    if (isMaster()) { user = null; sessionStoreId = null; }
+  }
+
+  async function masterListStores() {
+    needMaster();
+    const snap = await fb.F.getDocs(fb.F.collection(fb.db, 'stores'));
+    const list = [];
+    snap.forEach((d) => {
+      const v = d.data();
+      list.push({ id: d.id, name: v.name || d.id });
+    });
+    list.sort((x, y) => x.id.localeCompare(y.id));
+    return list;
+  }
+
+  // บัญชีผู้ใช้ใหม่สร้างผ่านแอป Firebase ตัวที่สอง เพื่อไม่ให้เซสชันผู้ดูแลหลุด
+  function creatorAuth() {
+    if (!fb.creator) {
+      const app = fb.M.initializeApp(FIREBASE_CONFIG, 'store-creator');
+      fb.creator = fb.A.initializeAuth(app, { persistence: fb.A.inMemoryPersistence });
+    }
+    return fb.creator;
+  }
+
+  async function masterCreateStore({ id, name, password }) {
+    try { needMaster(); } catch (e) { return { ok: false, error: e.message }; }
+    const sid = normalizeId(id);
+    const storeName = String(name || '').trim();
+    const pw = String(password || '');
+    if (sid.length < 3) return { ok: false, error: 'รหัสร้านต้องมี 3 ตัวอักษรขึ้นไป (a-z, 0-9, - , _)' };
+    if (RESERVED_IDS.includes(sid)) return { ok: false, error: 'รหัสร้านนี้ถูกสงวนไว้ กรุณาใช้รหัสอื่น' };
+    if (!storeName) return { ok: false, error: 'กรุณากรอกชื่อร้าน' };
+    if (pw.length < 6) return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว' };
+    const A = fb.A, F = fb.F;
+    const cAuth = creatorAuth();
+    let created = null;
+    try {
+      const exists = await F.getDoc(F.doc(fb.db, 'stores', sid));
+      if (exists.exists()) return { ok: false, error: 'มีร้านรหัสนี้อยู่แล้ว' };
+      try {
+        created = (await A.createUserWithEmailAndPassword(cAuth, emailOf(sid), pw)).user;
+      } catch (e) {
+        if (e && e.code === 'auth/email-already-in-use') {
+          // เคยมีบัญชีของร้านนี้ (ร้านที่ถูกลบไปแล้ว) -> ใช้ซ้ำได้ถ้ารหัสผ่านตรงกับของเดิม
+          try { created = (await A.signInWithEmailAndPassword(cAuth, emailOf(sid), pw)).user; }
+          catch (_) {
+            return { ok: false, error: 'รหัสร้านนี้เคยมีบัญชีอยู่แล้ว ใช้รหัสผ่านเดิมของร้านนี้ หรือไปลบผู้ใช้ ' + emailOf(sid) + ' ในหน้า Authentication ของ Firebase ก่อน' };
+          }
+        } else {
+          return { ok: false, error: authError(e) };
+        }
+      }
+      try {
+        await F.setDoc(F.doc(fb.db, 'stores', sid), {
+          name: storeName, brandMain: storeName.slice(0, 12), brandSub: '', logo: '', createdAt: F.serverTimestamp()
+        });
+      } catch (e) {
+        try { await A.deleteUser(created); } catch (_) {}
+        return { ok: false, error: 'สร้างร้านไม่สำเร็จ: ' + friendlyError(e) };
+      }
+      return { ok: true };
+    } finally {
+      try { await A.signOut(cAuth); } catch (_) {}
+    }
+  }
+
+  // ลบร้าน: ข้อมูลทั้งหมดใน Firestore + ไฟล์ใน Storage แล้วค่อยลบเอกสารร้าน (ร้านจะล็อกอินไม่ได้อีก)
+  async function masterDeleteStore(id) {
+    try { needMaster(); } catch (e) { return { ok: false, error: e.message }; }
+    const sid = normalizeId(id);
+    if (!sid || RESERVED_IDS.includes(sid)) return { ok: false, error: 'รหัสร้านไม่ถูกต้อง' };
+    const F = fb.F;
+    try {
+      const data = await F.getDocs(F.collection(fb.db, 'stores', sid, 'data'));
+      for (const d of data.docs) await F.deleteDoc(d.ref);
+      for (const folder of ['media', 'videos']) {
+        try {
+          const list = await fb.S.listAll(fb.S.ref(fb.storage, `stores/${sid}/${folder}`));
+          for (const item of list.items) { try { await fb.S.deleteObject(item); } catch (_) {} }
+        } catch (_) { /* ยังไม่ได้เปิด Storage หรือไม่มีไฟล์ */ }
+      }
+      await F.deleteDoc(F.doc(fb.db, 'stores', sid));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: 'ลบร้านไม่สำเร็จ: ' + friendlyError(e) };
+    }
   }
 
   // ใช้ในทุกหน้าหลังบ้าน: ถ้ายังไม่ล็อกอินให้เด้งไปหน้า login
@@ -526,13 +615,16 @@
     const S = fb.S;
     const path = `stores/${sessionStoreId}/videos/${id}`;
     const task = S.uploadBytesResumable(S.ref(fb.storage, path), file, { contentType: file.type || 'video/mp4' });
-    await new Promise((resolve, reject) => {
-      task.on('state_changed',
-        (s) => { if (onProgress && s.totalBytes) onProgress(s.bytesTransferred / s.totalBytes); },
-        reject, resolve);
-    });
-    const url = await S.getDownloadURL(task.snapshot.ref);
-    return { url, path };
+    uploading++;
+    try {
+      await new Promise((resolve, reject) => {
+        task.on('state_changed',
+          (s) => { if (onProgress && s.totalBytes) onProgress(s.bytesTransferred / s.totalBytes); },
+          reject, resolve);
+      });
+      const url = await S.getDownloadURL(task.snapshot.ref);
+      return { url, path };
+    } finally { uploading--; }
   }
   async function deleteFile(path) {
     if (!canWrite() || !path || !String(path).startsWith(`stores/${sessionStoreId}/`)) return;
@@ -590,7 +682,8 @@
 
   window.StoreDB = {
     ready, flush,
-    currentStoreId, getStores, getStore, login, registerStore, logout, requireLogin, updateStore, useStore,
+    currentStoreId, getStores, getStore, login, logout, requireLogin, updateStore, useStore,
+    isMaster, masterLogin, masterLogout, masterListStores, masterCreateStore, masterDeleteStore,
     getScreens, saveScreens, getScreen, addScreen, updateScreen, removeScreen, setSelectedScreen, getSelectedScreenId,
     getProducts, saveProducts, ensureProducts, getVideos, saveVideos, uploadVideo, deleteFile,
     getScreenState, saveScreenState, clearScreenState, publish, subscribe,
