@@ -12,18 +12,37 @@
 </head>
 <body>
   <div class="login-wrap">
-    <div class="login-card">
-      <div class="login-brand">
-        <span class="logo">TV Menu Control</span>
-        <p>ระบบกลางจัดการจอเมนู/วิดีโอสำหรับร้านอาหารและคาเฟ่</p>
+    <div class="login-shell">
+
+      <aside class="login-art">
+        <div class="art-brand">
+          <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></span>
+          <span>TV Menu Control</span>
+        </div>
+        <div class="art-copy">
+          <h2>จัดการจอเมนูของร้าน<br>ได้จากที่เดียว</h2>
+          <p>ออกแบบเมนู วิดีโอ และโปรโมชัน แล้วส่งขึ้นจอทีวีทุกจอแบบเรียลไทม์</p>
+        </div>
+        <div class="art-tv" aria-hidden="true">
+          <div class="art-tv-screen">
+            <i class="l1"></i><i class="l2"></i>
+            <div class="art-tv-cards"><b></b><b></b><b></b></div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="login-card">
+        <h1 class="login-title">เข้าสู่ระบบ</h1>
+        <p class="login-sub">ใช้รหัสร้านและรหัสผ่านที่ผู้ดูแลระบบสร้างให้</p>
+
+        <div class="ui-field"><label for="inp-store-id">รหัสร้าน</label><input id="inp-store-id" autocomplete="username" placeholder="เช่น lada"></div>
+        <div class="ui-field"><label for="inp-password">รหัสผ่าน</label><input id="inp-password" type="password" autocomplete="current-password" placeholder="รหัสผ่านของร้าน"></div>
+        <div class="ui-error" id="login-error"></div>
+        <button class="ui-btn ui-btn-primary" id="btn-submit" type="button">เข้าสู่ระบบ</button>
+        <p class="ui-hint login-note">ยังไม่มีบัญชี? ติดต่อผู้ดูแลระบบเพื่อสร้างบัญชีร้านให้</p>
+        <button class="master-link" id="btn-master-open" type="button">🔑 ผู้ดูแลระบบ (Master Key)</button>
       </div>
 
-      <div class="ui-field"><label for="inp-store-id">รหัสร้าน</label><input id="inp-store-id" autocomplete="username" placeholder="เช่น lada"></div>
-      <div class="ui-field"><label for="inp-password">รหัสผ่าน</label><input id="inp-password" type="password" autocomplete="current-password" placeholder="รหัสผ่านของร้าน"></div>
-      <div class="ui-error" id="login-error"></div>
-      <button class="ui-btn ui-btn-primary" id="btn-submit" type="button">เข้าสู่ระบบ</button>
-      <p class="ui-hint login-note">บัญชีร้านสร้างโดยผู้ดูแลระบบ หากยังไม่มีบัญชีโปรดติดต่อผู้ดูแล</p>
-      <button class="master-link" id="btn-master-open" type="button">🔑 ผู้ดูแลระบบ (Master Key)</button>
     </div>
   </div>
 

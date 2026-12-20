@@ -15,19 +15,49 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
+  const TPL_NAMES = { 'lada-cafe': 'เทมเพลต LaDa Cafe', 'free-canvas': 'แคนวาสอิสระ', 'coffee-menu': 'Coffee Menu', 'dessert-menu': 'DESSERT MENU', 'tpl-promo': 'โปรโมชันบิลบอร์ด', 'tpl-welcome': 'ต้อนรับ + นาฬิกา', 'tpl-menuboard': 'เมนูบอร์ดแบบบรรทัด', 'tpl-menuvideo': 'เมนู + วิดีโอ', 'tpl-chalk': 'Chalkboard Classic', 'tpl-matcha': 'Matcha Green', 'tpl-brunch': 'Brunch & Bakery', 'tpl-summer': 'Cool Summer Drinks', 'tpl-night': 'Night Bar Neon', 'tpl-minimal': 'Minimal White', 'tpl-retro': 'Retro Diner' };
+  const tplName = (id) => TPL_NAMES[id] || id;
+  const ratioCss = (r) => String(r || '16:9').replace(':', ' / ');
+
+  // จอที่มีเนื้อหาแบบแคนวาส -> แสดงตัวอย่างจริงย่อส่วน
+  function hasLive(screen) {
+    const st = StoreDB.getScreenState(screen.id);
+    return !!(window.CanvasRender && st && st.kind === 'free-canvas');
+  }
+
   function previewHtml(screen) {
     if (!screen.templateId) {
       return '<div class="tv-screen-preview theme-empty"><span>ยังไม่ได้เลือกเทมเพลต</span></div>';
     }
+    if (hasLive(screen)) {
+      return `<div class="tv-screen-preview" style="aspect-ratio:${ratioCss(screen.ratio)}"><div class="tv-cv cv-noanim" data-live="${esc(screen.id)}"></div></div>`;
+    }
     return `
-      <div class="tv-screen-preview theme-promo">
+      <div class="tv-screen-preview theme-promo" style="aspect-ratio:${ratioCss(screen.ratio)}">
         <div class="mock-promo-left"><div class="mock-cup"></div></div>
         <div class="mock-promo-right">
           <span class="mock-brand">${esc(store.name)}</span>
           <strong>เมนูและวิดีโอ</strong>
-          <small>${esc(({ 'lada-cafe': 'เทมเพลต LaDa Cafe', 'free-canvas': 'แคนวาสอิสระ', 'coffee-menu': 'Coffee Menu', 'dessert-menu': 'DESSERT MENU', 'tpl-promo': 'โปรโมชันบิลบอร์ด', 'tpl-welcome': 'ต้อนรับ + นาฬิกา', 'tpl-menuboard': 'เมนูบอร์ดแบบบรรทัด', 'tpl-menuvideo': 'เมนู + วิดีโอ', 'tpl-chalk': 'Chalkboard Classic', 'tpl-matcha': 'Matcha Green', 'tpl-brunch': 'Brunch & Bakery', 'tpl-summer': 'Cool Summer Drinks', 'tpl-night': 'Night Bar Neon', 'tpl-minimal': 'Minimal White', 'tpl-retro': 'Retro Diner' })[screen.templateId] || screen.templateId)}</small>
+          <small>${esc(tplName(screen.templateId))}</small>
         </div>
       </div>`;
+  }
+
+  function renderLive() {
+    if (!window.CanvasRender) return;
+    const ctxBase = { store, products: StoreDB.getProducts() || [], videos: StoreDB.getVideos(), live: false };
+    grid.querySelectorAll('[data-live]').forEach((root) => {
+      const id = root.getAttribute('data-live');
+      const sc = StoreDB.getScreen(id);
+      const st = StoreDB.getScreenState(id);
+      if (!sc || !st) return;
+      const [rw, rh] = String(sc.ratio || '16:9').split(':').map(Number);
+      try {
+        CanvasRender.watchSize(root);
+        CanvasRender.render(root, st, { ...ctxBase, ar: (rw && rh) ? rw / rh : 16 / 9 });
+        (root._timers || []).forEach((x) => { clearInterval(x); clearTimeout(x); });
+      } catch (_) { root.textContent = ''; }
+    });
   }
 
   function render() {
@@ -43,6 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="screen-ratio">${esc(sc.ratio)} แนวนอน</span>
         </div>
         <div class="tv-bezel">${previewHtml(sc)}<div class="tv-stand"></div></div>
+        <div class="screen-meta"><span class="dot${sc.templateId ? '' : ' off'}"></span>${sc.templateId ? `<b>${esc(tplName(sc.templateId))}</b>` : 'ยังไม่ได้เลือกเทมเพลต'}</div>
         <div class="screen-card-bottom">
           <div class="card-tools">
             <button class="card-icon-btn" data-act="rename" title="เปลี่ยนชื่อ/สัดส่วน" type="button">✎</button>
@@ -62,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="add-plus">+</div>
         <div>เพิ่มจอใหม่</div>
       </div>`;
+    renderLive();
   }
 
   function openModal(screen) {
@@ -112,7 +144,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     StoreDB.setSelectedScreen(id);
-    await StoreDB.flush(8000);
     window.location.href = `template-select.html?screen=${encodeURIComponent(id)}`;
   });
 
