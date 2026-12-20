@@ -260,3 +260,24 @@
 .st-s { width: 1em; height: 1em; flex: none; display: block; }
 .st-lab { font-weight: 600; white-space: nowrap; }
 .hr-in { display: flex; flex-direction: column; align-items: center; width: 100%; }
+
+/* ===== เครื่องมือตกแต่งชุดใหม่ ===== */
+@keyframes cv-glowspot { 0%,100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
+.cv-noanim .gw-spot { animation: none !important; }
+.hd-wrap { width: 100%; height: 100%; display: flex; align-items: center; box-sizing: border-box; }
+.hd-t { font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.hd-l { flex: 1; display: block; min-width: calc(var(--u) * 1); }
+.hd-u { display: block; width: 100%; max-width: 6em; }
+.cd-card { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; display: flex; }
+.cd-acc { position: absolute; left: 0; top: 0; }
+.cd-acc-left { bottom: 0; } .cd-acc-top { right: 0; }
+.cd-in { position: relative; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; min-width: 0; }
+.cd-t { font-weight: 800; line-height: 1.15; margin-bottom: .25em; }
+.cd-b { white-space: pre-wrap; word-break: break-word; opacity: .95; }
+.gl-panel { position: absolute; inset: 0; box-sizing: border-box; }
+.gw-spot { position: absolute; inset: 0; pointer-events: none; }
+.hg-wrap { position: relative; width: 100%; height: 100%; }
+.hg-rope { position: absolute; left: 0; top: 0; width: 100%; height: 24%; overflow: visible; }
+.hg-nail { position: absolute; left: 50%; top: 1%; width: calc(var(--u) * .7); height: calc(var(--u) * .7); border-radius: 50%; transform: translateX(-50%); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.hg-board { position: absolute; left: 0; right: 0; top: 22%; bottom: 0; display: flex; align-items: center; box-sizing: border-box; padding: calc(var(--u) * 1); overflow: hidden; }
+.hg-tx { white-space: pre-wrap; word-break: break-word; font-weight: 700; line-height: 1.2; width: 100%; text-shadow: 0 1px 1px rgba(0,0,0,.25); }

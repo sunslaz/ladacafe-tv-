@@ -87,6 +87,29 @@
 
         <div class="form-group">
           <label>รูปภาพเมนู</label>
+
+          <div class="img-size-box">
+            <span class="img-size-title">ขั้นที่ 1 · เลือกขนาดรูปก่อน</span>
+            <div class="size-chips" id="size-chips">
+              <button type="button" class="size-chip active" data-preset="1:1">1:1</button>
+              <button type="button" class="size-chip" data-preset="3:4">3:4</button>
+              <button type="button" class="size-chip" data-preset="4:5">4:5</button>
+              <button type="button" class="size-chip" data-preset="9:16">9:16</button>
+              <button type="button" class="size-chip" data-preset="4:3">4:3</button>
+              <button type="button" class="size-chip" data-preset="16:9">16:9</button>
+              <button type="button" class="size-chip" data-preset="21:9">21:9</button>
+              <button type="button" class="size-chip size-chip-custom" data-preset="custom">กำหนดเอง</button>
+            </div>
+            <div class="size-custom" id="size-custom">
+              <label>กว้าง <input type="number" id="size-w" inputmode="numeric" min="50" max="2000" value="1000"><em>px</em></label>
+              <span class="size-x">×</span>
+              <label>สูง <input type="number" id="size-h" inputmode="numeric" min="50" max="2000" value="1000"><em>px</em></label>
+              <label class="size-lock"><input type="checkbox" id="size-lock"> ล็อกสัดส่วน</label>
+            </div>
+            <div class="size-summary" id="size-summary">ขนาดที่เลือก: 1000 × 1000 px</div>
+          </div>
+
+          <span class="img-size-title step-2">ขั้นที่ 2 · เลือกรูป</span>
           <div class="menu-image-field">
             <div class="menu-image-preview" id="menu-image-preview"><span>ยังไม่มีรูปภาพ</span></div>
             <div class="menu-image-actions">
@@ -95,7 +118,7 @@
               <small>รองรับ JPG, PNG และ WebP</small>
             </div>
           </div>
-          <input type="file" id="inp-menu-image" accept="image/*" hidden>
+          <input type="file" id="inp-menu-image" accept="image/*" class="file-input-hidden" tabindex="-1">
         </div>
 
         <div class="form-group">
@@ -124,76 +147,35 @@
   <div class="menu-crop-backdrop" id="menu-crop-modal">
     <div class="menu-crop-box">
       <div class="menu-crop-head">
-        <div>
+        <div class="crop-title">
           <strong>จัดตำแหน่งรูปเมนู</strong>
-          <small>เลือกสัดส่วนหรือกำหนดขนาดเองได้</small>
+          <small id="crop-size-label">1000 × 1000 px</small>
         </div>
         <button type="button" id="btn-close-crop" aria-label="ปิด">×</button>
       </div>
 
-      <div class="menu-crop-body">
-        <div class="crop-preset-section">
-          <label for="crop-preset">ขนาดสำเร็จรูป (Aspect Ratio)</label>
-          <select id="crop-preset">
-            <option value="custom">กำหนดขนาดเอง (Custom)</option>
-            <option value="1:1">สี่เหลี่ยมจัตุรัส 1:1</option>
-            <option value="3:4">แนวตั้ง 3:4</option>
-            <option value="4:5">แนวตั้ง 4:5</option>
-            <option value="9:16">แนวตั้ง 9:16 (TikTok)</option>
-            <option value="4:3">แนวนอน 4:3</option>
-            <option value="16:9">แนวนอน 16:9 (TV)</option>
-            <option value="21:9">แนวนอนกว้าง 21:9</option>
-          </select>
+      <div class="crop-area" id="crop-area">
+        <div class="crop-stage" id="crop-stage">
+          <img id="crop-source-image" alt="รูปเมนูที่กำลังจัดตำแหน่ง">
+          <div class="crop-grid"></div>
+          <div class="snap-line snap-v" id="snap-v"></div>
+          <div class="snap-line snap-h" id="snap-h"></div>
+          <div class="crop-corners"><b></b><b></b><b></b><b></b></div>
         </div>
+      </div>
 
-        <div class="crop-fit-section">
-          <span>วิธีแสดงภาพ</span>
-          <div class="crop-fit-options">
-            <button type="button" class="crop-fit-btn active" data-fit="contain">เห็นภาพครบ</button>
-            <button type="button" class="crop-fit-btn" data-fit="cover">เต็มกรอบ</button>
-          </div>
+      <div class="crop-toolbar">
+        <div class="crop-zoom-row">
+          <span>ซูม</span>
+          <input type="range" id="crop-zoom" min="30" max="500" step="1" value="100">
+          <strong id="crop-zoom-value">100%</strong>
         </div>
-
-        <div class="crop-stage-wrap">
-          <div class="crop-ruler crop-ruler-top">
-            <span>0 mm</span>
-            <strong id="crop-width-label">50 mm</strong>
-            <span id="crop-top-right-label">50 mm</span>
-          </div>
-          <div class="crop-side-label crop-side-left"><span>0 mm</span></div>
-          <div class="crop-stage" id="crop-stage">
-            <img id="crop-source-image" alt="รูปเมนูที่กำลังจัดตำแหน่ง">
-            <div class="crop-grid"><i></i><i></i><i></i><i></i></div>
-            <div class="crop-corners"><b></b><b></b><b></b><b></b></div>
-          </div>
-          <div class="crop-side-label crop-side-right"><span id="crop-height-label">50 mm</span></div>
-          <div class="crop-ruler crop-ruler-bottom">
-            <span>0 mm</span>
-            <strong id="crop-bottom-label">50 × 50 mm</strong>
-            <span>ขนาดกรอบ</span>
-          </div>
+        <div class="crop-tool-row">
+          <button type="button" class="crop-fit-btn active" data-fit="contain">เห็นภาพครบ</button>
+          <button type="button" class="crop-fit-btn" data-fit="cover">เต็มกรอบ</button>
+          <button type="button" class="crop-snap-btn active" id="crop-snap-toggle" aria-pressed="true">แม่เหล็ก: เปิด</button>
         </div>
-
-        <p class="crop-hint">ใช้นิ้วลากรูปเพื่อจัดตำแหน่ง และเลื่อนแถบเพื่อซูม</p>
-
-        <div class="crop-controls">
-          <label>ความกว้าง (mm)
-            <input type="number" id="crop-width-mm" min="1" max="1000" value="50">
-          </label>
-          <label>ความสูง (mm)
-            <input type="number" id="crop-height-mm" min="1" max="1000" value="50">
-          </label>
-          <label class="crop-lock-control">
-            <input type="checkbox" id="crop-lock-ratio" checked>
-            ล็อกสัดส่วนภาพ
-          </label>
-          <label class="crop-zoom-label">
-            ซูมภาพ <strong id="crop-zoom-value">100%</strong>
-            <input type="range" id="crop-zoom" min="50" max="400" step="1" value="100">
-          </label>
-        </div>
-
-        <div class="crop-mm-note">ตัวเลขรอบกรอบแสดงขนาดที่กำหนด หน่วยมิลลิเมตร (mm)</div>
+        <p class="crop-hint">ลากรูปเพื่อขยับ · บีบสองนิ้วเพื่อซูม · ขอบและกึ่งกลางรูปจะถูกดูดเข้าเส้นตาราง 10×10</p>
       </div>
 
       <div class="menu-crop-foot">

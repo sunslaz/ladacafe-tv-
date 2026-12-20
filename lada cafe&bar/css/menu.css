@@ -462,484 +462,386 @@
   font-size: 9px;
 }
 
+/* หน้าต่างเพิ่ม/แก้ไขเมนู เลื่อนได้ทุกขนาดจอ รวมถึงมือถือแนวนอน */
+.menu-modal-backdrop {
+  align-items: flex-start;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.menu-modal-box {
+  margin: auto;
+  max-height: none;
+  overflow: visible;
+}
+
 /* =========================================
-   DEDICATED IMAGE EDITOR
-   หน้าปรับรูปแยกจากหน้าต่างเพิ่มเมนู
+   IMAGE SIZE SELECTOR (ขั้นที่ 1)
+========================================= */
+
+[hidden] { display: none !important; }
+
+.img-size-box {
+  background: #fbf4e9;
+  border: 1px solid #e3cfb1;
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin-bottom: 10px;
+}
+
+.img-size-title {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b4a26;
+  margin-bottom: 6px;
+}
+
+.img-size-title.step-2 { margin-top: 2px; }
+
+.size-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.size-chips::-webkit-scrollbar { display: none; }
+
+.size-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 34px;
+  min-width: 46px;
+  padding: 0 11px;
+  border: 1px solid #d9bf9a;
+  border-radius: 999px;
+  background: #fff;
+  color: #4c321c;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.size-chip.active {
+  background: #c58a37;
+  border-color: #c58a37;
+  color: #fff;
+}
+
+.size-custom {
+  display: none;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.size-custom::-webkit-scrollbar { display: none; }
+.size-custom.open { display: flex; }
+
+.form-group .size-custom label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11px;
+  color: #4c321c;
+}
+
+.form-group .size-custom input[type=number] {
+  width: 78px;
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.size-custom em { font-style: normal; color: #92785a; font-size: 11px; }
+.size-x { color: #92785a; font-weight: 700; }
+
+.form-group .size-custom .size-lock { flex: 0 0 auto; }
+.form-group .size-custom .size-lock input { width: 16px; min-height: 0; height: 16px; }
+
+.size-summary {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #6b4a26;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-image-select,
+.btn-image-clear { min-height: 36px; }
+
+.file-input-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+/* =========================================
+   FULLSCREEN IMAGE EDITOR (ขั้นที่ 2)
 ========================================= */
 
 .menu-crop-backdrop {
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 3000;
-  background: rgba(15,12,9,.88);
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
+  z-index: 99999;
+  background: #080808;
 }
 
-.menu-crop-backdrop.open {
-  display: flex;
-}
-
-/* หน้าต่างปรับรูปขนาดใหญ่ */
+.menu-crop-backdrop.open { display: block; }
 
 .menu-crop-box {
-  width: min(94vw,900px);
-  max-height: 94dvh;
-  overflow: hidden;
-  background: #fffdf9;
-  border-radius: 14px;
-  box-shadow: 0 18px 55px rgba(0,0,0,.4);
-  color: #342719;
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
+  background: #080808;
+  color: #fff;
+  overflow: hidden;
 }
 
 .menu-crop-head {
   flex: 0 0 auto;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 12px 15px;
-  background: #ead7be;
-  font-size: 13px;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #111;
+  border-bottom: 1px solid rgba(255,255,255,.12);
 }
 
-.menu-crop-head strong {
-  display: block;
-}
-
-.menu-crop-head small {
-  display: block;
-  margin-top: 3px;
-  color: #806342;
-  font-size: 10px;
-}
+.crop-title { display: flex; flex-direction: column; gap: 1px; }
+.crop-title strong { font-size: 14px; color: #fff; }
+.crop-title small { font-size: 11px; color: #d9b27a; font-variant-numeric: tabular-nums; }
 
 .menu-crop-head button {
+  width: 36px;
+  height: 36px;
   border: 0;
-  background: transparent;
-  font-size: 26px;
-  line-height: 20px;
-  color: #4c321c;
-  cursor: pointer;
-}
-
-/* พื้นที่เครื่องมือ */
-
-.menu-crop-body {
-  padding: 12px 16px;
-  overflow-y: auto;
-  min-height: 0;
-}
-
-/* สัดส่วนสำเร็จรูป */
-
-.crop-preset-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.crop-preset-section label,
-.crop-fit-section > span {
-  font-size: 11px;
-  font-weight: 700;
-  color: #604a31;
-}
-
-.crop-preset-section select {
-  width: 100%;
-  border: 1px solid #d5b994;
   border-radius: 8px;
-  padding: 9px;
-  background: #fff;
-  color: #342719;
-  font-family: inherit;
-  font-size: 12px;
-}
-
-/* วิธีแสดงภาพ */
-
-.crop-fit-section {
-  margin-bottom: 12px;
-}
-
-.crop-fit-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.crop-fit-btn {
-  border: 1px solid #d9c5a9;
-  border-radius: 9px;
-  padding: 9px;
-  background: #f8f1e8;
-  color: #604a31;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
+  background: rgba(255,255,255,.1);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
 }
 
-.crop-fit-btn.active {
-  border: 2px solid #b67d32;
-  background: #f4e6d3;
-  color: #86551c;
-}
-
-/* =========================================
-   IMAGE WORKSPACE + RULERS
-========================================= */
-
-.crop-stage-wrap {
-  display: grid;
-  grid-template-columns: 28px minmax(0,1fr) 28px;
-  grid-template-rows: 24px auto 24px;
-  align-items: center;
-  justify-items: center;
-  gap: 4px;
-  width: 100%;
-}
-
-.crop-ruler {
-  grid-column: 2;
-  width: 100%;
+.crop-area {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: #876c4d;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
-
-.crop-ruler strong {
-  font-size: 11px;
-  color: #604a31;
-}
-
-.crop-ruler-top {
-  grid-row: 1;
-}
-
-.crop-ruler-bottom {
-  grid-row: 3;
-}
-
-.crop-side-label {
-  color: #876c4d;
-  font-size: 10px;
-  writing-mode: vertical-rl;
-  font-variant-numeric: tabular-nums;
-}
-
-.crop-side-left {
-  grid-column: 1;
-  grid-row: 2;
-  transform: rotate(180deg);
-}
-
-.crop-side-right {
-  grid-column: 3;
-  grid-row: 2;
-}
-
-/* กรอบรูป
-   ขนาดจริงกำหนดจาก menu.js
-   ห้ามกำหนด width:100px ทับอีก
-*/
 
 .crop-stage {
-  grid-column: 2;
-  grid-row: 2;
-
   position: relative;
-
-  width: 100%;
-  height: auto;
-
-  min-width: 0;
-  min-height: 0;
-
-  max-width: 100%;
-  max-height: 58vh;
-
-  box-sizing: border-box;
-
+  flex: none;
   overflow: hidden;
-
-  background-color: #191919;
-
-  background-image:
-    linear-gradient(45deg,#292929 25%,transparent 25%),
-    linear-gradient(-45deg,#292929 25%,transparent 25%),
-    linear-gradient(45deg,transparent 75%,#292929 75%),
-    linear-gradient(-45deg,transparent 75%,#292929 75%);
-
-  background-size: 20px 20px;
-
-  background-position:
-    0 0,
-    0 10px,
-    10px -10px,
-    -10px 0;
-
+  background-color: #1a1a1a;
+  outline: 2px solid #f4f4f4;
   touch-action: none;
-
-  border: 2px solid #fff;
-  outline: 1px solid #b99a72;
-  border-radius: 3px;
-
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.crop-stage:active {
-  cursor: grabbing;
-}
+.crop-stage:active { cursor: grabbing; }
 
 .crop-stage > img {
   position: absolute;
   max-width: none;
   max-height: none;
   user-select: none;
+  -webkit-user-drag: none;
   pointer-events: none;
 }
 
-/* เส้นตาราง 3x3 */
-
+/* ตาราง 10 × 10 */
 .crop-grid {
   position: absolute;
   inset: 0;
   pointer-events: none;
-
-  display: grid;
-  grid-template-columns: repeat(3,1fr);
-  grid-template-rows: repeat(3,1fr);
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.3) 0, rgba(255,255,255,.3) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.3) 0, rgba(255,255,255,.3) 1px, transparent 1px);
+  background-size: 10% 10%;
 }
 
-.crop-grid i {
-  border-right: 1px solid rgba(255,255,255,.5);
-  border-bottom: 1px solid rgba(255,255,255,.5);
-}
-
-.crop-grid i:nth-child(3n) {
-  border-right: 0;
-}
-
-.crop-grid i:nth-child(n+7) {
-  border-bottom: 0;
-}
-
-/* มุมกรอบ */
-
-.crop-corners {
+.crop-grid::before,
+.crop-grid::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  background: rgba(255,214,140,.75);
 }
+
+.crop-grid::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+.crop-grid::after  { top: 50%; left: 0; right: 0; height: 1px; }
+
+/* เส้นไฮไลต์ตอนแม่เหล็กดูด */
+.snap-line {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  z-index: 3;
+  background: #ffb02e;
+  box-shadow: 0 0 8px #ffb02e;
+}
+
+.snap-v { top: 0; bottom: 0; width: 2px; margin-left: -1px; }
+.snap-h { left: 0; right: 0; height: 2px; margin-top: -1px; }
+
+.crop-corners { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 
 .crop-corners b {
   position: absolute;
   width: 20px;
   height: 20px;
-  border-color: #fff;
-  border-style: solid;
+  border: 0 solid #fff;
+  filter: drop-shadow(0 1px 2px #000);
 }
 
-.crop-corners b:nth-child(1) {
-  top: 0;
-  left: 0;
-  border-width: 3px 0 0 3px;
+.crop-corners b:nth-child(1) { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; }
+.crop-corners b:nth-child(2) { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; }
+.crop-corners b:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; }
+.crop-corners b:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; }
+
+/* แถบเครื่องมือด้านล่าง */
+.crop-toolbar {
+  flex: 0 0 auto;
+  padding: 10px 14px 4px;
+  background: #111;
+  border-top: 1px solid rgba(255,255,255,.12);
 }
 
-.crop-corners b:nth-child(2) {
-  top: 0;
-  right: 0;
-  border-width: 3px 3px 0 0;
+.crop-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #ddd;
 }
 
-.crop-corners b:nth-child(3) {
-  bottom: 0;
-  left: 0;
-  border-width: 0 0 3px 3px;
+.crop-zoom-row input[type=range] { flex: 1; min-width: 0; height: 28px; accent-color: #c58a37; }
+.crop-zoom-row strong { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.crop-tool-row { display: flex; gap: 8px; margin-top: 8px; }
+
+.crop-fit-btn,
+.crop-snap-btn {
+  flex: 1;
+  min-height: 40px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 9px;
+  background: #262626;
+  color: #ddd;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.crop-corners b:nth-child(4) {
-  bottom: 0;
-  right: 0;
-  border-width: 0 3px 3px 0;
-}
-
-/* คำแนะนำ */
+.crop-fit-btn.active { background: #c58a37; border-color: #c58a37; color: #fff; }
+.crop-snap-btn.active { background: #1f6f4a; border-color: #2a9a68; color: #fff; }
 
 .crop-hint {
-  margin: 10px 0;
-  text-align: center;
-  font-size: 10px;
-  color: #78634a;
-}
-
-/* =========================================
-   IMAGE CONTROLS
-========================================= */
-
-.crop-controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  margin-top: 8px;
-}
-
-.crop-controls label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #604a31;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.crop-controls input[type=number] {
-  width: 100%;
-  border: 1px solid #d5b994;
-  border-radius: 7px;
-  padding: 7px;
-  font-size: 12px;
-  background: #fff;
-  color: #342719;
-  box-sizing: border-box;
-}
-
-.crop-lock-control {
-  grid-column: 1/-1;
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center;
-  gap: 7px !important;
-}
-
-.crop-lock-control input {
-  accent-color: #b67d32;
-}
-
-.crop-zoom-label {
-  grid-column: 1/-1;
-}
-
-.crop-zoom-label strong {
-  align-self: flex-end;
-  color: #a66e28;
-}
-
-.crop-zoom-label input {
-  width: 100%;
-  accent-color: #b67d32;
-}
-
-.crop-mm-note {
-  margin-top: 9px;
-  padding: 7px;
-  border-radius: 7px;
-  background: #f3e8d8;
-  color: #765b3b;
-  font-size: 9px;
+  margin: 8px 0 2px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: rgba(255,255,255,.6);
   text-align: center;
 }
-
-/* =========================================
-   CROP FOOTER
-========================================= */
 
 .menu-crop-foot {
   flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
-  gap: 7px;
-  padding: 10px 12px;
-  background: #f3e5d0;
+  gap: 10px;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+  background: #111;
 }
+
+.menu-crop-foot .btn-cancel { background: #333; color: #fff; padding: 11px 20px; font-size: 13px; }
+.menu-crop-foot .btn-save   { background: #c58a37; color: #fff; padding: 11px 24px; font-size: 13px; }
 
 /* =========================================
    MOBILE RESPONSIVE
 ========================================= */
 
 @media (max-width:600px) {
+  .form-row-2 { grid-template-columns: 1fr 1fr; }
+  .crop-area { padding: 10px; }
+  .menu-crop-foot .btn-cancel,
+  .menu-crop-foot .btn-save { flex: 1; }
+}
 
-  .menu-modal-backdrop {
-    align-items: flex-start;
-    overflow: auto;
-  }
-
-  .menu-modal-box {
-    margin: auto 0;
-    max-height: 94vh;
-    overflow: auto;
-  }
-
-  .form-row-2 {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .menu-crop-backdrop {
-    padding: 6px;
-  }
-
-  .menu-crop-box {
-    width: 100%;
-    max-width: none;
-    max-height: 96dvh;
-    border-radius: 12px;
-  }
-
-  .menu-crop-head {
-    padding: 11px 13px;
-  }
-
-  .menu-crop-body {
-    padding: 9px;
-  }
-
-  .crop-stage-wrap {
-    grid-template-columns: 22px minmax(0,1fr) 22px;
-    gap: 3px;
-  }
-
-  .crop-stage {
-    max-height: 58vh;
-    min-height: 0;
-  }
-
-  .crop-corners b {
-    width: 17px;
-    height: 17px;
-  }
-
-  .menu-crop-foot {
-    padding: 10px;
-  }
-
+@media (max-height:500px) {
+  .crop-hint { display: none; }
+  .crop-area { padding: 8px; }
 }
 
 /* =========================================
-   SMALL SCREEN LANDSCAPE
+   จอแนวนอน (มือถือหมุนจอ / เว็บแนวนอน)
+   รูปอยู่ซ้ายเต็มความสูง เครื่องมืออยู่ขวา
 ========================================= */
 
-@media (max-height:500px) {
-
+@media (orientation: landscape) and (max-height: 700px) {
   .menu-crop-box {
-    max-height: 96dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
-  .crop-stage {
-    max-height: 42vh;
+  .menu-crop-head { grid-column: 1 / -1; grid-row: 1; padding: 6px 14px; }
+
+  .crop-area {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    padding: 12px;
   }
 
-  .menu-crop-body {
-    padding: 7px 12px;
+  .crop-toolbar {
+    grid-column: 2;
+    grid-row: 2;
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 1px solid rgba(255,255,255,.12);
+    padding: 12px 14px 4px;
   }
 
+  .crop-tool-row { flex-direction: column; }
+  .crop-fit-btn,
+  .crop-snap-btn { flex: none; min-height: 38px; }
+  .crop-hint { display: block; }
+
+  .menu-crop-foot {
+    grid-column: 2;
+    grid-row: 3;
+    border-left: 1px solid rgba(255,255,255,.12);
+  }
 }

@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // เพิ่มองค์ประกอบทั้งหมด
   // หน้าต่าง "อื่นๆ": แสดงเฉพาะเครื่องมือที่ปรับแต่งได้จริง (ไม่ซ้ำกับปุ่มด้านล่าง และไม่มีสติกเกอร์ธรรมดา)
   const SHEET_GROUPS = [
-    ['เครื่องมือตกแต่ง', ['frame', 'divider', 'banner', 'seal', 'note', 'band', 'stars', 'steamcup', 'shape']],
+    ['เครื่องมือตกแต่ง', ['frame', 'divider', 'heading', 'banner', 'hang', 'curve', 'card', 'glass', 'glow', 'arrow', 'note', 'shape']],
     ['ป้ายข้อมูลร้าน', ['chalk', 'wifi', 'hours', 'logo', 'clock', 'countdown', 'ticker']],
     ['สื่อและลิงก์', ['slideshow', 'qr']]
   ];
@@ -202,7 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const LOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', UNLOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>', TRASH_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩', frame: '▢', divider: '―', chalk: '▤', wifi: '≋', hours: '◐', banner: '▭', steamcup: '♨', seal: '◎', note: '▤', band: '▦', stars: '★' };
+  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩', frame: '▢', divider: '―', chalk: '▤', wifi: '≋', hours: '◐', banner: '▭', steamcup: '♨', seal: '◎', note: '▤', band: '▦', stars: '★', heading: 'H', card: '▣', glass: '◫', glow: '✺', arrow: '➜', hang: '⌂', curve: '⌒' };
   function blockLabel(b) {
     if (b.type === 'text' || b.type === 'badge') return (b.text || CR.BLOCK_LABELS[b.type]).replace(/\s+/g, ' ').slice(0, 20);
     if (b.type === 'sticker') return 'สติกเกอร์: ' + (CR.STICKER_NAMES[CR.STICKER_KEY(b.emoji)] || '');
@@ -400,6 +400,52 @@ document.addEventListener('DOMContentLoaded', () => {
           + ((b.dstyle || 'ornament') === 'ornament' ? f.select('ลายตรงกลาง', 'orn', b.orn || 'bean', [['bean', 'เมล็ดกาแฟ'], ['beans', 'เมล็ดกาแฟโปรย'], ['diamond', 'เพชร'], ['dot', 'จุดกลม'], ['sprout', 'ใบอ่อน'], ['wheat', 'รวงข้าว'], ['daisy', 'ดอกเดซี่'], ['tulip', 'ทิวลิป'], ['cupcake', 'คัพเค้ก'], ['strawberry', 'สตรอว์เบอร์รี่'], ['latte', 'ลาเต้อาร์ต']]) : '')
           + f.color('สีเส้น', 'color', b.color || '#F2C98A') + f.range('ความหนา', 'th', b.th || 0.3, 0.1, 1.2, 0.05);
         break;
+      case 'heading':
+        h += f.text('ข้อความหัวข้อ', 'text', b.text) + f.select('ลายตกแต่ง', 'hstyle', b.hstyle || 'both', [['both', 'เส้นจางสองข้าง'], ['dots', 'จุดไข่ปลาสองข้าง'], ['under', 'ขีดเส้นใต้'], ['bar', 'แถบสีด้านหน้า'], ['pill', 'ป้ายสีโค้งมน']])
+          + `<div class="pf-row">${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}${f.color('สีเส้น/ป้าย', 'lc', b.lc || '#F2C98A')}</div>`
+          + ((b.hstyle === 'pill') ? f.color('สีตัวอักษรบนป้าย', 'pillText', b.pillText || '#1B1209') : '')
+          + f.range('ขนาดตัวอักษร', 'size', b.size || 2.6, 1, 8, 0.1) + f.range('ความหนาเส้น', 'th', b.th || 0.25, 0.1, 1, 0.05)
+          + (['under', 'bar', 'pill'].includes(b.hstyle) ? f.select('จัดตำแหน่ง', 'align', b.align || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]) : '')
+          + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts);
+        break;
+      case 'card':
+        h += f.text('หัวข้อการ์ด', 'title', b.title) + f.area('รายละเอียด', 'text', b.text)
+          + f.range('ขนาดตัวอักษร', 'size', b.size || 2, 1, 6, 0.1) + f.select('จัดข้อความ', 'align', b.align || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']])
+          + `<div class="pf-row">${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}${f.color('สีหัวข้อ', 'tcolor', b.tcolor || '#F2C98A')}</div>`
+          + `<div class="pf-row">${f.color('สีพื้นการ์ด', 'bg', b.bg || '#000000')}${f.range('ความทึบ (%)', 'bgOp', b.bgOp == null ? 45 : b.bgOp, 0, 100, 1)}</div>`
+          + f.check('พื้นไล่สี', 'grad', b.grad) + (b.grad ? f.color('สีปลายไล่สี', 'bg2', b.bg2 || '#000000') : '')
+          + f.select('แถบสี', 'accSide', b.accSide || 'left', [['left', 'แถบซ้าย'], ['top', 'แถบบน'], ['none', 'ไม่มีแถบ']]) + f.color('สีแถบ', 'acc', b.acc || '#F2C98A')
+          + `<div class="pf-row">${f.color('สีขอบ', 'cbc', b.cbc || '#F2C98A')}${f.range('หนาขอบ (0=ไม่มี)', 'cbw', b.cbw == null ? 0.15 : b.bw, 0, 1, 0.05)}</div>`
+          + f.range('ความมนมุม', 'radius', b.radius == null ? 1.4 : b.radius, 0, 6, 0.1) + f.check('มีเงา', 'shadow', b.shadow !== false) + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
+        break;
+      case 'glass':
+        h += f.color('สีแผ่น', 'tint', b.tint || '#FFFFFF') + f.range('ความเข้มสีแผ่น (%)', 'tintOp', b.tintOp == null ? 14 : b.tintOp, 0, 80, 1) + f.range('ความเบลอพื้นหลัง', 'blur', b.blur == null ? 8 : b.blur, 0, 30, 1)
+          + f.range('ความมนมุม', 'radius', b.radius == null ? 2 : b.radius, 0, 8, 0.1) + `<div class="pf-row">${f.color('สีขอบ', 'gbc', b.gbc || '#FFFFFF')}${f.range('ความเข้มขอบ (%)', 'gbcOp', b.gbcOp == null ? 40 : b.gbcOp, 0, 100, 1)}</div>`
+          + f.range('หนาขอบ (0=ไม่มี)', 'gbw', b.gbw == null ? 0.12 : b.gbw, 0, 1, 0.02) + f.check('มีเงา', 'shadow', b.shadow !== false)
+          + '<p class="ce-hint">วางไว้ใต้เมนูหรือข้อความ (ปุ่ม ↓ ที่แท็บบล็อก) เพื่อให้พื้นหลังดูเบลอแบบกระจกฝ้า</p>';
+        break;
+      case 'glow':
+        h += f.color('สีแสง', 'color', b.color || '#FFB347') + f.range('ความสว่าง (%)', 'op', b.op == null ? 55 : b.op, 5, 100, 1) + f.range('ความคมตรงกลาง', 'hard', b.hard || 0, 0, 80, 1)
+          + f.select('รูปทรง', 'shape', b.shape || 'ellipse', [['ellipse', 'วงรี (ตามกรอบ)'], ['circle', 'วงกลม']]) + f.check('ผสมแสง (สว่างขึ้นแบบไฟ)', 'blend', b.blend !== false)
+          + f.check('เต้นเบาๆ', 'pulse', b.pulse) + (b.pulse ? f.range('ความเร็ว', 'speed', b.speed || 1, 0.4, 3, 0.1) : '')
+          + '<p class="ce-hint">วางไว้ใต้ข้อความหรือเมนู เพื่อให้เหมือนมีไฟส่องหลังตัวหนังสือ</p>';
+        break;
+      case 'arrow':
+        h += f.select('รูปลูกศร', 'astyle', b.astyle || 'curve', [['curve', 'โค้ง'], ['straight', 'ตรง'], ['wave', 'คลื่น'], ['hook', 'ตวัดวน']]) + f.select('หัวลูกศร', 'head', b.head || 'arrow', [['arrow', 'ลูกศร'], ['dot', 'จุดกลม'], ['none', 'ไม่มี']])
+          + f.color('สีเส้น', 'color', b.color || '#FFE600') + f.range('ความหนา', 'th', b.th || 1.2, 0.3, 3, 0.1) + f.check('เส้นประ', 'dash', b.dash)
+          + '<p class="ce-hint">หมุนทิศทางได้ที่แท็บ “ตั้งค่า” → การหมุน</p>';
+        break;
+      case 'hang':
+        h += f.area('ข้อความบนป้าย', 'text', b.text) + f.range('ขนาดตัวอักษร', 'size', b.size || 2.6, 1, 8, 0.1) + f.select('จัดข้อความ', 'align', b.align || 'center', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']])
+          + `<div class="pf-row">${f.color('สีป้าย', 'board', b.board || '#B9803F')}${f.color('สีตัวอักษร', 'color', b.color || '#FFF6E5')}</div>` + f.color('สีเชือก', 'rope', b.rope || '#6B4A25')
+          + f.range('ความมนมุม', 'radius', b.radius == null ? 1 : b.radius, 0, 4, 0.1) + f.check('ลายเสี้ยนไม้', 'grain', b.grain !== false) + f.select('ฟอนต์', 'font', b.font || 'itim', fonts)
+          + '<p class="ce-hint">ตั้งการเคลื่อนไหว “แกว่ง” ที่แท็บตั้งค่า ป้ายจะแกว่งเหมือนห้อยจริง</p>';
+        break;
+      case 'curve':
+        h += f.text('ข้อความ', 'text', b.text) + f.range('ความโค้ง (ลบ = โค้งลง)', 'bend', b.bend == null ? 50 : b.bend, -100, 100, 1) + f.range('ขนาดตัวอักษร', 'fs', b.fs || 30, 12, 60, 1)
+          + f.color('สีตัวอักษร', 'color', b.color || '#F2C98A') + f.select('เส้นขอบตัวอักษร', 'oc', b.oc || '', [['', 'ไม่มี'], ['#FFFFFF', 'ขาว'], ['#000000', 'ดำ'], ['#3B2A1E', 'น้ำตาลเข้ม'], ['#FFD27A', 'ทอง']])
+          + f.range('ระยะห่างตัวอักษร', 'ls', b.ls == null ? 1 : b.ls, 0, 8, 0.5) + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts);
+        break;
       case 'banner':
         h += f.text('ข้อความ', 'text', b.text) + `<div class="pf-row">${f.color('สีริบบิ้น', 'fill', b.fill || '#B5446E')}${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}</div>`
           + f.range('ขนาดตัวอักษร', 'size', b.size || 3, 1, 8, 0.1) + f.range('ระยะห่างตัวอักษร', 'ls', b.ls || 0, 0, 0.4, 0.01) + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts);
@@ -509,7 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let h = '';
     if (libReplace) h += '<p class="ce-hint" style="color:#B45309;font-weight:700;">เลือกสติกเกอร์ใหม่เพื่อแทนที่ตัวที่เลือกอยู่</p>';
     else {
-      const DECO_GROUPS = [['กรอบและเส้นคั่น', ['frame', 'divider']], ['ริบบิ้นและตราประทับ', ['banner', 'seal']], ['โน้ต แถบลาย และของตกแต่ง', ['note', 'band', 'stars', 'steamcup']], ['ป้ายข้อมูลร้าน', ['chalk', 'wifi', 'hours']]];
+      const DECO_GROUPS = [['กรอบและเส้นคั่น', ['frame', 'divider']], ['หัวข้อ ริบบิ้น และป้าย', ['heading', 'banner', 'hang', 'curve']], ['การ์ดและแผ่นรอง', ['card', 'glass', 'note', 'chalk']], ['แสงและลูกศรชี้', ['glow', 'arrow']], ['ป้ายข้อมูลร้าน', ['wifi', 'hours']]];
       DECO_GROUPS.forEach(([title, types]) => {
         h += `<div class="ce-lib-h">${esc(title)}</div><div class="ce-deco">` + CR.DECOR_TOOLS.map((t, i) => types.includes(t.type) ? `<button type="button" class="ce-deco-btn" data-tool="${i}"><i>${esc(ICON[t.type] || '•')}</i><span>${esc(t.name)}</span></button>` : '').join('') + '</div>';
       });
