@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('btn-remove-logo').addEventListener('click', () => { logoData = ''; $('inp-logo').value = ''; renderLogo(); });
 
-  $('btn-save-settings').addEventListener('click', () => {
+  $('btn-save-settings').addEventListener('click', async () => {
     const name = $('inp-store-name').value.trim();
     if (!name) { $('set-error').textContent = 'กรุณากรอกชื่อร้าน'; return; }
     $('set-error').textContent = '';
@@ -55,8 +55,11 @@ document.addEventListener('DOMContentLoaded', () => {
         brandSub: $('inp-brand-sub').value.trim(),
         logo: logoData
       });
+      toast('กำลังบันทึก...');
+      const ok = await StoreDB.flush();
+      if (!ok) throw new Error('flush');
     } catch (_) {
-      $('set-error').textContent = 'บันทึกไม่สำเร็จ (รูปอาจใหญ่เกินไป)';
+      $('set-error').textContent = 'บันทึกไม่สำเร็จ (ตรวจสอบอินเทอร์เน็ตหรือขนาดรูป)';
       return;
     }
     toast('บันทึกแล้ว');

@@ -102,8 +102,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const btnLogout = document.getElementById('btn-logout');
   if (btnLogout) {
-    btnLogout.addEventListener('click', () => {
-      StoreDB.logout();
+    btnLogout.addEventListener('click', async () => {
+      try { await StoreDB.logout(); } catch (_) {}
       window.location.href = 'login.html';
     });
   }

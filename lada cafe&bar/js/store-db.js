@@ -1,148 +1,454 @@
 /* =====================================================================
-   store-db.js — ชั้นข้อมูลกลางของระบบหลายร้าน (Multi-store)
+   store-db.js — ชั้นข้อมูลกลางของระบบหลายร้าน (เวอร์ชันเชื่อม Firebase)
    ---------------------------------------------------------------------
-   ทุกหน้าในระบบเรียกข้อมูลผ่าน window.StoreDB เท่านั้น
-   ตอนนี้เก็บใน localStorage แยกตามรหัสร้าน (ladasys:{storeId}:...)
-   เมื่อจะต่อ Firebase ให้แก้เฉพาะไฟล์นี้ไฟล์เดียว:
-     - login/logout/registerStore  -> Firebase Auth
-     - getXxx / saveXxx             -> Firestore  (stores/{storeId}/...)
-     - subscribe                   -> onSnapshot
-     - รูป/วิดีโอ                    -> Firebase Storage
+   ทุกหน้าเรียกข้อมูลผ่าน window.StoreDB เหมือนเดิม (ฟังก์ชันอ่านข้อมูลยังเป็นแบบ sync)
+   ภายในไฟล์นี้:
+     - ล็อกอิน/สมัครร้าน   -> Firebase Authentication (อีเมล+รหัสผ่าน)
+     - ข้อมูลร้าน/จอ/เมนู/วิดีโอ -> Cloud Firestore  (stores/{storeId}/...)
+     - อัปเดตสดบนจอ TV      -> onSnapshot
+     - รูปใหญ่และวิดีโอ        -> Firebase Storage
+   ก่อนหน้าสคริปต์ของแต่ละหน้าจะทำงาน ไฟล์นี้จะโหลดข้อมูลของร้านจาก Firebase ให้เสร็จก่อน
    ===================================================================== */
 (function () {
+  'use strict';
+
+  /* ============ 1) วางค่า firebaseConfig ของคุณตรงนี้ ============
+     Firebase Console > Project settings > Your apps > (เว็บ </>) > firebaseConfig */
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyAqbd3n9Zh5dQCQ2up4dj-pPefJpV7df8Y',
+    authDomain: 'tv-display-1d20f.firebaseapp.com',
+    projectId: 'tv-display-1d20f',
+    storageBucket: 'tv-display-1d20f.firebasestorage.app',
+    messagingSenderId: '577724074127',
+    appId: '1:577724074127:web:e18a4531cf7535b3e4c8fa'
+  };
+  /* ============================================================= */
+
+  const FB_VER = '10.14.1';
+  const SDK = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
   const NS = 'ladasys';
-  const K_STORES = `${NS}:stores`;
-  const K_SESSION = `${NS}:session`;
+  // Firebase Auth ต้องใช้อีเมล: เราแปลง "รหัสร้าน" เป็นอีเมลภายใน เช่น lada@store.ladasys.app
+  const EMAIL_DOMAIN = 'store.ladasys.app';
+  const OFFLOAD_MIN = 12000;     // สตริงรูป data: ที่ยาวเกินนี้จะถูกอัปโหลดไป Storage
+  const MAX_DOC_BYTES = 950000;  // Firestore จำกัด 1 MiB ต่อเอกสาร
+
+  /* ---------- ตัวแปรสถานะ ---------- */
+  let fb = null;                 // { app, auth, db, storage, A, F, S }
+  let user = null;
+  let sessionStoreId = null;
+  let storeOverride = null;      // หน้า TV ระบุร้านจาก ?store=
+  let storeDoc = null;           // ข้อมูลร้าน (ชื่อ/แบรนด์/โลโก้)
+  const cache = {};              // key -> JSON string
+  const dirty = new Set();
+  const inflight = new Set();
+  const watchers = new Set();
+  const uploaded = {};           // hash -> url (กันอัปโหลดรูปเดิมซ้ำ)
+  let lastWriteError = null;
+  let notifyTimer = null;
+  let notifyKeys = new Set();
+
+  const origAdd = document.addEventListener.bind(document);
 
   /* ---------- helpers ---------- */
-  function read(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw == null ? fallback : JSON.parse(raw);
-    } catch (_) {
-      return fallback;
-    }
-  }
-  function write(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
-  }
-  function remove(key) {
-    localStorage.removeItem(key);
-  }
-
-  let storeOverride = null; // ใช้ในหน้า TV ที่ไม่ล็อกอิน (ระบุร้านจาก URL)
-
-  function currentStoreId() {
-    if (storeOverride) return storeOverride;
-    const s = read(K_SESSION, null);
-    return s && s.storeId ? s.storeId : null;
-  }
-  function k(name, storeId) {
-    return `${NS}:${storeId || currentStoreId()}:${name}`;
-  }
-
-  /* ---------- ข้อมูลตั้งต้น (ร้านตัวอย่าง) ---------- */
-  const LADA_VIDEOS = [
-    { id: 'v1', title: 'วิดีโอแนะนำร้าน', duration: 'ค่าเริ่มต้น', legacy: true },
-    { id: 'v2', title: 'คลิปชงกาแฟสดยามเช้า', duration: '0:15', legacy: true },
-    { id: 'v3', title: 'คลิปเค้กและเบเกอรี่อบใหม่', duration: '0:20', legacy: true },
-    { id: 'v4', title: 'คลิปโปรโมชันเครื่องดื่มคู่ขนม', duration: '0:12', legacy: true }
-  ];
-  const LADA_SCREENS = [
-    { id: '1', name: 'จอที่ 1 • หน้าร้าน (Counter)', ratio: '16:9', templateId: 'lada-cafe' },
-    { id: '2', name: 'จอที่ 2 • เมนูหลัก (Menu Board)', ratio: '16:9', templateId: 'lada-cafe' }
-  ];
-
-  function seedIfNeeded() {
-    if (read(K_STORES, null)) return;
-    const now = Date.now();
-    write(K_STORES, {
-      lada: {
-        id: 'lada', name: "LaDaCafe' Bar", password: '1234',
-        brandMain: 'LaDa', brandSub: 'Café Bar', logo: '', createdAt: now
-      },
-      demo: {
-        id: 'demo', name: 'ร้านตัวอย่าง (Demo)', password: '1234',
-        brandMain: 'Demo', brandSub: 'Coffee', logo: '', createdAt: now
-      }
-    });
-
-    // ร้าน lada: ย้ายข้อมูลเก่าจากเวอร์ชันร้านเดียว (ถ้ามี) + ตั้งค่าจอ/วิดีโอเริ่มต้น
-    write(k('screens', 'lada'), LADA_SCREENS);
-    write(k('videos', 'lada'), LADA_VIDEOS);
-    const oldProducts = read('lada_all_products', null);
-    if (Array.isArray(oldProducts) && oldProducts.length) write(k('products', 'lada'), oldProducts);
-    LADA_SCREENS.forEach(sc => {
-      const oldState = read(`lada_tpl1_state_${sc.id}`, null);
-      if (oldState) write(k(`screen:${sc.id}:state`, 'lada'), oldState);
-    });
-  }
-  seedIfNeeded();
-
-  /* ---------- ร้านและการล็อกอิน ---------- */
-  function getStores() { return read(K_STORES, {}); }
-  function getStore(id) { return getStores()[id || currentStoreId()] || null; }
-
   function normalizeId(raw) {
     return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
   }
+  const emailOf = (sid) => `${sid}@${EMAIL_DOMAIN}`;
+  function idFromUser(u) {
+    const suffix = '@' + EMAIL_DOMAIN;
+    return u && u.email && u.email.endsWith(suffix) ? u.email.slice(0, -suffix.length) : null;
+  }
+  function configured() {
+    return !!(FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.apiKey && !/วาง/.test(FIREBASE_CONFIG.apiKey));
+  }
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const currentStoreId = () => storeOverride || sessionStoreId;
 
-  function login(storeId, password) {
-    const id = normalizeId(storeId);
-    const store = getStores()[id];
-    if (!store || store.password !== String(password)) {
-      return { ok: false, error: 'รหัสร้านหรือรหัสผ่านไม่ถูกต้อง' };
+  function hash53(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
     }
-    write(K_SESSION, { storeId: id, at: Date.now() });
-    return { ok: true, store };
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   }
 
-  function registerStore({ id, name, password }) {
+  function banner(msg, sticky) {
+    const show = () => {
+      let el = document.getElementById('storedb-banner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'storedb-banner';
+        el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#7a1f1f;color:#fff;padding:10px 14px;border-radius:10px;font:600 14px/1.4 Prompt,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.4)';
+        document.documentElement.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      if (!sticky) el._t = setTimeout(() => { el.style.display = 'none'; }, 7000);
+    };
+    if (document.body) show(); else origAdd('DOMContentLoaded', show);
+  }
+
+  function friendlyError(e) {
+    const code = (e && e.code) || '';
+    if (code === 'too-large') return 'ข้อมูลใหญ่เกินไป ลองลดจำนวน/ขนาดรูปภาพ';
+    if (code.includes('permission-denied') || code === 'storage/unauthorized') return 'ไม่มีสิทธิ์บันทึก (ตรวจสอบ Rules ของ Firebase หรือล็อกอินหมดอายุ)';
+    if (code === 'storage/retry-limit-exceeded' || code === 'unavailable') return 'เชื่อมต่ออินเทอร์เน็ตไม่ได้';
+    return (e && e.message) || 'เกิดข้อผิดพลาด';
+  }
+
+  /* ---------- อ่าน/เขียนแคช (แทน localStorage เดิม) ---------- */
+  function rd(key, fallback) {
+    const raw = cache[key];
+    if (raw === undefined) return fallback;
+    try { return JSON.parse(raw); } catch (_) { return fallback; }
+  }
+  function wr(key, value) {
+    cache[key] = JSON.stringify(value);
+    schedule(key);
+  }
+  function rm(key) {
+    if (cache[key] === undefined && !dirty.has(key)) return;
+    delete cache[key];
+    schedule(key);
+  }
+
+  /* ---------- คิวเขียนขึ้น Firebase (รวมการบันทึกถี่ๆ ให้เหลือครั้งล่าสุด) ---------- */
+  function schedule(key) {
+    dirty.add(key);
+    if (inflight.has(key)) return;
+    runKey(key);
+  }
+  async function runKey(key) {
+    inflight.add(key);
+    try {
+      while (dirty.has(key)) {
+        dirty.delete(key);
+        try {
+          await commit(key);
+          lastWriteError = null;
+        } catch (e) {
+          lastWriteError = e;
+          console.error('StoreDB write failed:', key, e);
+          banner('บันทึกขึ้นระบบไม่สำเร็จ: ' + friendlyError(e));
+        }
+      }
+    } finally {
+      inflight.delete(key);
+    }
+  }
+  function flush(ms) {
+    const limit = ms || 25000;
+    const t0 = Date.now();
+    return new Promise((resolve) => {
+      (function check() {
+        if (!dirty.size && !inflight.size) return resolve(!lastWriteError);
+        if (Date.now() - t0 > limit) return resolve(false);
+        setTimeout(check, 100);
+      })();
+    });
+  }
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty.size || inflight.size) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  function canWrite() {
+    return !!(fb && user && sessionStoreId && sessionStoreId === currentStoreId());
+  }
+
+  // หาสตริงรูป data: ขนาดใหญ่ในข้อมูล แล้วอัปโหลดไป Storage แทนที่ด้วยลิงก์
+  async function offloadDeep(node, sid) {
+    let changed = false;
+    const keys = Array.isArray(node) ? node.map((_, i) => i) : Object.keys(node);
+    for (const k of keys) {
+      const v = node[k];
+      if (typeof v === 'string') {
+        if (v.length > OFFLOAD_MIN && /^data:[a-z]+\/[a-z0-9.+-]+;base64,/i.test(v)) {
+          node[k] = await uploadDataUrl(v, sid);
+          changed = true;
+        }
+      } else if (v && typeof v === 'object') {
+        if (await offloadDeep(v, sid)) changed = true;
+      }
+    }
+    return changed;
+  }
+  async function uploadDataUrl(str, sid) {
+    const h = hash53(str) + '-' + str.length.toString(36);
+    if (uploaded[h]) return uploaded[h];
+    const mime = (str.match(/^data:([^;]+);/) || [])[1] || 'image/jpeg';
+    const ext = (mime.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
+    const r = fb.S.ref(fb.storage, `stores/${sid}/media/${h}.${ext}`);
+    await fb.S.uploadString(r, str, 'data_url', { contentType: mime, cacheControl: 'public,max-age=31536000' });
+    const url = await fb.S.getDownloadURL(r);
+    uploaded[h] = url;
+    return url;
+  }
+  const byteLen = (s) => new TextEncoder().encode(s).length;
+
+  async function commit(key) {
+    if (!canWrite()) throw new Error('ยังไม่ได้เข้าสู่ระบบ หรือไม่ใช่เจ้าของร้านนี้');
+    const sid = sessionStoreId;
+    const F = fb.F;
+
+    if (key === '__profile__') {
+      const snap = { ...storeDoc };
+      let logo = snap.logo || '';
+      if (logo.length > OFFLOAD_MIN && logo.startsWith('data:')) {
+        try {
+          logo = await uploadDataUrl(logo, sid);
+          if (storeDoc && storeDoc.logo === snap.logo) storeDoc.logo = logo;
+        } catch (e) { console.warn('อัปโหลดโลโก้ไม่สำเร็จ ใช้แบบฝังในเอกสารแทน', e); }
+      }
+      await F.setDoc(F.doc(fb.db, 'stores', sid), {
+        name: snap.name || sid,
+        brandMain: snap.brandMain || '',
+        brandSub: snap.brandSub || '',
+        logo,
+        updatedAt: F.serverTimestamp()
+      }, { merge: true });
+      return;
+    }
+
+    const ref = F.doc(fb.db, 'stores', sid, 'data', key);
+    const raw = cache[key];
+    if (raw === undefined) { await F.deleteDoc(ref); return; }
+
+    let out = raw;
+    if (raw.length > OFFLOAD_MIN) {
+      try {
+        const obj = JSON.parse(raw);
+        if (await offloadDeep(obj, sid)) out = JSON.stringify(obj);
+      } catch (e) {
+        console.warn('อัปโหลดรูปไป Storage ไม่สำเร็จ (ยังไม่ได้เปิด Storage?)', e);
+        out = raw;
+      }
+    }
+    if (byteLen(out) > MAX_DOC_BYTES) { const e = new Error('too-large'); e.code = 'too-large'; throw e; }
+    if (out !== raw && cache[key] === raw) cache[key] = out;
+    await F.setDoc(ref, { json: out, updatedAt: F.serverTimestamp() });
+  }
+
+  /* ---------- ซิงก์ข้อมูลร้านจาก Firestore (อ่านครั้งแรก + ฟังการเปลี่ยนแปลง) ---------- */
+  function notify(key) {
+    notifyKeys.add(key);
+    if (notifyTimer) return;
+    notifyTimer = setTimeout(() => {
+      const keys = notifyKeys; notifyKeys = new Set(); notifyTimer = null;
+      watchers.forEach(w => { try { if (w.match(keys)) w.cb(); } catch (e) { console.error(e); } });
+    }, 50);
+  }
+
+  function startSync(sid) {
+    return new Promise((resolve) => {
+      const F = fb.F;
+      let first1 = true, first2 = true, count = 0;
+      const done = () => { if (++count === 2) resolve(); };
+
+      F.onSnapshot(F.doc(fb.db, 'stores', sid), (snap) => {
+        if (!first1 && snap.metadata.hasPendingWrites) return;
+        if (snap.exists()) {
+          const d = snap.data();
+          delete d.createdAt; delete d.updatedAt;
+          storeDoc = { id: snap.id, ...d };
+        } else {
+          storeDoc = null;
+        }
+        if (first1) { first1 = false; done(); } else notify('__profile__');
+      }, (err) => {
+        console.error('store listener', err);
+        if (first1) { first1 = false; done(); }
+      });
+
+      F.onSnapshot(F.collection(fb.db, 'stores', sid, 'data'), (snap) => {
+        snap.docChanges().forEach((ch) => {
+          const key = ch.doc.id;
+          if (ch.doc.metadata.hasPendingWrites) return;      // การเขียนของเราเอง
+          if (dirty.has(key) || inflight.has(key)) return;   // เรามีเวอร์ชันใหม่กว่า
+          if (ch.type === 'removed') {
+            if (key in cache) { delete cache[key]; if (!first2) notify(key); }
+          } else {
+            const j = ch.doc.data().json;
+            if (typeof j === 'string' && cache[key] !== j) { cache[key] = j; if (!first2) notify(key); }
+          }
+        });
+        if (first2) { first2 = false; done(); }
+      }, (err) => {
+        console.error('data listener', err);
+        if (first2) { first2 = false; done(); }
+      });
+    });
+  }
+
+  /* ---------- เริ่มระบบ ---------- */
+  async function boot() {
+    if (!configured()) {
+      banner('ยังไม่ได้ใส่ค่า firebaseConfig ในไฟล์ js/store-db.js', true);
+      return;
+    }
+    try {
+      const [appM, A, F, S] = await Promise.all([
+        import(SDK + 'firebase-app.js'),
+        import(SDK + 'firebase-auth.js'),
+        import(SDK + 'firebase-firestore.js'),
+        import(SDK + 'firebase-storage.js')
+      ]);
+      const app = appM.initializeApp(FIREBASE_CONFIG);
+      const auth = A.getAuth(app);
+      let db;
+      try {
+        // เก็บแคชในเครื่อง ทำให้จอ TV เปิดได้เร็วและทนเน็ตหลุดชั่วคราว
+        db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+      } catch (_) { db = F.getFirestore(app); }
+      const storage = S.getStorage(app);
+      fb = { app, auth, db, storage, A, F, S };
+
+      user = await new Promise((res) => { const off = A.onAuthStateChanged(auth, (u) => { off(); res(u); }); });
+      sessionStoreId = idFromUser(user);
+
+      const qs = normalizeId(new URLSearchParams(window.location.search).get('store'));
+      if (qs) storeOverride = qs;
+
+      const sid = currentStoreId();
+      if (sid) await Promise.race([startSync(sid), sleep(12000)]);
+    } catch (e) {
+      console.error('Firebase boot error', e);
+      banner('เชื่อมต่อ Firebase ไม่สำเร็จ: ' + friendlyError(e), true);
+    }
+  }
+  const ready = boot().catch(() => {});
+
+  // ให้สคริปต์ของแต่ละหน้า (ที่ใช้ DOMContentLoaded) เริ่มทำงานหลังข้อมูลพร้อมแล้วเท่านั้น
+  document.addEventListener = function (type, fn, opts) {
+    if (type === 'DOMContentLoaded' && typeof fn === 'function') {
+      return origAdd(type, function (ev) { ready.then(() => fn.call(document, ev)); }, opts);
+    }
+    return origAdd(type, fn, opts);
+  };
+
+  /* ---------- ร้านและการล็อกอิน ---------- */
+  function getStores() { return storeDoc ? { [storeDoc.id]: { ...storeDoc } } : {}; }
+  function getStore(id) {
+    if (!storeDoc) return null;
+    if (id && id !== storeDoc.id) return null;
+    return { ...storeDoc };
+  }
+
+  function authError(e) {
+    const code = (e && e.code) || '';
+    if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(code)) return 'รหัสร้านหรือรหัสผ่านไม่ถูกต้อง';
+    if (code === 'auth/email-already-in-use') return 'รหัสร้านนี้ถูกใช้แล้ว';
+    if (code === 'auth/weak-password') return 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว';
+    if (code === 'auth/network-request-failed') return 'เชื่อมต่ออินเทอร์เน็ตไม่ได้';
+    if (code === 'auth/too-many-requests') return 'ลองผิดหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่';
+    if (code === 'auth/operation-not-allowed') return 'ยังไม่ได้เปิดการล็อกอินแบบ Email/Password ใน Firebase Authentication';
+    return 'เกิดข้อผิดพลาด (' + (code || (e && e.message) || 'unknown') + ')';
+  }
+  const notReady = () => ({ ok: false, error: 'ยังเชื่อมต่อ Firebase ไม่ได้ ตรวจสอบ firebaseConfig ใน js/store-db.js' });
+
+  async function login(storeId, password) {
+    await ready;
+    if (!fb) return notReady();
+    const id = normalizeId(storeId);
+    if (!id) return { ok: false, error: 'กรุณากรอกรหัสร้าน' };
+    try {
+      const cred = await fb.A.signInWithEmailAndPassword(fb.auth, emailOf(id), String(password || ''));
+      user = cred.user;
+      sessionStoreId = id;
+      // ซ่อมให้อัตโนมัติ: ถ้าบัญชีมีแต่ยังไม่มีเอกสารร้าน
+      const ref = fb.F.doc(fb.db, 'stores', id);
+      const snap = await fb.F.getDoc(ref);
+      if (!snap.exists()) {
+        await fb.F.setDoc(ref, { name: id, brandMain: id, brandSub: '', logo: '', createdAt: fb.F.serverTimestamp() });
+      }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: authError(e) };
+    }
+  }
+
+  // นำข้อมูลเก่าที่เคยเก็บใน localStorage ของเครื่องนี้ (ถ้ามี) ขึ้น Firebase ตอนสมัครร้านรหัสเดียวกัน
+  function migrateLegacy(sid) {
+    try {
+      const g = (name) => { const r = localStorage.getItem(`${NS}:${sid}:${name}`); return r ? JSON.parse(r) : null; };
+      const screens = g('screens');
+      if (Array.isArray(screens) && screens.length) {
+        wr('screens', screens);
+        screens.forEach(sc => { const st = g(`screen:${sc.id}:state`); if (st) wr('state:' + sc.id, st); });
+      }
+      const products = g('products');
+      if (Array.isArray(products) && products.length) wr('products', products);
+      const videos = g('videos');
+      if (Array.isArray(videos)) {
+        const keep = videos.filter(v => /^https?:\/\//i.test((v && v.url) || ''));
+        if (keep.length) wr('videos', keep);
+      }
+    } catch (_) {}
+  }
+
+  async function registerStore({ id, name, password }) {
+    await ready;
+    if (!fb) return notReady();
     const sid = normalizeId(id);
     const storeName = String(name || '').trim();
     if (sid.length < 3) return { ok: false, error: 'รหัสร้านต้องมี 3 ตัวอักษรขึ้นไป (a-z, 0-9, - , _)' };
     if (!storeName) return { ok: false, error: 'กรุณากรอกชื่อร้าน' };
-    if (String(password || '').length < 4) return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 4 ตัว' };
-    const stores = getStores();
-    if (stores[sid]) return { ok: false, error: 'รหัสร้านนี้ถูกใช้แล้ว' };
-    stores[sid] = {
-      id: sid, name: storeName, password: String(password),
-      brandMain: storeName.slice(0, 12), brandSub: '', logo: '', createdAt: Date.now()
-    };
-    write(K_STORES, stores);
-    write(k('screens', sid), []);
-    write(k('videos', sid), []);
-    write(K_SESSION, { storeId: sid, at: Date.now() });
-    return { ok: true, store: stores[sid] };
+    if (String(password || '').length < 6) return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว' };
+    let cred;
+    try {
+      cred = await fb.A.createUserWithEmailAndPassword(fb.auth, emailOf(sid), String(password));
+    } catch (e) {
+      return { ok: false, error: authError(e) };
+    }
+    user = cred.user;
+    sessionStoreId = sid;
+    try {
+      const profile = { name: storeName, brandMain: storeName.slice(0, 12), brandSub: '', logo: '' };
+      await fb.F.setDoc(fb.F.doc(fb.db, 'stores', sid), { ...profile, createdAt: fb.F.serverTimestamp() });
+      storeDoc = { id: sid, ...profile };
+    } catch (e) {
+      try { await fb.A.deleteUser(cred.user); } catch (_) {}
+      user = null; sessionStoreId = null;
+      return { ok: false, error: 'สร้างร้านไม่สำเร็จ: ' + friendlyError(e) + ' (ตรวจสอบ Firestore Rules)' };
+    }
+    migrateLegacy(sid);
+    await flush();
+    return { ok: true, store: getStore() };
   }
 
-  function logout() { remove(K_SESSION); }
+  async function logout() {
+    sessionStoreId = null;
+    storeDoc = null;
+    if (fb) { await flush(8000); await fb.A.signOut(fb.auth); }
+    user = null;
+  }
 
   // ใช้ในทุกหน้าหลังบ้าน: ถ้ายังไม่ล็อกอินให้เด้งไปหน้า login
   function requireLogin() {
-    const id = currentStoreId();
-    if (id && getStores()[id]) return true;
+    if (user && sessionStoreId && storeDoc && storeDoc.id === sessionStoreId) return true;
     window.location.replace('login.html');
     return false;
   }
 
   function updateStore(patch) {
-    const stores = getStores();
-    const id = currentStoreId();
-    if (!id || !stores[id]) return null;
-    const safe = { ...patch };
-    delete safe.id;
-    stores[id] = { ...stores[id], ...safe };
-    write(K_STORES, stores);
-    return stores[id];
+    if (!storeDoc) return null;
+    const safe = {};
+    ['name', 'brandMain', 'brandSub', 'logo'].forEach(k => { if (patch && k in patch) safe[k] = patch[k]; });
+    storeDoc = { ...storeDoc, ...safe };
+    schedule('__profile__');
+    return { ...storeDoc };
   }
 
   // หน้า TV ไม่ต้องล็อกอิน แต่ต้องรู้ว่าเป็นร้านไหนจาก ?store=
   function useStore(id) { storeOverride = normalizeId(id) || null; }
 
   /* ---------- จอแสดงผล ---------- */
-  function getScreens() { return read(k('screens'), []); }
-  function saveScreens(list) { write(k('screens'), list); }
+  function getScreens() { return rd('screens', []); }
+  function saveScreens(list) { wr('screens', list); }
   function getScreen(id) { return getScreens().find(s => String(s.id) === String(id)) || null; }
 
   function addScreen({ name, ratio }) {
@@ -170,8 +476,8 @@
   }
   function removeScreen(id) {
     saveScreens(getScreens().filter(s => String(s.id) !== String(id)));
-    remove(k(`screen:${id}:state`));
-    remove(k(`screen:${id}:published`));
+    rm(`state:${id}`);
+    rm(`published:${id}`);
   }
 
   // จอที่กำลังแก้ไข (จำเฉพาะแท็บนี้)
@@ -183,10 +489,10 @@
 
   /* ---------- เมนูสินค้า ---------- */
   function getProducts() {
-    const list = read(k('products'), null);
+    const list = rd('products', null);
     return Array.isArray(list) ? list : null;
   }
-  function saveProducts(list) { write(k('products'), list); }
+  function saveProducts(list) { wr('products', list); }
 
   // เมนูตัวอย่างสำหรับร้านที่ยังไม่เคยเปิดหน้าจัดการเมนู (ชุดเดียวกับ menu.js)
   function defaultProducts() {
@@ -211,21 +517,44 @@
   }
 
   /* ---------- คลังวิดีโอ ---------- */
-  function getVideos() { return read(k('videos'), []); }
-  function saveVideos(list) { write(k('videos'), list); }
+  function getVideos() { return rd('videos', []); }
+  function saveVideos(list) { wr('videos', list); }
+
+  // อัปโหลดไฟล์วิดีโอขึ้น Firebase Storage คืนค่า { url, path }
+  async function uploadVideo(id, file, onProgress) {
+    if (!canWrite()) throw new Error('ยังไม่ได้เข้าสู่ระบบ');
+    const S = fb.S;
+    const path = `stores/${sessionStoreId}/videos/${id}`;
+    const task = S.uploadBytesResumable(S.ref(fb.storage, path), file, { contentType: file.type || 'video/mp4' });
+    await new Promise((resolve, reject) => {
+      task.on('state_changed',
+        (s) => { if (onProgress && s.totalBytes) onProgress(s.bytesTransferred / s.totalBytes); },
+        reject, resolve);
+    });
+    const url = await S.getDownloadURL(task.snapshot.ref);
+    return { url, path };
+  }
+  async function deleteFile(path) {
+    if (!canWrite() || !path || !String(path).startsWith(`stores/${sessionStoreId}/`)) return;
+    try { await fb.S.deleteObject(fb.S.ref(fb.storage, path)); }
+    catch (e) { if (!e || e.code !== 'storage/object-not-found') throw e; }
+  }
 
   /* ---------- สถานะเนื้อหาของแต่ละจอ ---------- */
-  function getScreenState(screenId) { return read(k(`screen:${screenId}:state`), null); }
-  function saveScreenState(screenId, state) { write(k(`screen:${screenId}:state`), state); }
-  function clearScreenState(screenId) { remove(k(`screen:${screenId}:state`)); }
-  function publish(screenId) { write(k(`screen:${screenId}:published`), Date.now()); }
+  function getScreenState(screenId) { return rd(`state:${screenId}`, null); }
+  function saveScreenState(screenId, state) { wr(`state:${screenId}`, state); }
+  function clearScreenState(screenId) { rm(`state:${screenId}`); }
+  function publish(screenId) { wr(`published:${screenId}`, Date.now()); }
 
-  // ฟังการเปลี่ยนแปลงของจอ (ตอนนี้ใช้ storage event => Firebase จะเป็น onSnapshot)
+  // ฟังการเปลี่ยนแปลงของจอ (เรียลไทม์ผ่าน Firestore onSnapshot)
   function subscribe(screenId, callback) {
-    const watch = [k(`screen:${screenId}:state`), k(`screen:${screenId}:published`), k('screens'), k('videos'), k('products'), K_STORES];
-    const handler = (e) => { if (watch.includes(e.key)) callback(); };
-    window.addEventListener('storage', handler);
-    return () => window.removeEventListener('storage', handler);
+    const sid = String(screenId);
+    const w = {
+      cb: callback,
+      match: (keys) => ['screens', 'videos', 'products', '__profile__', `state:${sid}`, `published:${sid}`].some(k => keys.has(k))
+    };
+    watchers.add(w);
+    return () => watchers.delete(w);
   }
 
   /* ---------- ลิงก์ TV / แบรนด์ ---------- */
@@ -243,7 +572,7 @@
     const store = getStore();
     if (!containerEl || !store) return;
     if (store.logo) {
-      containerEl.innerHTML = `<img src="${store.logo}" alt="${store.name}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:0 auto;">`;
+      containerEl.innerHTML = `<img src="${store.logo}" alt="${escapeHtml(store.name)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:0 auto;">`;
       return;
     }
     const t = containerEl.querySelector(titleSel);
@@ -260,9 +589,10 @@
   }
 
   window.StoreDB = {
+    ready, flush,
     currentStoreId, getStores, getStore, login, registerStore, logout, requireLogin, updateStore, useStore,
     getScreens, saveScreens, getScreen, addScreen, updateScreen, removeScreen, setSelectedScreen, getSelectedScreenId,
-    getProducts, saveProducts, ensureProducts, getVideos, saveVideos,
+    getProducts, saveProducts, ensureProducts, getVideos, saveVideos, uploadVideo, deleteFile,
     getScreenState, saveScreenState, clearScreenState, publish, subscribe,
     tvUrl, applyBrand, escapeHtml
   };

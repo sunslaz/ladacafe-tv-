@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function kindOf(v) {
-    if (v.source === 'local' || (window.VideoBlob && VideoBlob.isLocalUrl(v.url))) return 'local';
+    if (v.source === 'local' || v.source === 'cloud' || (window.VideoBlob && VideoBlob.isLocalUrl(v.url))) return 'local';
     if (ytId(v.url || '')) return 'youtube';
     return 'link';
   }
@@ -200,6 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     busy = on;
     addBtn.disabled = on;
     savingEl.classList.toggle('show', on);
+    if (!on) savingEl.textContent = 'กำลังบันทึกไฟล์...';
   }
 
   async function addVideo() {
@@ -234,16 +235,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = 'v' + Date.now().toString(36);
 
     try {
-      await VideoBlob.put(id, picked.file);
+      const up = await VideoBlob.put(id, picked.file, (p) => {
+        savingEl.textContent = 'กำลังอัปโหลด... ' + Math.round(p * 100) + '%';
+      });
 
       try {
         const videos = StoreDB.getVideos();
         videos.push({
           id,
           title,
-          url: 'local:' + id,
-          source: 'local',
-          blobId: id,
+          url: up.url,
+          source: 'cloud',
+          blobId: up.path,
           mime: picked.file.type || 'video/mp4',
           size: picked.file.size,
           duration: picked.durationText,
@@ -251,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         StoreDB.saveVideos(videos);
       } catch (e) {
-        await VideoBlob.remove(id).catch(() => {});
+        await VideoBlob.remove(up.path).catch(() => {});
         throw e;
       }
 
@@ -260,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
       render();
     } catch (e) {
       console.error('Video save error:', e);
-      showError('บันทึกวิดีโอไม่สำเร็จ พื้นที่เก็บข้อมูลอาจเต็ม ลองลบวิดีโอเก่าหรือใช้ไฟล์ที่เล็กลง');
+      showError('อัปโหลดวิดีโอไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต หรือการตั้งค่า Firebase Storage แล้วลองใหม่');
     } finally {
       setBusy(false);
     }
@@ -389,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let src = v.url;
 
-    if (kind === 'local') {
+    if (kind === 'local' && v.source !== 'cloud') {
       try {
         src = await VideoBlob.url(v.blobId || id);
       } catch (e) { src = ''; }
