@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const sig = JSON.stringify([st, ctx.store && ctx.store.logo, ctx.products, ctx.videos]);
       if (sig === lastSig) return; // ไม่มีอะไรเปลี่ยน ไม่ต้องวาดใหม่ (วิดีโอจะได้ไม่รีสตาร์ต)
       lastSig = sig;
-      CanvasRender.render(cvEl, st, ctx);
+      CanvasRender.play(cvEl, st, ctx);   // หลายหน้า: เล่นวนพร้อมเอฟเฟกต์ / หน้าเดียว: วาดนิ่ง
     }
     renderCanvasTV();
     StoreDB.subscribe(screenId, renderCanvasTV);

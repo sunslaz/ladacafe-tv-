@@ -1493,6 +1493,7 @@
 
   function render(root, state, ctx) {
     ctx = ctx || {};
+    if (state && Array.isArray(state.pages)) state = state.pages[Math.min(Math.max(0, ctx.pageIndex || 0), state.pages.length - 1)] || {};
     (root._timers || []).forEach(t => { clearInterval(t); clearTimeout(t); });
     root._timers = []; ctx.timers = root._timers;
     root.classList.add('cv-canvas');
@@ -1521,8 +1522,152 @@
     return set;
   }
 
+  /* =====================================================================
+     หลายหน้า (สไลด์โชว์) + เอฟเฟกต์ตอนเปลี่ยนหน้า
+     รูปแบบข้อมูล:  { kind:'free-canvas', v:3, pages:[ { id, name, duration, transition:{type,dur}, bg, blocks } ] }
+     ข้อมูลเก่า (หน้าเดียว: { bg, blocks }) แปลงเป็น 1 หน้าให้อัตโนมัติ
+     ===================================================================== */
+  const DEFAULT_TRANSITION = { type: 'fade', dur: 0.8 };
+  function fixPage(p, i) {
+    p = p || {};
+    if (!p.id) p.id = uid();
+    if (!p.name) p.name = 'หน้า ' + ((i || 0) + 1);
+    p.duration = Math.min(300, Math.max(2, num(p.duration, 10)));
+    p.transition = { ...DEFAULT_TRANSITION, ...(p.transition || {}) };
+    p.bg = p.bg || { type: 'color', color: '#222222' };
+    p.blocks = p.blocks || [];
+    return p;
+  }
+  function pagesOf(state) {
+    if (state && Array.isArray(state.pages) && state.pages.length) return state.pages.map((p, i) => fixPage({ ...p }, i));
+    return [fixPage({ bg: (state && state.bg) || null, blocks: (state && state.blocks) || [] }, 0)];
+  }
+  function normalizeDoc(st) {
+    if (st && Array.isArray(st.pages) && st.pages.length) { st.kind = 'free-canvas'; st.v = 3; st.pages.forEach(fixPage); return st; }
+    const base = st || {};
+    return { kind: 'free-canvas', v: 3, pages: [fixPage({ bg: base.bg || null, blocks: base.blocks || [] }, 0)] };
+  }
+  function newPage(src, i) {
+    const p = src ? JSON.parse(JSON.stringify(src)) : {};
+    p.id = uid(); delete p.name; delete p.kind; delete p.v;
+    return fixPage(p, i);
+  }
+
+  const EASE = 'cubic-bezier(.65,0,.35,1)';
+  const EASE_OUT = 'cubic-bezier(.22,.8,.26,1)';
+  const slideIn = (from) => ({ in: [{ transform: `translate(${from})` }, { transform: 'translate(0,0)' }], easing: EASE_OUT });
+  const pushBoth = (from, to) => ({ in: [{ transform: `translate(${from})` }, { transform: 'translate(0,0)' }], out: [{ transform: 'translate(0,0)' }, { transform: `translate(${to})` }], easing: EASE });
+  const clipIn = (a, b) => ({ in: [{ clipPath: a }, { clipPath: b }], easing: EASE });
+  // รายการเอฟเฟกต์: id → { name, icon, make() }
+  const TRANSITIONS = [
+    ['none', 'ตัดฉับ', '▮', () => ({})],
+    ['fade', 'จางเข้า', '◐', () => ({ in: [{ opacity: 0 }, { opacity: 1 }], easing: 'ease-in-out' })],
+    ['slide-left', 'เลื่อนจากขวา', '⇠', () => slideIn('100%,0')],
+    ['slide-right', 'เลื่อนจากซ้าย', '⇢', () => slideIn('-100%,0')],
+    ['slide-up', 'เลื่อนขึ้น', '⇡', () => slideIn('0,100%')],
+    ['slide-down', 'เลื่อนลง', '⇣', () => slideIn('0,-100%')],
+    ['push-left', 'ดันไปซ้าย', '⇇', () => pushBoth('100%,0', '-100%,0')],
+    ['push-up', 'ดันขึ้น', '⇈', () => pushBoth('0,100%', '0,-100%')],
+    ['zoom-in', 'ซูมเข้า', '⊕', () => ({ in: [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1)' }], out: [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.25)' }], easing: EASE })],
+    ['zoom-out', 'ซูมออก', '⊖', () => ({ in: [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)' }], out: [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.75)' }], easing: EASE })],
+    ['blur', 'เบลอจาง', '◌', () => ({ in: [{ opacity: 0, filter: 'blur(22px)' }, { opacity: 1, filter: 'blur(0px)' }], out: [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(22px)' }], easing: 'ease-in-out' })],
+    ['wipe-right', 'ม่านปัดไปขวา', '▶', () => clipIn('inset(0 100% 0 0)', 'inset(0 0 0 0)')],
+    ['wipe-left', 'ม่านปัดไปซ้าย', '◀', () => clipIn('inset(0 0 0 100%)', 'inset(0 0 0 0)')],
+    ['wipe-down', 'ม่านปัดลง', '▼', () => clipIn('inset(0 0 100% 0)', 'inset(0 0 0 0)')],
+    ['wipe-up', 'ม่านปัดขึ้น', '▲', () => clipIn('inset(100% 0 0 0)', 'inset(0 0 0 0)')],
+    ['circle', 'วงกลมขยาย', '●', () => clipIn('circle(0% at 50% 50%)', 'circle(75% at 50% 50%)')],
+    ['diamond', 'เพชรขยาย', '◆', () => clipIn('polygon(50% 50%,50% 50%,50% 50%,50% 50%)', 'polygon(50% -60%,160% 50%,50% 160%,-60% 50%)')],
+    ['split-h', 'เปิดจากกลาง (แนวนอน)', '⇔', () => clipIn('inset(0 50% 0 50%)', 'inset(0 0 0 0)')],
+    ['split-v', 'เปิดจากกลาง (แนวตั้ง)', '⇕', () => clipIn('inset(50% 0 50% 0)', 'inset(0 0 0 0)')],
+    ['flip', 'พลิกการ์ด', '⟲', () => ({
+      in: [{ transform: 'rotateY(90deg)', offset: 0 }, { transform: 'rotateY(90deg)', offset: .5 }, { transform: 'rotateY(0deg)', offset: 1 }],
+      out: [{ transform: 'rotateY(0deg)', offset: 0 }, { transform: 'rotateY(-90deg)', offset: .5 }, { transform: 'rotateY(-90deg)', offset: 1 }], easing: 'ease-in-out', persp: true })],
+    ['cube', 'ลูกบาศก์หมุน', '⬡', () => ({
+      in: [{ transform: 'translateX(100%) rotateY(90deg)', transformOrigin: 'left center' }, { transform: 'translateX(0) rotateY(0deg)', transformOrigin: 'left center' }],
+      out: [{ transform: 'translateX(0) rotateY(0deg)', transformOrigin: 'right center' }, { transform: 'translateX(-100%) rotateY(-90deg)', transformOrigin: 'right center' }], easing: EASE, persp: true })],
+    ['spin', 'หมุนซูม', '✺', () => ({ in: [{ opacity: 0, transform: 'rotate(-18deg) scale(.45)' }, { opacity: 1, transform: 'rotate(0deg) scale(1)' }], out: [{ opacity: 1 }, { opacity: 0 }], easing: EASE_OUT })],
+    ['drop', 'ตกกระดอน', '⤓', () => ({ in: [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], easing: 'cubic-bezier(.34,1.45,.5,1)' })]
+  ];
+  const TRANS_MAP = {}; TRANSITIONS.forEach(t => { TRANS_MAP[t[0]] = t; });
+
+  // เล่นเอฟเฟกต์: oldEl (หน้าเดิม) -> newEl (หน้าใหม่) แล้วเรียก done
+  function runTransition(oldEl, newEl, type, durMs, done) {
+    const def = (TRANS_MAP[type] || TRANS_MAP.fade)[3]();
+    const host = newEl.parentNode;
+    const finish = () => { try { anims.forEach(a => a.cancel()); } catch (_) {} if (host && def.persp) host.style.perspective = ''; if (done) done(); };
+    const anims = [];
+    if (!def.in && !def.out) { finish(); return { cancel() {} }; }
+    if (host && def.persp) host.style.perspective = '1600px';
+    if (oldEl) oldEl.style.zIndex = 1;
+    newEl.style.zIndex = 2; newEl.style.visibility = 'visible';
+    const opt = { duration: Math.max(150, durMs), easing: def.easing || EASE, fill: 'both' };
+    if (def.in && newEl.animate) anims.push(newEl.animate(def.in, opt));
+    if (def.out && oldEl && oldEl.animate) anims.push(oldEl.animate(def.out, opt));
+    if (!anims.length) { finish(); return { cancel() {} }; }
+    let left = anims.length, ended = false;
+    anims.forEach(a => { a.onfinish = () => { if (--left <= 0 && !ended) { ended = true; finish(); } }; });
+    return { cancel() { ended = true; try { anims.forEach(a => a.cancel()); } catch (_) {} } };
+  }
+
+  function clearLayer(l) { (l._timers || []).forEach(t => { clearInterval(t); clearTimeout(t); }); l._timers = []; }
+
+  // เล่นทุกหน้าวนไปเรื่อยๆ (ใช้บนหน้าทีวีและตัวอย่าง) — ถ้ามีหน้าเดียวจะวาดนิ่งตามปกติ
+  function play(root, state, ctx) {
+    ctx = ctx || {};
+    if (root._player) { root._player.stop(); root._player = null; }
+    const pages = pagesOf(state);
+    if (pages.length < 2) { render(root, pages[0], ctx); return null; }
+    (root._timers || []).forEach(t => { clearInterval(t); clearTimeout(t); }); root._timers = [];
+    root.textContent = '';
+    root.classList.add('cv-canvas', 'cv-show');
+    let idx = Math.min(Math.max(0, ctx.startPage || 0), pages.length - 1);
+    let cur = null, pre = null, alive = true, tNext = null, tPre = null, tr = null;
+    const mkLayer = (i, hidden) => {
+      const l = mk('div', 'cv-layer');
+      if (hidden) l.style.visibility = 'hidden';
+      root.appendChild(l);
+      try { render(l, pages[i], { ...ctx, pageIndex: i }); } catch (e) { console.error(e); }
+      return l;
+    };
+    function schedule() {
+      if (!alive) return;
+      const p = pages[idx], dur = Math.max(2, num(p.duration, 10)) * 1000;
+      const lead = Math.min(1800, dur / 2);
+      const ni = (idx + 1) % pages.length;
+      tPre = setTimeout(() => { if (alive && !pre) pre = { i: ni, l: mkLayer(ni, true) }; }, dur - lead);
+      tNext = setTimeout(next, dur);
+    }
+    function next() {
+      if (!alive) return;
+      const ni = (idx + 1) % pages.length, t = pages[idx].transition || DEFAULT_TRANSITION;
+      let nl;
+      if (pre && pre.i === ni) { nl = pre.l; } else { if (pre) { clearLayer(pre.l); pre.l.remove(); } nl = mkLayer(ni, true); }
+      pre = null;
+      const old = cur;
+      tr = runTransition(old, nl, t.type, num(t.dur, .8) * 1000, () => {
+        if (old) { clearLayer(old); old.remove(); }
+        nl.style.zIndex = 1; nl.style.visibility = 'visible';
+        cur = nl; idx = ni; tr = null; schedule();
+      });
+    }
+    cur = mkLayer(idx, false); cur.style.zIndex = 1;
+    schedule();
+    const player = {
+      stop() {
+        alive = false; clearTimeout(tNext); clearTimeout(tPre);
+        if (tr) tr.cancel();
+        Array.from(root.querySelectorAll(':scope > .cv-layer')).forEach(l => clearLayer(l));
+        root.classList.remove('cv-show');
+      },
+      get index() { return idx; }
+    };
+    root._player = player;
+    return player;
+  }
+
   window.CanvasRender = {
     FONTS, FONT_LABELS, BLOCK_LABELS, BLOCK_INFO, MASKS, MASK_LABELS, ANIM_GROUPS, STICKER_CATS, STICKER_SVG: STK.svg, STICKER_KEY: STK.resolve, STICKER_NAMES: STK.NAMES, BADGE_PRESETS, PRESETS, TEMPLATES, DECOR_TOOLS, isCanvasTpl, templatePreset,
-    uid, newBlock, makeBadge, presetState, defaultState, render, applyGeometry, watchSize, productImageUrl
+    uid, newBlock, makeBadge, presetState, defaultState, render, applyGeometry, watchSize, productImageUrl,
+    pagesOf, normalizeDoc, newPage, TRANSITIONS, runTransition, play
   };
 })();

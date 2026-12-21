@@ -33,6 +33,7 @@
       <div class="ce-body">
         <div class="ce-left">
           <div class="ce-canvas-wrap" id="ce-wrap"><div id="cv" class="cv-noanim"></div></div>
+          <div class="ce-pages" id="ce-pages"></div>
           <div class="ce-addbar" id="ce-addbar">
             <span class="ce-add-label">เพิ่ม:</span>
             <button type="button" data-add="text">＋ ข้อความ</button>
@@ -47,6 +48,7 @@
 
         <aside class="ce-right">
           <div class="ce-tabs" id="ce-tabs">
+            <button type="button" data-tab="page">หน้า</button>
             <button type="button" data-tab="blocks" class="on">บล็อก</button>
             <button type="button" data-tab="settings">ตั้งค่า</button>
             <button type="button" data-tab="bg">พื้นหลัง</button>
@@ -64,6 +66,20 @@
       <h3>เพิ่มองค์ประกอบ</h3>
       <div class="ce-sheet-grid" id="ce-sheet-grid"></div>
       <div class="ui-modal-actions"><button class="ui-btn ui-btn-ghost" id="ce-sheet-close" type="button">ปิด</button></div>
+    </div>
+  </div>
+
+  <!-- เพิ่มหน้าใหม่ (หน้าว่าง / คัดลอก / จากเทมเพลต) -->
+  <div class="ui-modal-backdrop" id="ce-pgsheet">
+    <div class="ui-modal ce-pgsheet-modal">
+      <h3>เพิ่มหน้าใหม่</h3>
+      <div class="ce-pgsheet-top">
+        <button type="button" class="ce-pgsheet-opt" data-newpage="blank"><b>＋ หน้าว่าง</b><span>พื้นหลังเหมือนหน้านี้</span></button>
+        <button type="button" class="ce-pgsheet-opt" data-newpage="dup"><b>⧉ คัดลอกหน้านี้</b><span>แล้วค่อยแก้ต่อ</span></button>
+      </div>
+      <div class="ce-sheet-h">หรือเริ่มจากเทมเพลต</div>
+      <div class="ce-pgtpl" id="ce-pgtpl"></div>
+      <div class="ui-modal-actions"><button class="ui-btn ui-btn-ghost" id="ce-pgsheet-close" type="button">ปิด</button></div>
     </div>
   </div>
 

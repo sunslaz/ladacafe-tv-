@@ -281,3 +281,7 @@
 .hg-nail { position: absolute; left: 50%; top: 1%; width: calc(var(--u) * .7); height: calc(var(--u) * .7); border-radius: 50%; transform: translateX(-50%); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .hg-board { position: absolute; left: 0; right: 0; top: 22%; bottom: 0; display: flex; align-items: center; box-sizing: border-box; padding: calc(var(--u) * 1); overflow: hidden; }
 .hg-tx { white-space: pre-wrap; word-break: break-word; font-weight: 700; line-height: 1.2; width: 100%; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+
+/* ===== สไลด์โชว์หลายหน้า ===== */
+.cv-show { perspective-origin: 50% 50%; }
+.cv-show > .cv-layer { position: absolute; inset: 0; overflow: hidden; background: transparent; will-change: transform, opacity, clip-path; backface-visibility: hidden; }

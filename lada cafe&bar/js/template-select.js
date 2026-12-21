@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.CanvasRender) CanvasRender.TEMPLATES.forEach(t => { EDITORS[t.id] = 'canvas-editor.html'; });
 
   tplCards.forEach(card => {
-    card.addEventListener('click', async () => {
+    card.addEventListener('click', () => {
       const tplId = card.getAttribute('data-tpl-id');
       const tplName = card.getAttribute('data-tpl-name');
 
@@ -55,11 +55,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const canvasTpls = window.CanvasRender ? ['free-canvas'].concat(CanvasRender.TEMPLATES.map(x => x.id)) : ['free-canvas'];
         const savedKind = saved ? (saved.kind === 'free-canvas' ? (canvasTpls.includes(screen.templateId) ? screen.templateId : 'free-canvas') : 'lada-cafe') : null;
         if (savedKind && savedKind !== tplId) {
-          if (!confirm('จอนี้มีเนื้อหาจากเทมเพลตอื่นอยู่\nถ้าเปลี่ยนเทมเพลต เนื้อหาเดิมจะถูกแทนที่ ดำเนินการต่อ?')) return;
+          if (!confirm('จอนี้มีเนื้อหาจากเทมเพลตอื่นอยู่\nถ้าเปลี่ยนเทมเพลต เนื้อหาเดิม (ทุกหน้า) จะถูกแทนที่\n\nอยากเพิ่มเทมเพลตนี้เป็น “หน้าที่ 2” แทน? ให้กดยกเลิก แล้วไปที่ตัวแก้ไข → ปุ่ม ＋ เพิ่มหน้า\n\nดำเนินการต่อและแทนที่ทั้งหมด?')) return;
           StoreDB.clearScreenState(screenId);
         }
         StoreDB.updateScreen(screenId, { templateId: tplId });
-        await StoreDB.flush(8000);
         window.location.href = `${EDITORS[tplId]}?screen=${encodeURIComponent(screenId)}&tpl=${tplId}`;
       } else {
         tplCards.forEach(c => c.classList.remove('selected'));

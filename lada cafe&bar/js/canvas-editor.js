@@ -26,13 +26,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const products = StoreDB.ensureProducts();
   const getCtx = (live) => ({ store: StoreDB.getStore(), products, videos: StoreDB.getVideos(), live: !!live, warn: !live, editor: !live, ar: ratio });
 
-  let state = StoreDB.getScreenState(screenId);
+  // เอกสารของจอ = หลายหน้า (pages) ส่วน state = หน้าที่กำลังแก้อยู่
+  let doc = StoreDB.getScreenState(screenId);
   const tplPreset = CR.templatePreset(screen.templateId);
-  if (!state || state.kind !== 'free-canvas') {
-    state = tplPreset ? CR.presetState(tplPreset, getCtx()) : CR.defaultState(getCtx());
-    try { StoreDB.saveScreenState(screenId, state); } catch (_) {}
+  let upgraded = false;
+  if (!doc || doc.kind !== 'free-canvas') {
+    doc = tplPreset ? CR.presetState(tplPreset, getCtx()) : CR.defaultState(getCtx());
+    upgraded = true;
   }
-  state.v = 2; state.blocks = state.blocks || []; state.bg = state.bg || { type: 'color', color: '#222222' };
+  if (!Array.isArray(doc.pages)) upgraded = true;
+  doc = CR.normalizeDoc(doc);
+  if (upgraded) { try { StoreDB.saveScreenState(screenId, doc); } catch (_) {} }
+  let pageIdx = 0;
+  let state = doc.pages[0];
 
   let selectedId = null, tab = 'blocks', menuFilter = 'all', uploadTarget = null;
   let libCat = 0, libReplace = false, snapOn = true;
@@ -43,26 +49,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const r1 = (v) => Math.round(v * 10) / 10;
 
   /* ---------- บันทึก + ประวัติ (ย้อนกลับ/ทำซ้ำ) ---------- */
-  const hist = { undo: [], redo: [], last: JSON.stringify(state) };
+  const hist = { undo: [], redo: [], last: JSON.stringify(doc) };
   let saveTimer = null;
   function setStatus(msg, err) { const el = $('ce-save'); el.textContent = msg; el.classList.toggle('err', !!err); }
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
   function updateHistBtns() { $('ce-undo').disabled = !hist.undo.length; $('ce-redo').disabled = !hist.redo.length; }
   function saveOnly() {
-    try { StoreDB.saveScreenState(screenId, state); setStatus('✓'); }
+    try { StoreDB.saveScreenState(screenId, doc); setStatus('✓'); }
     catch (_) { setStatus('บันทึกไม่สำเร็จ (พื้นที่เต็ม)', true); toast('บันทึกไม่สำเร็จ — พื้นที่เก็บข้อมูลเต็ม ลองลบรูปที่ไม่ใช้'); }
   }
   function persistNow() {
     saveOnly();
-    const cur = JSON.stringify(state);
-    if (cur !== hist.last) { hist.undo.push(hist.last); if (hist.undo.length > 40) hist.undo.shift(); hist.redo = []; hist.last = cur; updateHistBtns(); }
+    const snap = JSON.stringify(doc);
+    if (snap !== hist.last) { hist.undo.push(hist.last); if (hist.undo.length > 40) hist.undo.shift(); hist.redo = []; hist.last = snap; updateHistBtns(); }
   }
-  function schedulePersist() { setStatus('กำลังบันทึก…'); clearTimeout(saveTimer); saveTimer = setTimeout(persistNow, 350); }
+  function schedulePersist() { setStatus('กำลังบันทึก…'); clearTimeout(saveTimer); saveTimer = setTimeout(persistNow, 350); refreshThumbSoon(); }
   function flushPersist() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; persistNow(); } }
   function restore(str) {
-    state = JSON.parse(str); hist.last = str;
+    doc = JSON.parse(str); hist.last = str;
+    pageIdx = Math.min(pageIdx, doc.pages.length - 1); state = doc.pages[pageIdx];
     if (selectedId && !getBlock(selectedId)) selectedId = null;
-    redraw(); renderPanel(); saveOnly(); updateHistBtns();
+    redraw(); renderPanel(); renderPages(); saveOnly(); updateHistBtns();
   }
   $('ce-undo').addEventListener('click', () => { flushPersist(); if (!hist.undo.length) return; hist.redo.push(hist.last); restore(hist.undo.pop()); });
   $('ce-redo').addEventListener('click', () => { flushPersist(); if (!hist.redo.length) return; hist.undo.push(hist.last); restore(hist.redo.pop()); });
@@ -415,7 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
           + `<div class="pf-row">${f.color('สีพื้นการ์ด', 'bg', b.bg || '#000000')}${f.range('ความทึบ (%)', 'bgOp', b.bgOp == null ? 45 : b.bgOp, 0, 100, 1)}</div>`
           + f.check('พื้นไล่สี', 'grad', b.grad) + (b.grad ? f.color('สีปลายไล่สี', 'bg2', b.bg2 || '#000000') : '')
           + f.select('แถบสี', 'accSide', b.accSide || 'left', [['left', 'แถบซ้าย'], ['top', 'แถบบน'], ['none', 'ไม่มีแถบ']]) + f.color('สีแถบ', 'acc', b.acc || '#F2C98A')
-          + `<div class="pf-row">${f.color('สีขอบ', 'cbc', b.cbc || '#F2C98A')}${f.range('หนาขอบ (0=ไม่มี)', 'cbw', b.cbw == null ? 0.15 : b.cbw, 0, 1, 0.05)}</div>`
+          + `<div class="pf-row">${f.color('สีขอบ', 'cbc', b.cbc || '#F2C98A')}${f.range('หนาขอบ (0=ไม่มี)', 'cbw', b.cbw == null ? 0.15 : b.bw, 0, 1, 0.05)}</div>`
           + f.range('ความมนมุม', 'radius', b.radius == null ? 1.4 : b.radius, 0, 6, 0.1) + f.check('มีเงา', 'shadow', b.shadow !== false) + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
         break;
       case 'glass':
@@ -577,8 +584,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   function renderPanel() {
     const sc = panel.scrollTop;
-    panel.innerHTML = tab === 'blocks' ? panelBlocks() : tab === 'settings' ? panelSettings() : tab === 'bg' ? panelBg() : panelLib();
+    panel.innerHTML = tab === 'page' ? panelPage() : tab === 'blocks' ? panelBlocks() : tab === 'settings' ? panelSettings() : tab === 'bg' ? panelBg() : panelLib();
     panel.scrollTop = sc;
+    if (tab === 'page') startTrDemo(); else stopTrDemo();
   }
   panel.addEventListener('toggle', (e) => {
     const d = e.target;
@@ -589,7 +597,7 @@ document.addEventListener('DOMContentLoaded', () => {
   panel.addEventListener('input', (e) => {
     const t = e.target, p = t.dataset.p;
     if (!p || t.type === 'file') return;
-    const target = t.dataset.scope === 'bg' ? state.bg : getBlock(selectedId);
+    const target = t.dataset.scope === 'bg' ? state.bg : t.dataset.scope === 'page' ? state : t.dataset.scope === 'trans' ? (state.transition = state.transition || {}) : getBlock(selectedId);
     if (!target) return;
     let v;
     if (t.type === 'checkbox') v = t.checked;
@@ -598,6 +606,11 @@ document.addEventListener('DOMContentLoaded', () => {
     else v = t.value;
     target[p] = v;
     if (t.type === 'range') { const rv = t.parentElement.querySelector('.rv'); if (rv) rv.textContent = v; }
+    if (t.dataset.scope === 'trans') { schedulePersist(); return; }
+    if (t.dataset.scope === 'page') {
+      if (p === 'duration') { const tt = $('ce-pg-total'); if (tt) tt.textContent = fmtDur(totalDur()); }
+      schedulePersist(); return;
+    }
     redraw(); schedulePersist();
     if (t.dataset.rerender || t.type === 'checkbox' || ['kind', 'layout', 'type', 'pattern', 'fstyle', 'dstyle', 'fx'].includes(p)) renderPanel();
   });
@@ -605,6 +618,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const needBlock = () => { const b = getBlock(selectedId); return b || null; };
   panel.addEventListener('click', (e) => {
     const t = e.target;
+    const trb = t.closest('[data-trans]');
+    if (trb) { state.transition = { ...(state.transition || {}), type: trb.dataset.trans }; schedulePersist(); renderPanel(); return; }
+    const pga = t.closest('[data-pgact]');
+    if (pga) { pageAction(pga.dataset.pgact); return; }
     const sel = t.closest('[data-sel]');
     if (sel) { select(sel.dataset.sel, true); return; }
     const tg = t.closest('[data-togg]');
@@ -641,8 +658,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // คลัง
     const lay = t.closest('[data-layout]');
     if (lay) {
-      if (state.blocks.length && !confirm('ใช้แบบสำเร็จรูปนี้? บล็อกและพื้นหลังเดิมของจอนี้จะถูกแทนที่ (กด ↶ ย้อนกลับได้)')) return;
-      state = CR.presetState(lay.dataset.layout, getCtx()); state.v = 2; selectedId = null; tab = 'blocks';
+      if (state.blocks.length && !confirm('ใช้แบบสำเร็จรูปนี้? บล็อกและพื้นหลังเดิมของหน้านี้จะถูกแทนที่ (กด ↶ ย้อนกลับได้)')) return;
+      const ns = CR.presetState(lay.dataset.layout, getCtx()); state.bg = ns.bg; state.blocks = ns.blocks; selectedId = null; tab = 'blocks';
       redraw(); schedulePersist(); renderTabs(); renderPanel(); toast('ใช้แบบสำเร็จรูปแล้ว'); return;
     }
     const tl = t.closest('[data-tool]');
@@ -709,17 +726,155 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   $('ce-preview-btn').addEventListener('click', () => {
     flushPersist(); pv.hidden = false; fitPreview(); CR.watchSize(pvc);
-    CR.render(pvc, state, getCtx(true));
+    CR.play(pvc, doc, { ...getCtx(true), startPage: pageIdx });
   });
   function closePreview() {
     pv.hidden = true;
-    (pvc._timers || []).forEach(t => clearInterval(t)); pvc._timers = []; pvc.textContent = '';
+    if (pvc._player) { pvc._player.stop(); pvc._player = null; }
+    (pvc._timers || []).forEach(t => clearInterval(t)); pvc._timers = []; pvc.textContent = ''; pvc.classList.remove('cv-show');
   }
   $('ce-pv-close').addEventListener('click', closePreview);
   window.addEventListener('resize', () => { if (!pv.hidden) fitPreview(); });
 
   window.addEventListener('beforeunload', flushPersist);
 
+
+  /* ---------- หลายหน้า (สไลด์โชว์): แถบหน้า + แผง "หน้า" ---------- */
+  const pagesEl = $('ce-pages');
+  const totalDur = () => doc.pages.reduce((a, p) => a + (Number(p.duration) || 0), 0);
+  const fmtDur = (s) => s >= 60 ? `${Math.floor(s / 60)} นาที${s % 60 ? ' ' + (s % 60) + ' วินาที' : ''}` : `${s} วินาที`;
+
+  function paintThumb(i) {
+    const host = pagesEl.querySelector(`[data-th="${i}"]`), p = doc.pages[i];
+    if (!host || !p) return;
+    host.style.setProperty('--u', ((host.clientWidth || 76) / 100) + 'px');
+    try { CR.render(host, p, { ...getCtx(false), editor: false, warn: false }); } catch (_) {}
+  }
+  function renderPages() {
+    pagesEl.innerHTML = doc.pages.map((p, i) =>
+      `<button type="button" class="ce-pg${i === pageIdx ? ' on' : ''}" data-pg="${i}" title="${esc(p.name)}"><span class="ce-pg-th cv-noanim" data-th="${i}" style="aspect-ratio:${rw || 16} / ${rh || 9}"></span><span class="ce-pg-n">${i + 1}</span><span class="ce-pg-d">${p.duration} วิ</span></button>`
+    ).join('') + '<button type="button" class="ce-pg-add" id="ce-pg-add"><span>＋</span><small>เพิ่มหน้า</small></button>';
+    doc.pages.forEach((_, i) => paintThumb(i));
+  }
+  function markActive() {
+    pagesEl.querySelectorAll('.ce-pg').forEach(el => el.classList.toggle('on', Number(el.dataset.pg) === pageIdx));
+    const el = pagesEl.querySelector(`.ce-pg[data-pg="${pageIdx}"]`);
+    if (el) { const l = el.offsetLeft - 40, r = el.offsetLeft + el.offsetWidth + 40; if (l < pagesEl.scrollLeft) pagesEl.scrollLeft = l; else if (r > pagesEl.scrollLeft + pagesEl.clientWidth) pagesEl.scrollLeft = r - pagesEl.clientWidth; }
+  }
+  let thTimer = null;
+  function refreshThumbSoon() {
+    clearTimeout(thTimer);
+    thTimer = setTimeout(() => {
+      paintThumb(pageIdx);
+      const d = pagesEl.querySelector(`[data-pg="${pageIdx}"] .ce-pg-d`); if (d) d.textContent = state.duration + ' วิ';
+    }, 450);
+  }
+  function setPage(i) {
+    i = clamp(i, 0, doc.pages.length - 1);
+    flushPersist();
+    pageIdx = i; state = doc.pages[i]; selectedId = null;
+    redraw(); renderTabs(); renderPanel(); markActive();
+  }
+  function insertPage(src) {
+    const pg = CR.newPage(src, doc.pages.length);
+    pg.name = 'หน้า ' + (doc.pages.length + 1);
+    flushPersist();
+    doc.pages.splice(pageIdx + 1, 0, pg);
+    pageIdx += 1; state = pg; selectedId = null;
+    redraw(); persistNow(); renderPages(); markActive(); renderTabs(); renderPanel();
+    toast('เพิ่มหน้าใหม่แล้ว — ตั้งเวลาและเอฟเฟกต์ได้ที่แท็บ “หน้า”');
+  }
+  function pageAction(act) {
+    const n = doc.pages.length;
+    if (act === 'alltime') { doc.pages.forEach(p => { p.duration = state.duration; }); persistNow(); renderPages(); toast('ตั้งเวลาเท่ากันทุกหน้าแล้ว'); return; }
+    if (act === 'alltrans') { const t = { ...(state.transition || {}) }; doc.pages.forEach(p => { p.transition = { ...t }; }); persistNow(); toast('ใช้เอฟเฟกต์นี้กับทุกหน้าแล้ว'); return; }
+    if (act === 'dup') { insertPage(state); return; }
+    if (act === 'left' || act === 'right') {
+      const j = pageIdx + (act === 'left' ? -1 : 1);
+      if (j < 0 || j >= n) return;
+      flushPersist();
+      [doc.pages[pageIdx], doc.pages[j]] = [doc.pages[j], doc.pages[pageIdx]];
+      pageIdx = j; persistNow(); renderPages(); markActive(); renderPanel(); return;
+    }
+    if (act === 'del') {
+      if (n < 2) { toast('ต้องมีอย่างน้อย 1 หน้า'); return; }
+      if (!confirm(`ลบหน้า ${pageIdx + 1} ?  (กด ↶ ย้อนกลับได้)`)) return;
+      flushPersist();
+      doc.pages.splice(pageIdx, 1);
+      pageIdx = Math.min(pageIdx, doc.pages.length - 1); state = doc.pages[pageIdx]; selectedId = null;
+      redraw(); persistNow(); renderPages(); markActive(); renderTabs(); renderPanel(); return;
+    }
+    if (act === 'play') { $('ce-preview-btn').click(); }
+  }
+  function panelPage() {
+    const t = state.transition || {}, n = doc.pages.length;
+    const chips = CR.TRANSITIONS.map(([id, name]) =>
+      `<button type="button" class="ce-tr${id === (t.type || 'fade') ? ' on' : ''}" data-trans="${id}"><span class="ce-tr-demo" data-demo="${id}"><i class="a"></i><i class="b"></i></span><b>${esc(name)}</b></button>`).join('');
+    return `<div class="ce-pg-head"><b>หน้า ${pageIdx + 1} จาก ${n}</b><span>วนครบรอบ <em id="ce-pg-total">${fmtDur(totalDur())}</em></span></div>`
+      + f.text('ชื่อหน้า', 'name', state.name, 'page')
+      + f.range('เวลาแสดงหน้านี้ (วินาที)', 'duration', state.duration, 2, 120, 1, 'page')
+      + '<div class="ce-pg-row"><button type="button" class="ce-mini" data-pgact="alltime">ใช้เวลานี้กับทุกหน้า</button></div>'
+      + '<div class="ce-lib-h">เอฟเฟกต์ตอนเปลี่ยนไปหน้าถัดไป' + (n < 2 ? ' (ใช้เมื่อมีหลายหน้า)' : '') + '</div>'
+      + `<div class="ce-trgrid">${chips}</div>`
+      + f.range('ความเร็วเอฟเฟกต์ (วินาที)', 'dur', t.dur == null ? 0.8 : t.dur, 0.3, 2.5, 0.1, 'trans')
+      + '<div class="ce-pg-row"><button type="button" class="ce-mini" data-pgact="alltrans">ใช้เอฟเฟกต์นี้กับทุกหน้า</button><button type="button" class="ce-mini" data-pgact="play">▶ ดูของจริง</button></div>'
+      + '<div class="ce-lib-h">จัดการหน้า</div>'
+      + `<div class="ce-pg-acts"><button type="button" data-pgact="left" ${pageIdx === 0 ? 'disabled' : ''}>← เลื่อนซ้าย</button><button type="button" data-pgact="right" ${pageIdx === n - 1 ? 'disabled' : ''}>เลื่อนขวา →</button><button type="button" data-pgact="dup">⧉ คัดลอก</button><button type="button" data-pgact="del" class="danger">ลบหน้า</button></div>`
+      + '<p class="ce-hint">ทีวีจะเล่นทุกหน้าวนซ้ำตามลำดับ แต่ละหน้าอยู่ตามเวลาที่ตั้ง แล้วเปลี่ยนด้วยเอฟเฟกต์ที่เลือกไว้ที่หน้านั้น</p>';
+  }
+  let demoStop = null;
+  function stopTrDemo() { if (demoStop) { demoStop(); demoStop = null; } }
+  function startTrDemo() {
+    stopTrDemo();
+    const box = panel.querySelector('.ce-tr.on .ce-tr-demo');
+    if (!box) return;
+    const type = box.dataset.demo;
+    let from = box.querySelector('.a'), to = box.querySelector('.b'), alive = true, timer = null, run = null;
+    function step() {
+      if (!alive) return;
+      from.style.visibility = 'visible'; from.style.zIndex = 1; to.style.visibility = 'hidden';
+      timer = setTimeout(() => {
+        if (!alive) return;
+        run = CR.runTransition(from, to, type, 900, () => { from.style.visibility = 'hidden'; to.style.zIndex = 1; const tmp = from; from = to; to = tmp; timer = setTimeout(step, 450); });
+      }, 500);
+    }
+    step();
+    demoStop = () => { alive = false; clearTimeout(timer); if (run) run.cancel(); };
+  }
+
+  // หน้าต่าง "เพิ่มหน้า"
+  function openPageSheet() {
+    const sheet = $('ce-pgsheet'); sheet.classList.add('open');
+    const grid = $('ce-pgtpl');
+    if (grid.dataset.ready) return;
+    grid.innerHTML = CR.TEMPLATES.map((t, i) => `<button type="button" class="ce-pgtpl-item" data-tpl="${i}"><span class="ce-pgtpl-th cv-noanim" data-tth="${i}" style="aspect-ratio:${rw || 16} / ${rh || 9}"></span><b>${esc(t.name)}</b></button>`).join('');
+    grid.querySelectorAll('[data-tth]').forEach(h => {
+      const t = CR.TEMPLATES[Number(h.dataset.tth)];
+      h.style.setProperty('--u', ((h.clientWidth || 100) / 100) + 'px');
+      try { const c = { ...getCtx(false), editor: false, warn: false }; CR.render(h, CR.presetState(t.preset, c), c); } catch (_) {}
+    });
+    grid.dataset.ready = '1';
+  }
+  pagesEl.addEventListener('click', (e) => {
+    if (e.target.closest('#ce-pg-add')) { openPageSheet(); return; }
+    const b = e.target.closest('[data-pg]'); if (!b) return;
+    const i = Number(b.dataset.pg);
+    if (i === pageIdx) { tab = 'page'; renderTabs(); renderPanel(); } else setPage(i);
+  });
+  $('ce-pgsheet').addEventListener('click', (e) => {
+    if (e.target === $('ce-pgsheet') || e.target.closest('#ce-pgsheet-close')) { $('ce-pgsheet').classList.remove('open'); return; }
+    const blank = e.target.closest('[data-newpage]');
+    const tp = e.target.closest('[data-tpl]');
+    if (blank) {
+      $('ce-pgsheet').classList.remove('open');
+      insertPage(blank.dataset.newpage === 'dup' ? state : { bg: JSON.parse(JSON.stringify(state.bg)), blocks: [], duration: state.duration, transition: { ...(state.transition || {}) } });
+    } else if (tp) {
+      $('ce-pgsheet').classList.remove('open');
+      const t = CR.TEMPLATES[Number(tp.dataset.tpl)], ns = CR.presetState(t.preset, getCtx());
+      insertPage({ bg: ns.bg, blocks: ns.blocks, duration: state.duration, transition: { ...(state.transition || {}) } });
+    }
+  });
+
   /* ---------- เริ่มต้น ---------- */
-  redraw(); renderTabs(); renderPanel(); setStatus('✓'); updateHistBtns();
+  redraw(); renderTabs(); renderPanel(); renderPages(); setStatus('✓'); updateHistBtns();
 });
