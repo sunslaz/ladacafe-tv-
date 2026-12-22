@@ -30,12 +30,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let doc = StoreDB.getScreenState(screenId);
   const tplPreset = CR.templatePreset(screen.templateId);
   let upgraded = false;
+  const urlTpl = new URLSearchParams(window.location.search).get('tpl');
+  if (doc && doc.kind === 'free-canvas' && doc.tpl && urlTpl && doc.tpl !== urlTpl && CR.templatePreset(urlTpl)) { doc = null; }
   if (!doc || doc.kind !== 'free-canvas') {
     doc = tplPreset ? CR.presetState(tplPreset, getCtx()) : CR.defaultState(getCtx());
     upgraded = true;
   }
   if (!Array.isArray(doc.pages)) upgraded = true;
   doc = CR.normalizeDoc(doc);
+  if (!doc.tpl && screen.templateId) { doc.tpl = screen.templateId; upgraded = true; }
   if (upgraded) { try { StoreDB.saveScreenState(screenId, doc); } catch (_) {} }
   let pageIdx = 0;
   let state = doc.pages[0];
@@ -188,6 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // เพิ่มองค์ประกอบทั้งหมด
   // หน้าต่าง "อื่นๆ": แสดงเฉพาะเครื่องมือที่ปรับแต่งได้จริง (ไม่ซ้ำกับปุ่มด้านล่าง และไม่มีสติกเกอร์ธรรมดา)
   const SHEET_GROUPS = [
+    ['เครื่องมือแสดงสินค้า (ใหม่)', ['hero', 'shelf', 'combo', 'pricetag', 'tabs', 'legend']],
     ['เครื่องมือตกแต่ง', ['frame', 'divider', 'heading', 'banner', 'hang', 'curve', 'card', 'glass', 'glow', 'arrow', 'note', 'shape']],
     ['ป้ายข้อมูลร้าน', ['chalk', 'wifi', 'hours', 'logo', 'clock', 'countdown', 'ticker']],
     ['สื่อและลิงก์', ['slideshow', 'qr']]
@@ -209,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const LOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', UNLOCK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>', TRASH_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-  const ICON = { text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩', frame: '▢', divider: '―', chalk: '▤', wifi: '≋', hours: '◐', banner: '▭', steamcup: '♨', seal: '◎', note: '▤', band: '▦', stars: '★', heading: 'H', card: '▣', glass: '◫', glow: '✺', arrow: '➜', hang: '⌂', curve: '⌒' };
+  const ICON = { hero: '★', shelf: '▤', combo: '▣', pricetag: '◈', tabs: '☰', legend: '☺', text: 'T', logo: 'L', image: '▣', video: '▶', menu: '☰', shape: '■', sticker: '☺', badge: '★', clock: '◷', ticker: '↔', countdown: '◔', slideshow: '▦', qr: '▩', frame: '▢', divider: '―', chalk: '▤', wifi: '≋', hours: '◐', banner: '▭', steamcup: '♨', seal: '◎', note: '▤', band: '▦', stars: '★', heading: 'H', card: '▣', glass: '◫', glow: '✺', arrow: '➜', hang: '⌂', curve: '⌒' };
   function blockLabel(b) {
     if (b.type === 'text' || b.type === 'badge') return (b.text || CR.BLOCK_LABELS[b.type]).replace(/\s+/g, ' ').slice(0, 20);
     if (b.type === 'sticker') return 'สติกเกอร์: ' + (CR.STICKER_NAMES[CR.STICKER_KEY(b.emoji)] || '');
@@ -238,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
     area: (l, p, v) => `<div class="pf"><label>${l}</label><textarea data-p="${p}" rows="2">${esc(v)}</textarea></div>`,
     color: (l, p, v, scope) => `<div class="pf"><label>${l}</label><input type="color" data-p="${p}" ${scope ? `data-scope="${scope}"` : ''} value="${esc(/^#[0-9a-fA-F]{6}$/.test(v || '') ? v : '#ffffff')}"></div>`,
     range: (l, p, v, min, max, step, scope) => `<div class="pf"><label>${l}<span class="rv">${v}</span></label><input type="range" data-p="${p}" data-num="1" ${scope ? `data-scope="${scope}"` : ''} min="${min}" max="${max}" step="${step}" value="${v}"></div>`,
-    select: (l, p, v, opts, extra) => `<div class="pf"><label>${l}</label><select data-p="${p}" ${extra || ''}>${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(v) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`,
+    select: (l, p, v, opts, extra) => `<div class="pf"><label>${l}</label><select data-p="${p}" ${extra || ''}>${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(v) ? 'selected' : ''}${/font/i.test(p) && CR.FONTS[o[0]] ? ` style="font-family:${CR.FONTS[o[0]]};font-size:16px"` : ''}>${esc(o[1])}</option>`).join('')}</select></div>`,
     check: (l, p, v) => `<div class="pf pf-check"><input type="checkbox" data-p="${p}" ${v ? 'checked' : ''}><label>${l}</label></div>`,
     dt: (l, p, v) => `<div class="pf"><label>${l}</label><input type="datetime-local" data-p="${p}" value="${esc(v || '')}"></div>`
   };
@@ -365,6 +369,15 @@ document.addEventListener('DOMContentLoaded', () => {
           + `<div class="pf-row">${f.color('สีราคา', 'priceColor', b.priceColor)}${f.check('แสดงราคา', 'showPrice', b.showPrice !== false)}</div>`
           + sec('mfont', 'ฟอนต์/หัวข้อ', f.select('ฟอนต์เมนู', 'font', b.font || 'prompt', fonts) + f.select('ฟอนต์หัวข้อ', 'titleFont', b.titleFont || '', [['', 'เหมือนเมนู'], ...fonts])
             + f.range('ขนาดหัวข้อ', 'titleSize', b.titleSize || 2.3, 1, 8, 0.1) + f.select('จัดหัวข้อ', 'titleAlign', b.titleAlign || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]))
+          + sec('mtune', 'ปรับแต่งภายในกรอบ (ขนาด/ตำแหน่ง)',
+            f.range('ระยะขอบด้านใน', 'pad', b.pad || 0, 0, 10, 0.1) + f.range('ซูมเนื้อหาทั้งหมด', 'cscale', b.cscale || 1, 0.5, 1.6, 0.02)
+            + `<div class="pf-row">${f.range('เลื่อนซ้าย-ขวา (%)', 'offX', b.offX || 0, -40, 40, 1)}${f.range('เลื่อนขึ้น-ลง (%)', 'offY', b.offY || 0, -40, 40, 1)}</div>`
+            + f.select('จัดแนวตั้งในกรอบ', 'valign', b.valign || 'top', [['top', 'ชิดบน'], ['center', 'กึ่งกลาง'], ['bottom', 'ชิดล่าง']])
+            + f.range('ขนาดชื่อเมนู (x)', 'ns', b.ns || 1, 0.5, 2.2, 0.05) + f.range('ขนาดราคา (x)', 'ps', b.ps || 1, 0.5, 2.2, 0.05)
+            + f.range('ขนาดรูปสินค้า (x)', 'is', b.is || 1, 0.5, 1.8, 0.05) + f.range('ความโค้งของรูป (%)', 'imgR', b.imgR || 0, 0, 50, 1)
+            + f.range('ระยะห่างระหว่างรายการ (x)', 'gs', b.gs || 1, 0.3, 3, 0.05)
+            + f.select('รูปแบบมิติของรูป', 'img3d', b.img3d || 'none', [['none', 'ปกติ'], ['soft', 'เงานุ่ม'], ['float', 'ลอยเอียงมีเงา'], ['plate', 'จานกลมขอบขาว']]))
+          + sec('mpanel', 'แผงพื้นหลังหลังเมนู', f.color('สีแผง (ว่าง = ไม่มี)', 'pbg', b.pbg || '#000000') + f.range('ความทึบแผง (%)', 'pbgOp', b.pbgOp == null ? 70 : b.pbgOp, 0, 100, 5) + f.range('ความโค้งมุมแผง', 'pradius', b.pradius == null ? 1.2 : b.pradius, 0, 6, 0.1) + f.check('เบลอพื้นหลังหลังแผง', 'pblur', b.pblur))
           + '<hr class="ce-sep">' + menuPicker(b);
         break;
       case 'shape':
@@ -473,6 +486,47 @@ document.addEventListener('DOMContentLoaded', () => {
         h += f.select('ลายที่ 1', 'orn', b.orn || 'bean', DECOR_ORN) + f.select('ลายที่ 2 (สลับกัน)', 'orn2', b.orn2 || 'none', [['none', 'ไม่ใช้']].concat(DECOR_ORN))
           + f.range('ระยะห่างระหว่างลาย', 'gap', b.gap == null ? 0.6 : b.gap, 0, 3, 0.1) + f.check('เลื่อนวนอัตโนมัติ', 'scroll', b.scroll !== false) + f.range('ความเร็วเลื่อน', 'speed', b.speed || 3, 1, 10, 0.5);
         break;
+      case 'shelf':
+        h += `<div class="pf-row">${f.select('จานรอง', 'plate', b.plate || 'disc', [['disc', 'จานขาวเงา'], ['ring', 'วงแหวน'], ['glow', 'แสงเรือง'], ['none', 'ไม่มี (เงาพื้น)']])}${f.select('การวางรูป', 'fit', b.fit || 'contain', [['contain', 'ทั้งรูป'], ['circle', 'ตัดวงกลม']])}</div>`
+          + `<div class="pf-row">${f.color('สีจาน', 'plateColor', b.plateColor || '#FFFFFF')}${f.color('สีขอบจาน', 'plateColor2', b.plateColor2 || '#D9D2C5')}</div>`
+          + f.check('วางบนชั้นไม้', 'plank', b.plank !== false) + f.color('สีชั้น', 'plankColor', b.plankColor || '#8A5A33') + f.range('เอียงรูป', 'tilt', b.tilt == null ? -4 : b.tilt, -20, 20, 1)
+          + f.check('แสดงราคา', 'showPrice', b.showPrice !== false) + f.range('ขนาดข้อความ', 'nameSize', b.nameSize || 1.6, 0.8, 4, 0.1)
+          + `<div class="pf-row">${f.color('สีชื่อ', 'color', b.color || '#FFFFFF')}${f.color('สีราคา', 'priceColor', b.priceColor || '#FFD27A')}</div>` + f.select('ฟอนต์', 'font', b.font || 'kanit', fonts)
+          + '<hr class="ce-sep">' + menuPicker(b);
+        break;
+      case 'combo':
+        h += f.text('ชื่อชุด', 'title', b.title) + f.area('รายการในชุด (บรรทัดละ 1 รายการ)', 'text', b.text)
+          + `<div class="pf-row">${f.text('ราคาใหม่', 'price', b.price)}${f.text('ราคาเดิม (ขีดฆ่า)', 'oldPrice', b.oldPrice)}</div>` + f.text('ป้ายประหยัด เช่น ประหยัด 30.-', 'save', b.save) + f.text('ป้ายมุมหัวข้อ เช่น ขายดี', 'tag', b.tag)
+          + f.select('รูปสินค้าในกล่อง', 'pid', String(b.pid || ''), [['', 'ไม่ใช้รูป']].concat(products.map(p => [String(p.id), p.name])))
+          + `<div class="pf-row">${f.color('พื้นกล่อง', 'bg', b.bg || '#FFFFFF')}${f.color('สีข้อความ', 'color', b.color || '#2B1B10')}</div>` + `<div class="pf-row">${f.color('สีหลัก/หัวข้อ', 'acc', b.acc || '#C8924B')}${f.color('สีราคา', 'priceColor', b.priceColor || '#C2410C')}</div>`
+          + f.range('ขนาด', 'size', b.size || 2.4, 1, 6, 0.1) + f.range('ความโค้งมุม', 'radius', b.radius == null ? 2 : b.radius, 0, 8, 0.1) + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts);
+        break;
+      case 'pricetag':
+        h += f.text('ข้อความบน', 'label', b.label) + `<div class="pf-row">${f.text('ราคา', 'price', b.price)}${f.text('หน่วย', 'unit', b.unit)}</div>`
+          + f.select('ทรงป้าย', 'shape', b.shape || 'tag', [['tag', 'แท็กราคา'], ['ribbon', 'ริบบิ้น'], ['circle', 'วงกลม'], ['sign', 'ป้ายเย็บขอบ']])
+          + `<div class="pf-row">${f.color('สีป้าย', 'fill', b.fill || '#E11D48')}${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}</div>` + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts);
+        break;
+      case 'tabs':
+        h += f.area('ชื่อหมวด (คั่นด้วย | หรือขึ้นบรรทัดใหม่)', 'text', b.text) + f.select('รูปแบบ', 'style', b.style || 'pill', [['pill', 'แคปซูล'], ['box', 'กล่อง'], ['line', 'ขีดเส้นใต้']])
+          + f.check('ไฮไลต์สลับอัตโนมัติ', 'auto', b.auto !== false) + f.range('สลับทุกกี่วินาที', 'interval', b.interval || 4, 1, 20, 1) + f.range('หมวดที่เลือก (ถ้าไม่สลับ)', 'active', b.active || 0, 0, 9, 1)
+          + `<div class="pf-row">${f.color('สีไฮไลต์', 'acc', b.acc || '#C8924B')}${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}</div>` + f.color('สีตัวอักษรที่เลือก', 'actColor', b.actColor || '#2B1B10')
+          + f.range('ขนาด', 'size', b.size || 2, 1, 6, 0.1) + f.select('จัดแนว', 'align', b.align || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]) + f.select('ฟอนต์', 'font', b.font || 'kanit', fonts);
+        break;
+      case 'legend':
+        h += f.area('สัญลักษณ์ (คั่นด้วย | ใส่อีโมจิได้)', 'text', b.text) + f.range('ขนาด', 'size', b.size || 1.5, 0.8, 4, 0.1)
+          + `<div class="pf-row">${f.color('สีตัวอักษร', 'color', b.color || '#FFFFFF')}${f.color('สีป้ายเล็ก', 'chip', b.chip || '#FFFFFF')}</div>` + f.range('ความทึบป้ายเล็ก (%)', 'chipOp', b.chipOp == null ? 14 : b.chipOp, 0, 100, 2)
+          + f.select('จัดแนว', 'align', b.align || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]) + f.select('ฟอนต์', 'font', b.font || 'kanit', fonts);
+        break;
+      case 'hero':
+        h += f.select('สินค้า', 'pid', String(b.pid || ''), products.map(p => [String(p.id), p.name + (p.price ? ' · ' + p.price : '')]).concat(products.length ? [] : [['', '(ยังไม่มีสินค้า — เพิ่มที่หน้าเมนู)']]))
+          + f.text('ชื่อที่แสดง (ว่าง = ใช้ชื่อสินค้า)', 'name', b.name) + f.text('คำอธิบายสั้น', 'desc', b.desc) + f.text('แคลอรี่/ข้อมูลเสริม เช่น 180 kcal', 'cal', b.cal) + f.text('ป้ายมุมบน เช่น ขายดี / ใหม่', 'tag', b.tag)
+          + `<div class="pf-row">${f.select('จัดวาง', 'hlay', b.hlay || 'v', [['v', 'รูปบน-ข้อความล่าง'], ['h', 'รูปซ้าย-ข้อความขวา']])}${f.select('จานรอง', 'plate', b.plate || 'disc', [['disc', 'จานขาวเงา'], ['ring', 'วงแหวน'], ['glow', 'แสงเรือง'], ['board', 'ถาดไม้'], ['none', 'ไม่มี (เงาพื้น)']])}</div>`
+          + `<div class="pf-row">${f.color('สีจาน', 'plateColor', b.plateColor || '#FFFFFF')}${f.color('สีจานเงา', 'plateColor2', b.plateColor2 || '#D9D2C5')}</div>`
+          + f.select('การวางรูป', 'fit', b.fit || 'contain', [['contain', 'ทั้งรูป (PNG พื้นใส สวยสุด)'], ['circle', 'ตัดวงกลมเต็มจาน']])
+          + f.range('ขนาดรูป', 'pscale', b.pscale || 1, 0.5, 1.4, 0.02) + f.range('เอียงรูป (องศา)', 'tilt', b.tilt == null ? -5 : b.tilt, -25, 25, 1)
+          + sec('hprice', 'ป้ายราคา', f.check('แสดงราคา', 'showPrice', b.showPrice !== false) + `<div class="pf-row">${f.select('รูปทรง', 'pbadge', b.pbadge || 'burst', [['burst', 'ระเบิด'], ['circle', 'วงกลม'], ['pill', 'แคปซูล']])}${f.select('ตำแหน่ง', 'pbpos', b.pbpos || 'tr', [['tr', 'บนขวา'], ['tl', 'บนซ้าย'], ['br', 'ล่างขวา'], ['bl', 'ล่างซ้าย']])}</div>` + `<div class="pf-row">${f.color('สีป้าย', 'pbColor', b.pbColor || '#E11D48')}${f.color('สีตัวเลข', 'pbText', b.pbText || '#FFFFFF')}</div>` + f.range('ขนาดป้ายราคา', 'pbSize', b.pbSize || 2.2, 1, 6, 0.1))
+          + sec('htext', 'ข้อความ', f.check('แสดงชื่อ', 'showName', b.showName !== false) + f.range('ขนาดชื่อ', 'nameSize', b.nameSize || 2.4, 1, 7, 0.1) + f.color('สีข้อความ', 'color', b.color || '#FFFFFF') + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts));
+        break;
       case 'stars':
         h += f.range('คะแนน (0–5)', 'rating', b.rating == null ? 4.9 : b.rating, 0, 5, 0.1) + f.text('ข้อความข้างดาว', 'label', b.label) + f.range('ขนาด', 'size', b.size || 3, 1, 8, 0.1)
           + `<div class="pf-row">${f.color('สีดาว', 'color', b.color || '#FFC107')}${f.color('สีข้อความ', 'tcolor', b.tcolor || '#FFFFFF')}</div>` + f.select('จัดวาง', 'align', b.align || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]) + f.select('ฟอนต์', 'font', b.font || 'prompt', fonts);
@@ -550,9 +604,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const patBody = f.select('ลวดลาย', 'pattern', bg.pattern || 'none', [['none', 'ไม่มี'], ['dots', 'จุด'], ['stripes', 'ริ้วตั้ง'], ['diagonal', 'ริ้วเฉียง'], ['grid', 'ตาราง'], ['checker', 'หมากรุก'], ['rays', 'แสงพุ่ง (Sunburst)']], 'data-scope="bg" data-rerender="1"')
       + (bg.pattern && bg.pattern !== 'none' ? f.color('สีลวดลาย', 'patColor', bg.patColor || '#ffffff', S) + f.range('ความเข้มลวดลาย (%)', 'patOp', bg.patOp == null ? 15 : bg.patOp, 2, 60, 1, S) + f.range(bg.pattern === 'rays' ? 'ความกว้างลำแสง' : 'ขนาดลาย', 'patSize', bg.patSize || 4, 1, 20, 0.5, S)
         + (bg.pattern === 'rays' ? f.check('หมุนแสงช้าๆ', 'patSpin', bg.patSpin).replace('data-p=', 'data-scope="bg" data-p=') : '') : '');
-    const fxBody = f.select('เอฟเฟกต์ลอย', 'fx', bg.fx || 'none', [['none', 'ไม่มี'], ['beans', 'เมล็ดกาแฟร่วง'], ['leaves', 'ใบไม้ปลิว'], ['hearts', 'หัวใจลอยขึ้น'], ['bubbles', 'ฟองอากาศ'], ['steam', 'ไอน้ำร้อนลอย'], ['sparkle', 'ประกายระยิบ']], 'data-scope="bg" data-rerender="1"')
+    const fxBody = f.select('เอฟเฟกต์ลอย', 'fx', bg.fx || 'none', [['none', 'ไม่มี'], ['beans', 'เมล็ดกาแฟร่วง'], ['leaves', 'ใบไม้ปลิว'], ['hearts', 'หัวใจลอยขึ้น'], ['bubbles', 'ฟองอากาศ'], ['steam', 'ไอน้ำร้อนลอย'], ['sparkle', 'ประกายระยิบ'], ['snow', 'หิมะตก'], ['confetti', 'คอนเฟตติร่วง'], ['petals', 'กลีบซากุระปลิว'], ['embers', 'ถ่านไฟลอย'], ['stars', 'ดาวระยิบ'], ['coins', 'เหรียญร่วง']], 'data-scope="bg" data-rerender="1"')
       + (bg.fx && bg.fx !== 'none' ? f.range('จำนวน', 'fxCount', bg.fxCount || 14, 3, 40, 1, S) + f.range('ขนาด', 'fxSize', bg.fxSize || 4, 1, 12, 0.5, S) + f.range('ความเร็ว', 'fxSpeed', bg.fxSpeed || 4, 1, 12, 0.5, S) + f.range('ความเข้ม (%)', 'fxOp', bg.fxOp == null ? 70 : bg.fxOp, 10, 100, 5, S) + '<p class="ce-hint">ในหน้านี้หยุดนิ่งไว้ แต่จะลอยจริงบนทีวี/ตัวอย่าง</p>' : '');
-    h += sec('bgpat', 'ลวดลายพื้นหลัง', patBody) + sec('bgfloat', 'เอฟเฟกต์ลอย (เมล็ดกาแฟ/หัวใจ/ประกาย)', fxBody) + sec('bgfx', 'เอฟเฟกต์', f.range('ขอบมืด (Vignette) %', 'vig', bg.vig || 0, 0, 90, 5, S));
+    h += sec('bgtex', 'พื้นผิวร้านคาเฟ่ (ไม้ / กระดานดำ / หินอ่อน ...)', f.select('วัสดุ', 'texture', bg.texture || 'none', CR.TEXTURES, 'data-scope="bg" data-rerender="1"') + (bg.texture && bg.texture !== 'none' ? f.range('ขนาดลายวัสดุ', 'texSize', bg.texSize || 1, 0.4, 3, 0.1, S) + f.range('ความเข้มลาย (%)', 'texOp', bg.texOp == null ? 100 : bg.texOp, 10, 100, 5, S) + '<p class="ce-hint">สีพื้นหลัง = สีโทนของวัสดุ (เปลี่ยนสีได้เลย) · สีที่ 2 ใช้กับลายหมากรุก/กันสาด</p>' : '')) + sec('bgpat', 'ลวดลายพื้นหลัง', patBody) + sec('bgfloat', 'เอฟเฟกต์ลอย (เมล็ดกาแฟ/หัวใจ/ประกาย)', fxBody) + sec('bgfx', 'เอฟเฟกต์', f.range('ขอบมืด (Vignette) %', 'vig', bg.vig || 0, 0, 90, 5, S));
     return h;
   }
 
@@ -847,7 +901,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const sheet = $('ce-pgsheet'); sheet.classList.add('open');
     const grid = $('ce-pgtpl');
     if (grid.dataset.ready) return;
-    grid.innerHTML = CR.TEMPLATES.map((t, i) => `<button type="button" class="ce-pgtpl-item" data-tpl="${i}"><span class="ce-pgtpl-th cv-noanim" data-tth="${i}" style="aspect-ratio:${rw || 16} / ${rh || 9}"></span><b>${esc(t.name)}</b></button>`).join('');
+    grid.innerHTML = CR.TEMPLATES.map((t, i) => t.hidden ? '' : `<button type="button" class="ce-pgtpl-item" data-tpl="${i}"><span class="ce-pgtpl-th cv-noanim" data-tth="${i}" style="aspect-ratio:${rw || 16} / ${rh || 9}"></span><b>${esc(t.name)}</b></button>`).join('');
     grid.querySelectorAll('[data-tth]').forEach(h => {
       const t = CR.TEMPLATES[Number(h.dataset.tth)];
       h.style.setProperty('--u', ((h.clientWidth || 100) / 100) + 'px');

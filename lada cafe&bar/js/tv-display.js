@@ -50,7 +50,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let lastSig = null;
     function renderCanvasTV() {
-      const st = StoreDB.getScreenState(screenId);
+      let st = StoreDB.getScreenState(screenId);
+      if ((!st || st.kind !== 'free-canvas') && CanvasRender.templatePreset(screenInfo.templateId)) {
+        st = CanvasRender.presetState(CanvasRender.templatePreset(screenInfo.templateId), { store: StoreDB.getStore(), products: StoreDB.getProducts() || [], videos: StoreDB.getVideos(), ar: ar });
+      }
       if (!st || st.kind !== 'free-canvas') {
         lastSig = null;
         showOverlay(`${storeInfo.name} • ${screenInfo.name}\nรอการตั้งค่าเนื้อหาจากหลังบ้าน...`);
@@ -75,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
     stage.style.aspectRatio = '21 / 9';
   }
 
-  const oldStyle = document.getElementById('lada-tv-layout-fix');
+  const oldStyle = document.getElementById('tv-layout-fix');
   if (oldStyle) oldStyle.remove();
 
   const svgIcons = {
@@ -166,7 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (!filename || !assetFiles.includes(filename)) return [];
 
-    const prefixes = ['assets/', './assets/', '../assets/', '/assets/', 'lada cafe&bar/assets/', '/lada cafe&bar/assets/'];
+    const prefixes = ['assets/', './assets/', '../assets/', '/assets/'];
     const variants = [filename, filename.toLowerCase()];
     const urls = [];
     prefixes.forEach(p => {
@@ -200,21 +203,17 @@ document.addEventListener('DOMContentLoaded', () => {
           encodeURI('assets/' + baseName),
           encodeURI('./assets/' + baseName),
           encodeURI('../assets/' + baseName),
-          encodeURI('/assets/' + baseName),
-          encodeURI('lada cafe&bar/assets/' + baseName),
-          encodeURI('/lada cafe&bar/assets/' + baseName)
+          encodeURI('/assets/' + baseName)
         ])];
       }
     }
 
-    const localVideoFiles = ['promo.mp4', 'video.mp4', 'intro.mp4', 'lada-promo.mp4'];
+    const localVideoFiles = ['promo.mp4', 'video.mp4', 'intro.mp4'];
     const prefixes = [
       './assets/',
       'assets/',
       '../assets/',
       '/assets/',
-      'lada cafe&bar/assets/',
-      '/lada cafe&bar/assets/',
       './',
       '../'
     ];

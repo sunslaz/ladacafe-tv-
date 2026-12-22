@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
-  const TPL_NAMES = { 'lada-cafe': 'เทมเพลต LaDa Cafe', 'free-canvas': 'แคนวาสอิสระ', 'coffee-menu': 'Coffee Menu', 'dessert-menu': 'DESSERT MENU', 'tpl-promo': 'โปรโมชันบิลบอร์ด', 'tpl-welcome': 'ต้อนรับ + นาฬิกา', 'tpl-menuboard': 'เมนูบอร์ดแบบบรรทัด', 'tpl-menuvideo': 'เมนู + วิดีโอ', 'tpl-chalk': 'Chalkboard Classic', 'tpl-matcha': 'Matcha Green', 'tpl-brunch': 'Brunch & Bakery', 'tpl-summer': 'Cool Summer Drinks', 'tpl-night': 'Night Bar Neon', 'tpl-minimal': 'Minimal White', 'tpl-retro': 'Retro Diner' };
+  const TPL_NAMES = { 'lada-cafe': 'Classic Split Menu', 'free-canvas': 'แคนวาสอิสระ', 'tpl-splitmenu': 'Split Menu (วิดีโอ + เมนู)', 'tpl-sakura': 'Sakura Pastel', 'tpl-boba': 'Boba Pop', 'tpl-bistro': 'Green Bistro', 'tpl-happyhour': 'Happy Hour Countdown', 'tpl-grandopen': 'Grand Opening', 'tpl-vintage': 'Vintage Paper', 'tpl-videofull': 'Video Full + Ticker', 'tpl-nightmarket': 'Street Food Night', 'cf-coffeebar': 'Coffee Bar Board', 'cf-mccafe': 'Café Panel + Value', 'cf-bucket': 'Red Combo Bucket', 'cf-chalk': 'Chalkboard Menu', 'cf-bakery': 'Bakery Marble', 'cf-combo': 'Fast Combo Board', 'cf-thai': 'Thai Kitchen Night', 'cf-matcha': 'Matcha Brunch', 'coffee-menu': 'Coffee Menu', 'dessert-menu': 'DESSERT MENU', 'tpl-promo': 'โปรโมชันบิลบอร์ด', 'tpl-welcome': 'ต้อนรับ + นาฬิกา', 'tpl-menuboard': 'เมนูบอร์ดแบบบรรทัด', 'tpl-menuvideo': 'เมนู + วิดีโอ', 'tpl-chalk': 'Chalkboard Classic', 'tpl-matcha': 'Matcha Green', 'tpl-brunch': 'Brunch & Bakery', 'tpl-summer': 'Cool Summer Drinks', 'tpl-night': 'Night Bar Neon', 'tpl-minimal': 'Minimal White', 'tpl-retro': 'Retro Diner' };
   const tplName = (id) => TPL_NAMES[id] || id;
   const ratioCss = (r) => String(r || '16:9').replace(':', ' / ');
 
@@ -112,7 +112,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (editingId) {
       StoreDB.updateScreen(editingId, { name: inpName.value.trim() || 'จอไม่มีชื่อ', ratio: inpRatio.value });
     } else {
-      StoreDB.addScreen({ name: inpName.value, ratio: inpRatio.value });
+      const ns = StoreDB.addScreen({ name: inpName.value, ratio: inpRatio.value });
+      // จอใหม่ -> ไปเลือกเทมเพลตก่อนเสมอ
+      if (ns && ns.id) { closeModal(); StoreDB.setSelectedScreen(ns.id); window.location.href = `template-select.html?screen=${encodeURIComponent(ns.id)}`; return; }
     }
     closeModal();
     render();
@@ -144,7 +146,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     StoreDB.setSelectedScreen(id);
-    window.location.href = `template-select.html?screen=${encodeURIComponent(id)}`;
+    // จอที่เคยเลือกเทมเพลตแล้ว -> เข้าหน้าแก้ไขต่อทันที / ยังไม่เคยเลือก -> ไปเลือกเทมเพลต
+    if (screen.templateId) window.location.href = `canvas-editor.html?screen=${encodeURIComponent(id)}&tpl=${encodeURIComponent(screen.templateId)}`;
+    else window.location.href = `template-select.html?screen=${encodeURIComponent(id)}`;
   });
 
   render();

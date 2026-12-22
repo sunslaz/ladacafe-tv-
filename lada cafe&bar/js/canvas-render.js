@@ -7,29 +7,104 @@
   'use strict';
 
   /* ---------- ข้อมูลคงที่ ---------- */
-  const FONTS = {
-    prompt: "'Prompt', sans-serif", kanit: "'Kanit', 'Prompt', sans-serif", mitr: "'Mitr', 'Prompt', sans-serif",
-    sarabun: "'Sarabun', 'Prompt', sans-serif", pridi: "'Pridi', 'Prompt', serif", chonburi: "'Chonburi', 'Prompt', serif",
-    itim: "'Itim', 'Prompt', cursive", sriracha: "'Sriracha', 'Prompt', cursive", pattaya: "'Pattaya', 'Prompt', sans-serif",
-    mali: "'Mali', 'Prompt', cursive", bai: "'Bai Jamjuree', 'Prompt', sans-serif", anton: "'Anton', 'Prompt', sans-serif",
-    bebas: "'Bebas Neue', 'Prompt', sans-serif", lobster: "'Lobster', 'Prompt', cursive", pacifico: "'Pacifico', 'Prompt', cursive",
-    playfair: "'Playfair Display', 'Prompt', serif"
-  };
-  const FONT_LABELS = {
-    prompt: 'Prompt (มาตรฐาน)', kanit: 'Kanit (หนาเรียบ)', mitr: 'Mitr (กลมเด่น)', sarabun: 'Sarabun (ทางการ)',
-    pridi: 'Pridi (มีหัว/เชิง)', chonburi: 'Chonburi (โปสเตอร์หนา)', itim: 'Itim (ลายมือ)', sriracha: 'Sriracha (พู่กัน)',
-    pattaya: 'Pattaya (ป้ายร้านสนุก)', mali: 'Mali (น่ารัก)', bai: 'Bai Jamjuree (โมเดิร์น)', anton: 'Anton (อังกฤษหนาแคบ)',
-    bebas: 'Bebas Neue (อังกฤษพาดหัว)', lobster: 'Lobster (อังกฤษเขียนมือ)', pacifico: 'Pacifico (อังกฤษสบายๆ)', playfair: 'Playfair (อังกฤษหรู)'
-  };
+  const FONT_LIST = [["prompt", "Prompt", "sans-serif", "Prompt (มาตรฐาน)", "wght@300;400;500;600;700", 1], ["kanit", "Kanit", "sans-serif", "Kanit (หนาเรียบ)", "wght@300;400;500;600;700", 1], ["mitr", "Mitr", "sans-serif", "Mitr (กลมเด่น)", "wght@300;400;500;600;700", 1], ["sarabun", "Sarabun", "sans-serif", "Sarabun (ทางการ)", "wght@300;400;500;600;700;800", 1], ["anuphan", "Anuphan", "sans-serif", "Anuphan (โมเดิร์นอ่านง่าย)", "wght@300;400;500;600;700", 1], ["ibmthai", "IBM Plex Sans Thai", "sans-serif", "IBM Plex Sans Thai (เทคโนโลยี)", "wght@300;400;500;600;700", 1], ["notothai", "Noto Sans Thai", "sans-serif", "Noto Sans Thai (เรียบสะอาด)", "wght@300;400;500;600;700;800", 1], ["notolooped", "Noto Sans Thai Looped", "sans-serif", "Noto Sans Thai Looped (มีหัว)", "wght@300;400;500;600;700", 1], ["bai", "Bai Jamjuree", "sans-serif", "Bai Jamjuree (โมเดิร์น)", "wght@300;400;500;600;700", 1], ["k2d", "K2D", "sans-serif", "K2D (เหลี่ยมมนทันสมัย)", "wght@300;400;500;600;700;800", 1], ["krub", "Krub", "sans-serif", "Krub (บาง นุ่ม)", "wght@300;400;500;600;700", 1], ["niramit", "Niramit", "sans-serif", "Niramit (แคบ อ่านง่าย)", "wght@300;400;500;600;700", 1], ["athiti", "Athiti", "sans-serif", "Athiti (กลมเล็ก)", "wght@300;400;500;600;700", 1], ["chakra", "Chakra Petch", "sans-serif", "Chakra Petch (ไซไฟ/เกม)", "wght@300;400;500;600;700", 1], ["koho", "KoHo", "sans-serif", "KoHo (เหลี่ยมเท่)", "wght@300;400;500;600;700", 1], ["kodchasan", "Kodchasan", "sans-serif", "Kodchasan (เด็ก ใจดี)", "wght@300;400;500;600;700", 1], ["thasadith", "Thasadith", "sans-serif", "Thasadith (แคบหรู)", "wght@400;700", 1], ["pridi", "Pridi", "serif", "Pridi (มีหัว/เชิง)", "wght@300;400;500;600;700", 1], ["taviraj", "Taviraj", "serif", "Taviraj (มีหัว สง่า)", "wght@300;400;500;600;700", 1], ["trirong", "Trirong", "serif", "Trirong (มีหัว คลาสสิก)", "wght@300;400;500;600;700", 1], ["maitree", "Maitree", "serif", "Maitree (มีหัว อบอุ่น)", "wght@300;400;500;600;700", 1], ["fahkwang", "Fahkwang", "serif", "Fahkwang (หรู วินเทจ)", "wght@300;400;500;600;700", 1], ["notoserif", "Noto Serif Thai", "serif", "Noto Serif Thai (มีหัว ทางการ)", "wght@300;400;500;600;700;800", 1], ["chonburi", "Chonburi", "serif", "Chonburi (โปสเตอร์หนา)", "", 1], ["charm", "Charm", "cursive", "Charm (ลายมือสวย)", "wght@400;700", 1], ["charmonman", "Charmonman", "cursive", "Charmonman (อักษรประดิษฐ์)", "wght@400;700", 1], ["srisakdi", "Srisakdi", "cursive", "Srisakdi (พู่กันเส้นหนา)", "wght@400;700", 1], ["sriracha", "Sriracha", "cursive", "Sriracha (พู่กัน)", "", 1], ["itim", "Itim", "cursive", "Itim (ลายมือ)", "", 1], ["mali", "Mali", "cursive", "Mali (น่ารัก)", "wght@300;400;500;600;700", 1], ["pattaya", "Pattaya", "sans-serif", "Pattaya (ป้ายร้านสนุก)", "", 1], ["anton", "Anton", "sans-serif", "Anton (อังกฤษหนาแคบ)", "", 0], ["bebas", "Bebas Neue", "sans-serif", "Bebas Neue (อังกฤษพาดหัว)", "", 0], ["oswald", "Oswald", "sans-serif", "Oswald (อังกฤษแคบ)", "wght@400;500;600;700", 0], ["righteous", "Righteous", "sans-serif", "Righteous (อังกฤษเรโทร)", "", 0], ["lobster", "Lobster", "cursive", "Lobster (อังกฤษเขียนมือ)", "", 0], ["pacifico", "Pacifico", "cursive", "Pacifico (อังกฤษสบายๆ)", "", 0], ["dancing", "Dancing Script", "cursive", "Dancing Script (อังกฤษลายมือหวาน)", "wght@400;600;700", 0], ["caveat", "Caveat", "cursive", "Caveat (อังกฤษโน้ตเขียนมือ)", "wght@400;600;700", 0], ["playfair", "Playfair Display", "serif", "Playfair (อังกฤษหรู)", "wght@400;600;700", 0], ["abril", "Abril Fatface", "serif", "Abril Fatface (อังกฤษโปสเตอร์หรู)", "", 0]];
+  const FONTS = {}, FONT_LABELS = {};
+  FONT_LIST.forEach(f => { FONTS[f[0]] = "'" + f[1] + "'" + (f[5] ? '' : ", 'Prompt'") + ", 'Prompt', " + f[2]; FONT_LABELS[f[0]] = f[3]; });
+  /* โหลดฟ้อนจาก Google Fonts ครั้งเดียวต่อหน้า (แยก <link> ต่อฟ้อน เพื่อให้ตัวไหนโหลดไม่ได้ ไม่ลากตัวอื่นพังไปด้วย) */
+  function ensureFonts() {
+    if (window.__srFontsLoaded || typeof document === 'undefined') return; window.__srFontsLoaded = true;
+    const pc = document.createElement('link'); pc.rel = 'preconnect'; pc.href = 'https://fonts.gstatic.com'; pc.crossOrigin = ''; document.head.appendChild(pc);
+    FONT_LIST.forEach(f => { const l = document.createElement('link'); l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f[1]).replace(/%20/g, '+') + (f[4] ? ':' + f[4] : '') + '&display=swap'; document.head.appendChild(l); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { window.dispatchEvent(new Event('resize')); } catch (_) {} });
+  }
+  ensureFonts();
+
+  const SR_CSS = `
+.cb-menu-in img{transform:scale(var(--is,1)) rotate(var(--ir,0deg))}
+.cb-menu-in .cb-cell-pic img{border-radius:var(--imr,0)}
+.cb-menu-in .cb-cell-name{font-size:calc(var(--u)*1.3*var(--ns,1))}
+.cb-menu-in .cb-cell-price{font-size:calc(var(--u)*1.4*var(--ps,1))}
+.cb-menu-in .cb-row-nm{font-size:calc(var(--u)*1.8*var(--ns,1))}
+.cb-menu-in .cb-row-pr{font-size:calc(var(--u)*1.9*var(--ps,1))}
+.cb-menu-in .cb-menu-grid{gap:calc(var(--u)*.8*var(--gs,1))}
+.cb-menu-in .cb-row{padding:calc(var(--u)*.45*var(--gs,1)) 0}
+.cb-menu-in.m3d-soft img{filter:drop-shadow(0 .22em .3em rgba(0,0,0,.45))}
+.cb-menu-in.m3d-float img{filter:drop-shadow(0 .55em .45em rgba(0,0,0,.5));transform:translateY(-.12em) scale(var(--is,1)) rotate(-4deg)}
+.cb-menu-in.m3d-plate .cb-cell-pic img{border-radius:50%;object-fit:cover;aspect-ratio:1;height:100%;width:auto;box-shadow:0 .45em .9em rgba(0,0,0,.5),0 0 0 .2em rgba(255,255,255,.9),0 0 0 .38em rgba(0,0,0,.12)}
+.cb-hero-in{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+.cb-hero-in.hero-h{flex-direction:row;gap:.6em}
+.hero-stage{position:relative;flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;container-type:size}
+.hero-h .hero-stage{flex:1.1}
+.hero-plate{position:absolute;left:50%;top:50%;width:92cqmin;height:92cqmin;transform:translate(-50%,-50%);border-radius:50%}
+.hero-plate.hp-disc{background:radial-gradient(circle at 34% 28%,#fff 0,var(--pc) 48%,var(--pc2) 100%);box-shadow:inset 0 0 0 3cqmin rgba(255,255,255,.28),inset 0 -3cqmin 6cqmin rgba(0,0,0,.18),0 4cqmin 7cqmin rgba(0,0,0,.4)}
+.hero-plate.hp-ring{border:5cqmin solid var(--pc);box-shadow:0 3cqmin 6cqmin rgba(0,0,0,.35),inset 0 0 6cqmin rgba(0,0,0,.25)}
+.hero-plate.hp-glow{background:radial-gradient(circle,var(--pc) 0,transparent 68%);opacity:.85;filter:blur(.5em)}
+.hero-plate.hp-board{border-radius:9cqmin;width:96cqmin;height:80cqmin;background:linear-gradient(135deg,var(--pc),var(--pc2));box-shadow:0 4cqmin 7cqmin rgba(0,0,0,.45),inset 0 0 0 1.2cqmin rgba(255,255,255,.2)}
+.hero-ground{position:absolute;left:50%;top:50%;width:66cqmin;height:9cqmin;transform:translate(-50%,36cqmin);background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%);filter:blur(.35em)}
+.hero-pic{position:relative;width:76cqmin;height:76cqmin;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1.4cqmin 1.6cqmin rgba(0,0,0,.45))}
+.hero-pic img{max-width:100%;max-height:100%;object-fit:contain}
+.hero-pic img.hero-circ{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.hero-pic svg{width:80%;height:80%}
+.hero-price{position:absolute;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;padding:.5em .75em;box-shadow:0 .25em .7em rgba(0,0,0,.4)}
+.hero-price.hpb-pill{border-radius:999px}
+.hero-price.hpb-circle{border-radius:50%;aspect-ratio:1;padding:.6em}
+.hero-price.hpb-burst{aspect-ratio:1;padding:.9em;box-shadow:none;filter:drop-shadow(0 .2em .4em rgba(0,0,0,.45))}
+.hero-tag{position:absolute;left:4%;top:5%;padding:.25em .7em;border-radius:.3em;font-weight:700;font-size:.8em;box-shadow:0 .15em .4em rgba(0,0,0,.35)}
+.hero-text{text-align:center;width:100%;padding:0 .3em}
+.hero-h .hero-text{text-align:left;flex:1}
+.hero-name{font-weight:800;line-height:1.15;text-shadow:0 .08em .3em rgba(0,0,0,.35)}
+.hero-desc{opacity:.85;margin-top:.25em;line-height:1.3}
+.hero-cal{display:inline-block;margin-top:.35em;padding:.1em .6em;border-radius:99px;border:.08em solid currentColor;font-size:.7em;opacity:.9}
+.shf-in{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;width:100%;height:100%;position:relative}
+.shf-row{display:flex;align-items:flex-end;justify-content:space-around;gap:.8em;padding:0 .5em;position:relative;z-index:1;margin-bottom:-.3em}
+.shf-cell{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.shf-pic{position:relative;width:100%;aspect-ratio:1;container-type:size}
+.shf-nm{font-weight:700;line-height:1.15;margin-top:.1em;text-shadow:0 .08em .25em rgba(0,0,0,.35)}
+.shf-pr{font-weight:800}
+.shf-plank{height:8%;min-height:.9em;border-radius:.3em;background:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 2px,transparent 2px 40px),linear-gradient(180deg,rgba(255,255,255,.28),transparent 30%,rgba(0,0,0,.28)),var(--wc,#8A5A33);box-shadow:0 .6em 1em rgba(0,0,0,.45)}
+.cmb-in{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;height:100%;overflow:hidden;position:relative;box-sizing:border-box}
+.cmb-head{padding:.35em .8em;font-weight:800;text-align:center;position:relative}
+.cmb-tag{position:absolute;right:.4em;top:.3em;padding:.05em .55em;border-radius:99px;background:#FFD54A;color:#3A1D00;font-size:.5em}
+.cmb-body{flex:1;min-height:0;padding:.5em .8em;position:relative;display:flex;flex-direction:column;justify-content:center;gap:.25em}
+.cmb-line{display:flex;gap:.4em;line-height:1.25;position:relative;z-index:1}
+.cmb-line:before{content:'\\2713';font-weight:800;color:var(--acc)}
+.cmb-pic{position:absolute;right:.5em;bottom:.2em;width:36%;aspect-ratio:1;z-index:0}
+.cmb-pic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .4em .5em rgba(0,0,0,.4))}
+.cmb-foot{display:flex;align-items:baseline;justify-content:center;gap:.5em;padding:.3em .6em .5em;background:rgba(0,0,0,.06);flex-wrap:wrap}
+.cmb-old{text-decoration:line-through;opacity:.6}
+.cmb-pr{font-weight:900;line-height:1}
+.cmb-save{padding:.05em .6em;border-radius:99px;background:var(--acc);color:#fff;font-size:.55em;font-weight:700}
+.ptg-in{container-type:size;display:flex;align-items:center;justify-content:center}
+.ptg-sh{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.02;position:relative;box-sizing:border-box}
+.ptg-sh.tag{clip-path:polygon(0 50%,14% 0,100% 0,100% 100%,14% 100%);padding-left:12%}
+.ptg-sh.ribbon{clip-path:polygon(0 0,100% 0,92% 50%,100% 100%,0 100%,8% 50%);padding:0 10%}
+.ptg-sh.circle{border-radius:50%}
+.ptg-sh.sign{border-radius:12%;box-shadow:inset 0 0 0 1.6cqmin rgba(255,255,255,.85)}
+.ptg-lab{font-size:min(15cqh,7cqw);font-weight:700}
+.ptg-pr{font-size:min(40cqh,22cqw);font-weight:900}
+.ptg-un{font-size:min(14cqh,6cqw);opacity:.9}
+.tbs-row{width:100%;display:flex;gap:.5em;align-items:center;height:100%;flex-wrap:nowrap;overflow:hidden}
+.tbs-t{white-space:nowrap;font-weight:700;padding:.25em .9em;transition:all .35s}
+.lgd-row{width:100%;display:flex;flex-wrap:wrap;gap:.5em;align-items:center;height:100%;overflow:hidden}
+.lgd-c{white-space:nowrap;padding:.15em .8em;border-radius:99px;font-weight:600}
+`;
+  (function () { if (typeof document === 'undefined' || document.getElementById('sr-css')) return; const s = document.createElement('style'); s.id = 'sr-css'; s.textContent = SR_CSS; document.head.appendChild(s); })();
   const BLOCK_LABELS = {
     text: 'ข้อความ', logo: 'โลโก้ร้าน', image: 'รูปภาพ', video: 'วิดีโอ', menu: 'เมนู', shape: 'กล่องสี',
     sticker: 'สติกเกอร์', badge: 'ป้าย/ป้ายโปร', clock: 'นาฬิกา/วันที่', ticker: 'ข้อความวิ่ง', countdown: 'นับถอยหลัง',
-    slideshow: 'สไลด์รูป', qr: 'QR Code',
+    slideshow: 'สไลด์รูป', qr: 'QR Code', hero: 'โชว์สินค้า (มีมิติ)', shelf: 'ชั้นวางสินค้า', combo: 'กล่องคอมโบ', pricetag: 'ป้ายราคาใหญ่', tabs: 'แถบหมวดหมู่', legend: 'สัญลักษณ์อาหาร',
     frame: 'กรอบตกแต่ง', divider: 'เส้นคั่นลวดลาย', chalk: 'ป้ายกระดานชอล์ก', wifi: 'การ์ด Wi-Fi', hours: 'เวลาเปิด-ปิด',
     heading: 'หัวข้อตกแต่ง', card: 'การ์ดข้อความ', glass: 'แผ่นกระจกฝ้า', glow: 'แสงเรืองรอง', arrow: 'ลูกศรชี้', hang: 'ป้ายห้อยเชือก', curve: 'ตัวอักษรโค้ง',
     banner: 'ริบบิ้นป้าย', steamcup: 'ถ้วยกาแฟมีไอ', seal: 'ตราประทับวงกลม', note: 'โน้ตกระดาษแปะ', band: 'แถบลายสติกเกอร์', stars: 'ดาวรีวิว'
   };
   const BLOCK_INFO = [
+    ['shelf', '▤', 'ชั้นวางสินค้า', 'สินค้า 2-6 ชิ้นเรียงบนชั้นไม้ มีจานรองและเงา'],
+    ['combo', '▣', 'กล่องคอมโบ', 'ชื่อชุด รายการ ราคาเดิมขีดฆ่า ราคาใหม่ และป้ายประหยัด'],
+    ['pricetag', '◈', 'ป้ายราคาใหญ่', 'ป้ายราคาทรงแท็ก ริบบิ้น วงกลม หรือป้ายเย็บขอบ'],
+    ['tabs', '☰', 'แถบหมวดหมู่', 'แถบ กาแฟ | ชา | เบเกอรี่ ไฮไลต์สลับอัตโนมัติ'],
+    ['legend', '☺', 'สัญลักษณ์อาหาร', 'ป้ายเล็ก เผ็ด / มังสวิรัติ / ขายดี / เมนูใหม่'],
+    ['hero', '★', 'โชว์สินค้า (มีมิติ)', 'สินค้าเด่นพร้อมจานรอง เงา ป้ายราคา และป้ายแนะนำ'],
     ['text', 'T', 'ข้อความ', 'พาดหัว คำบรรยาย ใส่ขอบ/เงา/ไล่สีได้'],
     ['badge', '★', 'ป้ายโปรโมชัน', 'ดาวระเบิด ริบบิ้น ป้ายราคา ฟองคำพูด'],
     ['sticker', '✿', 'สติกเกอร์', 'ภาพอาหาร เครื่องดื่ม ต้นไม้ ตกแต่งร้าน'],
@@ -305,17 +380,23 @@
       case 'glow': return { ...base, x: 25, y: 20, w: 50, h: 60, color: '#FFB347', op: 55, hard: 0, shape: 'ellipse', blend: true, pulse: false, speed: 1 };
       case 'arrow': return { ...base, x: 40, y: 40, w: 16, h: 16, astyle: 'curve', color: '#FFE600', th: 1.2, head: 'arrow', dash: false };
       case 'hang': return { ...base, x: 35, y: 10, w: 30, h: 36, text: 'วันนี้มีอะไร\nอร่อยบ้าง', board: '#B9803F', color: '#FFF6E5', rope: '#6B4A25', size: 2.6, font: 'itim', align: 'center', radius: 1, grain: true };
-      case 'curve': return { ...base, x: 25, y: 10, w: 50, h: 24, text: 'LADA CAFE', bend: 50, fs: 30, color: '#F2C98A', oc: '', ow: 1, font: 'mitr', ls: 1, weight: 700 };
+      case 'curve': return { ...base, x: 25, y: 10, w: 50, h: 24, text: ((ctx && ctx.store && (ctx.store.brandMain || ctx.store.name)) || 'YOUR CAFE').toUpperCase(), bend: 50, fs: 30, color: '#F2C98A', oc: '', ow: 1, font: 'mitr', ls: 1, weight: 700 };
       case 'banner': return { ...base, x: 30, y: 40, w: 40, h: 12, text: 'เมนูแนะนำ', fill: '#B5446E', color: '#FFFFFF', size: 3, font: 'mitr', ls: 0 };
       case 'steamcup': return { ...base, x: 42, y: 30, w: 14, h: 25, cup: '#FFFFFF', coffee: '#6B3F1D', steam: '#FFFFFF', speed: 1 };
       case 'seal': return { ...base, x: 70, y: 30, w: 18, h: sq(18), text: 'FRESH ROASTED • HAND MADE', orn: 'bean', fill: '#2B170D', color: '#F2C98A', font: 'prompt', spin: true };
       case 'note': return { ...base, x: 60, y: 30, w: 24, h: 28, text: 'เมนูพิเศษวันนี้\nลาเต้เย็น 65.-\nเค้กชิ้นละ 59.-', paper: '#FFE680', color: '#4A3B12', size: 2.2, font: 'itim', align: 'center', tape: true, rot: 3 };
       case 'band': return { ...base, x: 0, y: 90, w: 100, h: 8, orn: 'bean', orn2: 'beans', gap: 0.6, speed: 3, scroll: true };
+      case 'shelf': return { ...base, x: 4, y: 48, w: 92, h: 46, items: ((ctx && ctx.products) || []).slice(0, 4).map(p => p.id), plate: 'disc', plateColor: '#FFFFFF', plateColor2: '#D9D2C5', plank: true, plankColor: '#8A5A33', tilt: -4, showPrice: true, nameSize: 1.6, color: '#FFFFFF', priceColor: '#FFD27A', font: 'kanit' };
+      case 'combo': return { ...base, x: 5, y: 18, w: 28, h: 62, title: 'คอมโบ A', text: 'กาแฟร้อน 1 แก้ว\nเค้กชิ้นโปรด 1 ชิ้น\nน้ำเปล่า 1 ขวด', price: '฿129', oldPrice: '฿159', save: 'ประหยัด 30.-', tag: '', pid: '', bg: '#FFFFFF', color: '#2B1B10', acc: '#C8924B', headColor: '#FFFFFF', priceColor: '#C2410C', size: 2.4, radius: 2, font: 'mitr' };
+      case 'pricetag': return { ...base, x: 40, y: 30, w: 22, h: 22, label: 'เมนูแนะนำ', price: '฿59', unit: '/ แก้ว', shape: 'tag', fill: '#E11D48', color: '#FFFFFF', font: 'mitr', anim: 'pulse', animSpeed: 2 };
+      case 'tabs': return { ...base, x: 4, y: 3, w: 60, h: 7, text: 'กาแฟ|ชา|เบเกอรี่|น้ำผลไม้', style: 'pill', acc: '#C8924B', color: '#FFFFFF', actColor: '#2B1B10', size: 2, auto: true, interval: 4, active: 0, font: 'kanit', align: 'left' };
+      case 'legend': return { ...base, x: 4, y: 91, w: 70, h: 6, text: '🌶 เผ็ด|🌱 มังสวิรัติ|⭐ ขายดี|🆕 เมนูใหม่|🥜 มีถั่ว', color: '#FFFFFF', chip: '#FFFFFF', chipOp: 14, size: 1.5, font: 'kanit', align: 'left' };
+      case 'hero': return { ...base, x: 30, y: 15, w: 34, h: 66, pid: ((ctx && ctx.products && ctx.products[0]) || {}).id || '', hlay: 'v', plate: 'disc', plateColor: '#FFFFFF', plateColor2: '#D9D2C5', fit: 'contain', pscale: 1, tilt: -5, showPrice: true, pbadge: 'burst', pbColor: '#E11D48', pbText: '#FFFFFF', pbpos: 'tr', pbSize: 2.2, name: '', desc: '', cal: '', tag: '', nameSize: 2.4, color: '#FFFFFF', font: 'mitr', anim: 'float', animSpeed: 3 };
       case 'stars': return { ...base, x: 30, y: 40, w: 40, h: 7, rating: 4.9, size: 3, color: '#FFC107', label: 'รีวิวจากลูกค้า', tcolor: '#FFFFFF', font: 'prompt', align: 'left' };
       case 'frame': return { ...base, x: 1.5, y: 2.5, w: 97, h: 95, fstyle: 'double', fc: '#F2C98A', fw: 0.35, fr: 1.5, flen: 5, fill: '#000000', fillOp: 0 };
       case 'divider': return { ...base, x: 20, y: 40, w: 60, h: 7, dstyle: 'ornament', orn: 'bean', color: '#F2C98A', th: 0.3 };
       case 'chalk': return { ...base, x: 62, y: 25, w: 32, h: 40, text: 'เมนูแนะนำวันนี้\nลาเต้เย็น 65.-\nมัทฉะลาเต้ 85.-\nขนมปังเนยสด 45.-', size: 2.2, font: 'itim', color: '#F5F1E4', board: '#27382E', wood: '#A9743A', fw: 0.9, align: 'center', head: true };
-      case 'wifi': return { ...base, x: 62, y: 66, w: 34, h: 20, label: 'FREE WI-FI', ssid: 'LaDaCafe', pass: '12345678', bg: '#FFFFFF', bgOp: 92, color: '#3B2A1E', accent: '#2F6BFF', size: 1.6, qr: false, radius: 1.2 };
+      case 'wifi': return { ...base, x: 62, y: 66, w: 34, h: 20, label: 'FREE WI-FI', ssid: ((ctx && ctx.store && (ctx.store.brandMain || ctx.store.name)) || 'MyCafe').replace(/[^A-Za-z0-9_-]/g, '') || 'MyCafe', pass: '12345678', bg: '#FFFFFF', bgOp: 92, color: '#3B2A1E', accent: '#2F6BFF', size: 1.6, qr: false, radius: 1.2 };
       case 'hours': return { ...base, x: 58, y: 22, w: 38, h: 40, title: 'เวลาเปิด-ปิด', open: '08:00', close: '20:00', note: '', live: true, color: '#FFFFFF', accent: '#F2C98A', bg: '#000000', bgOp: 30, size: 1.9, radius: 1.2 };
       default: return base;
     }
@@ -372,7 +453,7 @@
           nb('divider', { x: 33, y: 26, w: 30, h: 5, dstyle: 'ornament', orn: 'bean', color: '#C8924B' }),
           nb('menu', { x: 4.5, y: 33, w: 57, h: 55, title: 'กาแฟและเครื่องดื่ม', items: firstIds(6, 'drink'), cell: 'dark', titleColor: '#F2C98A', priceColor: '#F2C98A' }),
           nb('chalk', { x: 65, y: 26, w: 30.5, h: 31, text: 'เมนูแนะนำวันนี้\nสั่ง 2 แก้ว ลด 10.-\nเพิ่มช็อตกาแฟ +15.-\nถามบาริสต้าได้เลย', size: 1.9, align: 'center', rot: 1.5 }),
-          nb('wifi', { x: 65, y: 58.5, w: 30.5, h: 16, size: 1.4, accent: '#B4651F', ssid: 'LaDaCafe', pass: '12345678' }),
+          nb('wifi', { x: 65, y: 58.5, w: 30.5, h: 16, size: 1.4, accent: '#B4651F', ssid: ((ctx && ctx.store && (ctx.store.brandMain || ctx.store.name)) || 'MyCafe').replace(/[^A-Za-z0-9_-]/g, '') || 'MyCafe', pass: '12345678' }),
           nb('sticker', { x: 66, y: 76, w: 6.5, h: sqr(6.5), emoji: 'moka', anim: 'float', animSpeed: 2.6 }),
           nb('sticker', { x: 76, y: 76, w: 6.5, h: sqr(6.5), emoji: 'press', anim: 'float', animSpeed: 3, animDelay: 0.5 }),
           nb('sticker', { x: 86, y: 76, w: 6.5, h: sqr(6.5), emoji: 'bag', anim: 'float', animSpeed: 2.8, animDelay: 1 }),
@@ -420,17 +501,34 @@
   ];
   /* ---------- เทมเพลตสำเร็จรูป (แสดงในหน้าเลือกเทมเพลต) ---------- */
   const TEMPLATES = [
-    { id: 'coffee-menu', preset: 'coffee', name: 'Coffee Menu', desc: 'โทนน้ำตาลเข้มสไตล์บาร์กาแฟ เมนูกาแฟและเครื่องดื่ม', tools: ['กรอบทอง', 'เส้นคั่น', 'ป้ายชอล์ก', 'Wi-Fi', 'แสงเรืองรอง'] },
-    { id: 'dessert-menu', preset: 'dessert', name: 'DESSERT MENU', desc: 'ป้ายห้อยเชือกชมพู ภาพขนมแบบโพลารอยด์ โปรและเวลาเปิด-ปิด', tools: ['ป้ายห้อยเชือก', 'การ์ดโปร', 'เวลาเปิด-ปิด', 'กรอบเย็บ', 'เส้นคลื่น'] },
-    { id: 'tpl-promo', preset: 'promo', name: 'โปรโมชันบิลบอร์ด', desc: 'พาดหัวใหญ่ ป้ายลดราคา นับถอยหลัง ข้อความวิ่ง', tools: ['กรอบหลอดไฟ', 'แสงเรืองรอง', 'ลูกศรชี้', 'ประกายลอย'] },
-    { id: 'tpl-welcome', preset: 'welcome', name: 'ต้อนรับ + นาฬิกา', desc: 'หน้าจอต้อนรับ โลโก้ นาฬิกา Wi-Fi สำหรับลูกค้า', tools: ['กรอบมุม', 'แผ่นกระจกฝ้า', 'แสงเรืองรอง', 'การ์ด Wi-Fi', 'ไอน้ำลอย'] },
-    { id: 'tpl-chalk', preset: 'chalk', name: 'Chalkboard Classic', desc: 'กระดานดำเขียนชอล์กแบบคาเฟ่ดั้งเดิม', tools: ['กรอบไม้', 'ป้ายชอล์ก', 'ริบบิ้น', 'เวลาเปิด-ปิด', 'หัวข้อจุดไข่ปลา'] },
-    { id: 'tpl-matcha', preset: 'matcha', name: 'Matcha Green', desc: 'ชื่อร้านโค้งกลางจอ เมนูภาพวงกลมแถวเดียว โทนเขียวสดชื่น', tools: ['กรอบลายหรู', 'ตัวอักษรโค้ง', 'หัวข้อ', 'การ์ดข้อความ', 'การ์ด Wi-Fi'] },
-    { id: 'tpl-brunch', preset: 'brunch', name: 'Brunch & Bakery', desc: 'ป้ายไม้ห้อย โน้ตโปร และการ์ดเมนูใหญ่ 2 ใบสลับหน้า', tools: ['ป้ายห้อยเชือก', 'โน้ตแปะ', 'ริบบิ้น', 'กรอบเย็บ', 'เส้นซิกแซก'] },
-    { id: 'tpl-summer', preset: 'summer', name: 'Cool Summer Drinks', desc: 'แถบเมนูเลื่อนวนบนแผ่นกระจกฝ้า การ์ดโปรซัมเมอร์ ลูกศรชี้', tools: ['ตัวอักษรโค้ง', 'แผ่นกระจกฝ้า', 'การ์ดข้อความ', 'ลูกศรชี้', 'กรอบนีออน'] },
-    { id: 'tpl-minimal', preset: 'minimal', name: 'Minimal White', desc: 'ขาวสะอาด สไลด์เมนูใหญ่ทีละอย่าง การ์ดโปรและเวลาเปิดปิด', tools: ['หัวข้อแถบสี', 'การ์ดข้อความ', 'เวลาเปิด-ปิด', 'เส้นคั่น'] },
-    { id: 'tpl-retro', preset: 'retro', name: 'Retro Diner', desc: 'โทนแดงครีมสไตล์ร้านอาหารย้อนยุค เมนูแบบใบเสร็จ ป้ายห้อย', tools: ['กรอบสองชั้น', 'ริบบิ้น', 'ตัวอักษรโค้ง', 'ป้ายห้อยเชือก', 'ลูกศรชี้', 'โน้ตแปะ'] },
-    { id: 'tpl-night', preset: 'night', name: 'Night Bar Neon', desc: 'นีออนม่วงชมพู เมนูจัดอันดับ การ์ดโปรกลางคืน เวลาเปิดเลยเที่ยงคืน', tools: ['กรอบนีออน', 'แผ่นกระจกฝ้า', 'แสงเรืองรอง', 'หัวข้อ', 'การ์ดข้อความ'] }
+    { id: 'cf-coffeebar', preset: 'cf-coffeebar', name: 'Coffee Bar Board', desc: 'บอร์ดกาแฟไม้เข้ม แบ่ง 3 โซนแบบร้านกาแฟเชน: เอสเพรสโซ / เย็น+เบเกอรี่ / เมนูเด่น', tools: ['พื้นไม้', 'แผงกระจก', 'เมนูรายการ', 'โชว์สินค้า'] },
+    { id: 'cf-mccafe', preset: 'cf-mccafe', name: 'Café Panel + Value', desc: 'แผงเครื่องดื่มแยกเฉพาะ + แถบเมนูราคาคุ้ม + สินค้าเด่นประจำวันพร้อมนับถอยหลัง', tools: ['พื้นผ้าลินิน', 'เมนูการ์ด', 'นับถอยหลัง', 'โชว์สินค้า'] },
+    { id: 'cf-bucket', preset: 'cf-bucket', name: 'Red Combo Bucket', desc: 'กันสาดแดง-ขาว คอมโบใหญ่กลางจอในกรอบสีขาว ล้อมด้วยเมนูแนะนำซ้าย-ขวา', tools: ['กันสาดลายริ้ว', 'ป้ายราคาระเบิด', 'โชว์สินค้า', 'ข้อความวิ่ง'] },
+    { id: 'cf-chalk', preset: 'cf-chalk', name: 'Chalkboard Menu', desc: 'กระดานดำชอล์กคลาสสิก เมนูแบบมีเส้นจุดไข่ปลา ตัวอักษรโค้ง และโน้ตแนะนำ', tools: ['กระดานดำ', 'ตัวอักษรโค้ง', 'โน้ต', 'โชว์สินค้า'] },
+    { id: 'cf-bakery', preset: 'cf-bakery', name: 'Bakery Marble', desc: 'พื้นหินอ่อนสว่าง ขนมเด่นบนจานใหญ่ 2 ชิ้น และเมนูตารางด้านขวา', tools: ['หินอ่อน', 'จานขาวเงา', 'กลีบซากุระ', 'เมนูตาราง'] },
+    { id: 'cf-combo', preset: 'cf-combo', name: 'Fast Combo Board', desc: 'คอมโบ 3 ชุดป้ายราคาตัวใหญ่ + เมนูคุ้มค่าสองคอลัมน์ + แถบข้อความวิ่งสีเหลือง', tools: ['ป้ายราคา', 'โชว์สินค้า', 'เมนูรายการ', 'ข้อความวิ่ง'] },
+    { id: 'cf-thai', preset: 'cf-thai', name: 'Thai Kitchen Night', desc: 'ผนังอิฐโทนอุ่น แสงไฟและถ่านลอย โชว์ 3 จานเด่น พร้อมเมนูจัดอันดับและเวลาเปิด', tools: ['ผนังอิฐ', 'ถ่านไฟลอย', 'วงแหวนทอง', 'เวลาเปิด-ปิด'] },
+    { id: 'cf-matcha', preset: 'cf-matcha', name: 'Matcha Brunch', desc: 'พื้นเทอราซโซเขียวอ่อน สินค้าเด่นในวงแหวนเขียว เมนูตารางรูปจานกลม Wi-Fi และโปร', tools: ['เทอราซโซ', 'จานกลมขอบขาว', 'Wi-Fi', 'การ์ดโปร'] },
+    { hidden: true, id: 'lada-cafe', preset: 'splitmenu', name: 'Classic Split Menu (วิดีโอ + เมนู)', desc: 'เทมเพลตเมนูเดิม: วิดีโอโปรโมตฝั่งซ้าย เมนูเครื่องดื่มและเบเกอรี่ฝั่งขวา ตอนนี้แก้ไขได้ทุกชิ้นแล้ว', tools: ['วิดีโอ', 'เมนูสองกลุ่ม', 'ป้ายชื่อร้าน', 'ข้อความวิ่ง', 'เมล็ดกาแฟร่วง'] },
+    { hidden: true, id: 'tpl-sakura', preset: 'sakura', name: 'Sakura Pastel', desc: 'พาสเทลชมพูกลีบซากุระปลิว เมนูภาพวงกลม ป้ายห้อยน่ารัก', tools: ['กลีบซากุระ', 'ป้ายห้อยเชือก', 'เส้นคั่นดอกเดซี่', 'กรอบเย็บ', 'การ์ด'] },
+    { hidden: true, id: 'tpl-boba', preset: 'boba', name: 'Boba Pop', desc: 'ชานมไข่มุกสีสดใส ฟองลอย ป้ายราคาใหญ่ เมนูแบบเลื่อนวน', tools: ['ฟองอากาศ', 'ป้ายระเบิด', 'ริบบิ้น', 'ข้อความวิ่ง', 'ลูกศร'] },
+    { hidden: true, id: 'tpl-bistro', preset: 'bistro', name: 'Green Bistro', desc: 'เขียวเข้มตัดทองสไตล์บิสโทร เมนูจัดอันดับ ตัวอักษรโค้งหรู', tools: ['กรอบลายหรู', 'ตัวอักษรโค้ง', 'เส้นคั่นรวงข้าว', 'การ์ดมืดทอง', 'เวลาเปิด-ปิด'] },
+    { hidden: true, id: 'tpl-happyhour', preset: 'happyhour', name: 'Happy Hour Countdown', desc: 'โปรช่วงเวลาพร้อมนับถอยหลัง ประกายดาว ป้ายลดและข้อความวิ่ง', tools: ['นับถอยหลัง', 'ป้ายระเบิด', 'ประกายดาว', 'แสงเรืองรอง', 'ข้อความวิ่ง'] },
+    { hidden: true, id: 'tpl-grandopen', preset: 'grandopen', name: 'Grand Opening', desc: 'ป้ายเปิดร้านใหม่ คอนเฟตติร่วง หลอดไฟกะพริบ นาฬิกาและ QR', tools: ['คอนเฟตติ', 'กรอบหลอดไฟ', 'ริบบิ้น', 'QR Code', 'นาฬิกา'] },
+    { hidden: true, id: 'tpl-vintage', preset: 'vintage', name: 'Vintage Paper', desc: 'กระดาษเก่าโทนซีเปีย ตัวอักษรประดิษฐ์ เมนูแบบใบรายการ', tools: ['ตราประทับ', 'กรอบสองชั้น', 'โน้ตแปะ', 'เส้นคั่นเมล็ดกาแฟ', 'ฟอนต์ Charmonman'] },
+    { hidden: true, id: 'tpl-videofull', preset: 'videofull', name: 'Video Full + Ticker', desc: 'วิดีโอเต็มจอ ป้ายชื่อร้านมุมจอ ข้อความวิ่งและเวลาด้านล่าง', tools: ['วิดีโอเต็มจอ', 'แผ่นกระจกฝ้า', 'ข้อความวิ่ง', 'นาฬิกา'] },
+    { hidden: true, id: 'tpl-nightmarket', preset: 'nightmarket', name: 'Street Food Night', desc: 'อาหารริมทางกลางคืน แสงไฟอุ่น เมนูราคาตัวใหญ่ อ่านง่ายไกลๆ', tools: ['ป้ายราคา', 'ถ่านไฟลอย', 'ริบบิ้น', 'การ์ด', 'แสงเรืองรอง'] },
+    { hidden: true, id: 'coffee-menu', preset: 'coffee', name: 'Coffee Menu', desc: 'โทนน้ำตาลเข้มสไตล์บาร์กาแฟ เมนูกาแฟและเครื่องดื่ม', tools: ['กรอบทอง', 'เส้นคั่น', 'ป้ายชอล์ก', 'Wi-Fi', 'แสงเรืองรอง'] },
+    { hidden: true, id: 'dessert-menu', preset: 'dessert', name: 'DESSERT MENU', desc: 'ป้ายห้อยเชือกชมพู ภาพขนมแบบโพลารอยด์ โปรและเวลาเปิด-ปิด', tools: ['ป้ายห้อยเชือก', 'การ์ดโปร', 'เวลาเปิด-ปิด', 'กรอบเย็บ', 'เส้นคลื่น'] },
+    { hidden: true, id: 'tpl-promo', preset: 'promo', name: 'โปรโมชันบิลบอร์ด', desc: 'พาดหัวใหญ่ ป้ายลดราคา นับถอยหลัง ข้อความวิ่ง', tools: ['กรอบหลอดไฟ', 'แสงเรืองรอง', 'ลูกศรชี้', 'ประกายลอย'] },
+    { hidden: true, id: 'tpl-welcome', preset: 'welcome', name: 'ต้อนรับ + นาฬิกา', desc: 'หน้าจอต้อนรับ โลโก้ นาฬิกา Wi-Fi สำหรับลูกค้า', tools: ['กรอบมุม', 'แผ่นกระจกฝ้า', 'แสงเรืองรอง', 'การ์ด Wi-Fi', 'ไอน้ำลอย'] },
+    { hidden: true, id: 'tpl-chalk', preset: 'chalk', name: 'Chalkboard Classic', desc: 'กระดานดำเขียนชอล์กแบบคาเฟ่ดั้งเดิม', tools: ['กรอบไม้', 'ป้ายชอล์ก', 'ริบบิ้น', 'เวลาเปิด-ปิด', 'หัวข้อจุดไข่ปลา'] },
+    { hidden: true, id: 'tpl-matcha', preset: 'matcha', name: 'Matcha Green', desc: 'ชื่อร้านโค้งกลางจอ เมนูภาพวงกลมแถวเดียว โทนเขียวสดชื่น', tools: ['กรอบลายหรู', 'ตัวอักษรโค้ง', 'หัวข้อ', 'การ์ดข้อความ', 'การ์ด Wi-Fi'] },
+    { hidden: true, id: 'tpl-brunch', preset: 'brunch', name: 'Brunch & Bakery', desc: 'ป้ายไม้ห้อย โน้ตโปร และการ์ดเมนูใหญ่ 2 ใบสลับหน้า', tools: ['ป้ายห้อยเชือก', 'โน้ตแปะ', 'ริบบิ้น', 'กรอบเย็บ', 'เส้นซิกแซก'] },
+    { hidden: true, id: 'tpl-summer', preset: 'summer', name: 'Cool Summer Drinks', desc: 'แถบเมนูเลื่อนวนบนแผ่นกระจกฝ้า การ์ดโปรซัมเมอร์ ลูกศรชี้', tools: ['ตัวอักษรโค้ง', 'แผ่นกระจกฝ้า', 'การ์ดข้อความ', 'ลูกศรชี้', 'กรอบนีออน'] },
+    { hidden: true, id: 'tpl-minimal', preset: 'minimal', name: 'Minimal White', desc: 'ขาวสะอาด สไลด์เมนูใหญ่ทีละอย่าง การ์ดโปรและเวลาเปิดปิด', tools: ['หัวข้อแถบสี', 'การ์ดข้อความ', 'เวลาเปิด-ปิด', 'เส้นคั่น'] },
+    { hidden: true, id: 'tpl-retro', preset: 'retro', name: 'Retro Diner', desc: 'โทนแดงครีมสไตล์ร้านอาหารย้อนยุค เมนูแบบใบเสร็จ ป้ายห้อย', tools: ['กรอบสองชั้น', 'ริบบิ้น', 'ตัวอักษรโค้ง', 'ป้ายห้อยเชือก', 'ลูกศรชี้', 'โน้ตแปะ'] },
+    { hidden: true, id: 'tpl-night', preset: 'night', name: 'Night Bar Neon', desc: 'นีออนม่วงชมพู เมนูจัดอันดับ การ์ดโปรกลางคืน เวลาเปิดเลยเที่ยงคืน', tools: ['กรอบนีออน', 'แผ่นกระจกฝ้า', 'แสงเรืองรอง', 'หัวข้อ', 'การ์ดข้อความ'] }
   ];
   const CANVAS_TPL_IDS = ['free-canvas', 'tpl-menuboard', 'tpl-menuvideo'].concat(TEMPLATES.map(t => t.id));
   const isCanvasTpl = (id) => CANVAS_TPL_IDS.includes(id);
@@ -443,6 +541,210 @@
     const ar = (ctx && ctx.ar) || 16 / 9, sqr = (w) => Math.round(w * ar * 10) / 10;
     const st = (x, y, w, emoji, o) => nb('sticker', { x, y, w, h: sqr(w), emoji, ...o });
     const mkS = (bg, blocks) => ({ kind: 'free-canvas', v: 2, bg, blocks });
+    const brand = ((ctx && ctx.store && (ctx.store.brandMain || ctx.store.name)) || 'YOUR CAFE');
+    const wifiName = brand.replace(/[^A-Za-z0-9_-]/g, '') || 'MyCafe';
+    const P = ((ctx && ctx.products) || []);
+    const pidAt = (i) => (P[i % Math.max(1, P.length)] || {}).id || '';
+    const idr = (a, z, type) => { const r = P.filter(p => !type || p.type === type).slice(a, z).map(p => p.id); return r.length ? r : ids(z - a, type); };
+    const H = (i, o) => nb('hero', { pid: pidAt(i), ...o });
+    const eod = (() => { const d = new Date(); d.setHours(23, 59, 0, 0); const p2 = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; })();
+    if (id === 'cf-coffeebar') {
+      return mkS({ type: 'color', color: '#5B3A24', texture: 'wood', texSize: 1, vig: 55 }, [
+        nb('glass', { x: 2, y: 4, w: 31, h: 90, tint: '#0E0E0C', tintOp: 74, blur: 6, radius: 1.4, gbc: '#E7C47E', gbcOp: 45, gbw: 0.15 }),
+        nb('text', { x: 4, y: 6, w: 27, h: 8, text: 'Espresso', size: 3.6, font: 'charmonman', color: '#F2D9A0', align: 'left' }),
+        nb('menu', { x: 4, y: 15, w: 27, h: 77, title: '', layout: 'list', items: idr(0, 6, 'drink'), textColor: '#F6EEDC', priceColor: '#F2C98A', font: 'kanit', pad: 0.4, gs: 1.5 }),
+        nb('glass', { x: 34.5, y: 4, w: 31, h: 90, tint: '#0E0E0C', tintOp: 74, blur: 6, radius: 1.4, gbc: '#E7C47E', gbcOp: 45, gbw: 0.15 }),
+        nb('text', { x: 36.5, y: 6, w: 27, h: 8, text: 'Cold & Bakery', size: 3.6, font: 'charmonman', color: '#F2D9A0', align: 'left' }),
+        nb('menu', { x: 36.5, y: 15, w: 27, h: 77, title: '', layout: 'list', items: idr(6, 12), textColor: '#F6EEDC', priceColor: '#F2C98A', font: 'kanit', pad: 0.4, gs: 1.5 }),
+        H(0, { x: 67.5, y: 4, w: 30.5, h: 68, plate: 'board', plateColor: '#C79A62', plateColor2: '#85592F', tag: 'แนะนำ', pbpos: 'br', font: 'mitr' }),
+        nb('card', { x: 67.5, y: 75, w: 30.5, h: 19, title: 'เมนูวันนี้', text: 'สั่งคู่เบเกอรี่\nลดทันที 10 บาท', bg: '#0E0E0C', bgOp: 70, color: '#F6E7CB', tcolor: '#F2C98A', acc: '#F2C98A', cbc: '#F2C98A', size: 1.6, font: 'kanit' })
+      ]);
+    }
+    if (id === 'cf-mccafe') {
+      return mkS({ type: 'color', color: '#F1E6D2', texture: 'linen', vig: 12 }, [
+        nb('shape', { opacity: 100, x: 2, y: 4, w: 62, h: 66, color: '#3B2314', radius: 1.8 }),
+        nb('banner', { x: 4, y: 6, w: 28, h: 8, text: 'Café Drinks', fill: '#C8924B', color: '#2B170D', size: 2.4, font: 'mitr' }),
+        nb('menu', { x: 4, y: 16, w: 58, h: 52, title: '', layout: 'cards', cols: 3, items: idr(0, 6, 'drink'), cell: 'dark', textColor: '#FFFFFF', priceColor: '#F6D9A8', img3d: 'plate', pad: 0.6, font: 'kanit' }),
+        nb('shape', { opacity: 100, x: 2, y: 73, w: 62, h: 21, color: '#E5CFA8', radius: 1.8 }),
+        nb('heading', { x: 4, y: 74.5, w: 24, h: 5, text: 'Value Menu', hstyle: 'bar', lc: '#B5503A', color: '#3B2314', size: 1.9, font: 'mitr' }),
+        nb('menu', { x: 4, y: 80, w: 58, h: 13, title: '', layout: 'list', cols: 2, items: idr(0, 4, 'bakery'), textColor: '#3B2314', priceColor: '#B5503A', font: 'kanit', ns: 0.95, ps: 0.95, gs: 0.7 }),
+        H(1, { x: 66, y: 4, w: 32, h: 63, plate: 'disc', plateColor: '#FFFFFF', tag: 'ซิกเนเจอร์', pbpos: 'tr', color: '#3B2314', pbColor: '#B5503A', font: 'mitr' }),
+        nb('countdown', { x: 66, y: 69, w: 32, h: 17, size: 2.6, boxColor: '#3B2314', color: '#F6D9A8', label: 'โปรวันนี้หมดใน', target: eod, endText: 'หมดเวลาโปรแล้ว', font: 'kanit' }),
+        nb('ticker', { x: 0, y: 94, w: 100, h: 6, bg: '#3B2314', color: '#F6D9A8', size: 2.2, text: 'เมนูใหม่ทุกสัปดาห์ • สั่งเครื่องดื่ม 2 แก้ว แถมเบเกอรี่ 1 ชิ้น • ขอบคุณที่มาอุดหนุน' })
+      ]);
+    }
+    if (id === 'cf-bucket') {
+      return mkS({ type: 'color', color: '#FFFFFF', color2: '#D71920', texture: 'awning', texSize: 1, vig: 18 }, [
+        nb('shape', { opacity: 100, x: 29.5, y: 7, w: 41, h: 86, color: '#FFFFFF', radius: 3, borderW: 0.5, borderColor: '#D71920' }),
+        nb('banner', { x: 32, y: 3, w: 36, h: 9, text: 'MEGA COMBO', fill: '#D71920', color: '#FFFFFF', size: 3, font: 'anton', ls: 0.08 }),
+        H(0, { x: 30.5, y: 13, w: 39, h: 66, plate: 'glow', plateColor: '#FFC72C', tag: 'ขายดีที่สุด', pbpos: 'br', pbSize: 3.2, color: '#2A1005', pbColor: '#D71920', nameSize: 3, font: 'mitr' }),
+        nb('text', { x: 31, y: 80, w: 38, h: 11, text: 'ชุดใหญ่ คุ้มที่สุด', size: 2.6, font: 'mitr', color: '#D71920' }),
+        nb('shape', { opacity: 100, x: 2.5, y: 6, w: 25, h: 42, color: '#FFFFFF', radius: 2, borderW: 0.35, borderColor: '#D71920' }),
+        H(1, { x: 2.5, y: 7, w: 25, h: 40, plate: 'disc', plateColor: '#FFE9B5', color: '#2A1005', nameSize: 2, pbSize: 1.8, pbColor: '#D71920', font: 'mitr' }),
+        nb('shape', { opacity: 100, x: 2.5, y: 52, w: 25, h: 42, color: '#FFFFFF', radius: 2, borderW: 0.35, borderColor: '#D71920' }),
+        H(2, { x: 2.5, y: 53, w: 25, h: 40, plate: 'disc', plateColor: '#FFE9B5', color: '#2A1005', nameSize: 2, pbSize: 1.8, pbColor: '#D71920', font: 'mitr' }),
+        nb('shape', { opacity: 100, x: 72.5, y: 6, w: 25, h: 42, color: '#FFFFFF', radius: 2, borderW: 0.35, borderColor: '#D71920' }),
+        H(3, { x: 72.5, y: 7, w: 25, h: 40, plate: 'disc', plateColor: '#FFE9B5', color: '#2A1005', nameSize: 2, pbSize: 1.8, pbColor: '#D71920', font: 'mitr' }),
+        nb('shape', { opacity: 100, x: 72.5, y: 52, w: 25, h: 42, color: '#FFFFFF', radius: 2, borderW: 0.35, borderColor: '#D71920' }),
+        H(4, { x: 72.5, y: 53, w: 25, h: 40, plate: 'disc', plateColor: '#FFE9B5', color: '#2A1005', nameSize: 2, pbSize: 1.8, pbColor: '#D71920', font: 'mitr' }),
+        nb('ticker', { x: 0, y: 94.5, w: 100, h: 5.5, bg: '#D71920', color: '#FFFFFF', size: 2.2, text: 'ร้อนๆ กรอบๆ ทุกชิ้น • สั่งชุดใหญ่คุ้มกว่า • ขอบคุณที่ไว้วางใจ' })
+      ]);
+    }
+    if (id === 'cf-chalk') {
+      return mkS({ type: 'color', color: '#1F2B25', texture: 'chalk', texSize: 1, vig: 42 }, [
+        nb('frame', { x: 1.2, y: 2.2, w: 97.6, h: 95.6, fstyle: 'double', fc: '#F3EFE0', fw: 0.25, fr: 1 }),
+        nb('curve', { x: 24, y: 3, w: 52, h: 20, text: brand.toUpperCase(), bend: 42, fs: 20, color: '#F6F1DF', font: 'charmonman', ls: 1, weight: 700 }),
+        nb('divider', { x: 30, y: 21.5, w: 40, h: 4, dstyle: 'ornament', orn: 'bean', color: '#F3EFE0', th: 0.3 }),
+        nb('heading', { x: 5, y: 26.5, w: 42, h: 6, text: 'เครื่องดื่ม', hstyle: 'dots', color: '#F6F1DF', lc: '#F3EFE0', size: 2.4, font: 'itim' }),
+        nb('menu', { x: 5, y: 34, w: 42, h: 58, title: '', layout: 'list', items: idr(0, 6, 'drink'), textColor: '#F6F1DF', priceColor: '#FFE08A', font: 'itim', gs: 1.4 }),
+        nb('heading', { x: 52, y: 26.5, w: 27, h: 6, text: 'เบเกอรี่', hstyle: 'dots', color: '#F6F1DF', lc: '#F3EFE0', size: 2.4, font: 'itim' }),
+        nb('menu', { x: 52, y: 34, w: 27, h: 40, title: '', layout: 'list', items: idr(0, 4, 'bakery'), textColor: '#F6F1DF', priceColor: '#FFE08A', font: 'itim', gs: 1.4 }),
+        H(0, { x: 80, y: 26, w: 17, h: 46, plate: 'none', ground: true, pbpos: 'tl', pbSize: 1.6, nameSize: 1.8, font: 'itim', tag: 'วันนี้' }),
+        nb('note', { x: 53, y: 77, w: 44, h: 16, text: 'เมนูพิเศษวันนี้\nสอบถามพนักงานได้เลย', paper: '#FFF3C4', color: '#3B2A1E', size: 1.9, font: 'itim' })
+      ]);
+    }
+    if (id === 'cf-bakery') {
+      return mkS({ type: 'color', color: '#F4EFEA', texture: 'marble', texSize: 1, vig: 8, fx: 'petals', fxCount: 8, fxSize: 1.8, fxSpeed: 2, fxOp: 60 }, [
+        nb('text', { x: 4, y: 3, w: 56, h: 13, text: brand, size: 5.4, font: 'charmonman', color: '#8A4B5C', align: 'left' }),
+        nb('divider', { x: 4, y: 16, w: 40, h: 4, dstyle: 'ornament', orn: 'wheat', color: '#C2547A', th: 0.3 }),
+        H(0, { x: 3, y: 21, w: 29, h: 66, plate: 'disc', plateColor: '#FFE3EC', plateColor2: '#F6BFD2', color: '#6B2D45', pbColor: '#C2547A', tag: 'อบสดใหม่', font: 'mitr' }),
+        H(1, { x: 34, y: 21, w: 29, h: 66, plate: 'disc', plateColor: '#FFF1D6', plateColor2: '#F2D49B', color: '#6B2D45', pbColor: '#C2547A', font: 'mitr' }),
+        nb('shape', { opacity: 100, x: 65, y: 5, w: 33, h: 72, color: '#FFFFFF', radius: 2, borderW: 0.25, borderColor: '#E9C6D2' }),
+        nb('menu', { x: 66, y: 6, w: 31, h: 70, title: 'ขนมแนะนำ', titleColor: '#8A4B5C', layout: 'grid', items: idr(0, 4, 'bakery'), cell: 'light', textColor: '#6B2D45', priceColor: '#C2547A', img3d: 'soft', font: 'kanit', pad: 0.5 }),
+        nb('banner', { x: 65, y: 80, w: 33, h: 10, text: 'อบสดใหม่ทุกเช้า', fill: '#C2547A', color: '#FFFFFF', size: 2.4, font: 'mitr' })
+      ]);
+    }
+    if (id === 'cf-combo') {
+      return mkS({ type: 'gradient', color: '#1F1F22', color2: '#080809', angle: 165, pattern: 'diagonal', patColor: '#FFFFFF', patOp: 3, patSize: 4, vig: 35 }, [
+        nb('banner', { x: 3, y: 3, w: 34, h: 9.5, text: 'COMBO DEALS', fill: '#FFC72C', color: '#1F1F22', size: 3.2, font: 'anton', ls: 0.08 }),
+        H(0, { x: 2, y: 14, w: 31, h: 50, plate: 'glow', plateColor: '#FFC72C', pbColor: '#FFC72C', pbText: '#1F1F22', tag: 'COMBO 1', pbSize: 2.8, font: 'mitr' }),
+        H(1, { x: 34.5, y: 14, w: 31, h: 50, plate: 'glow', plateColor: '#FF6B35', pbColor: '#FFC72C', pbText: '#1F1F22', tag: 'COMBO 2', pbSize: 2.8, font: 'mitr' }),
+        H(2, { x: 67, y: 14, w: 31, h: 50, plate: 'glow', plateColor: '#E11D48', pbColor: '#FFC72C', pbText: '#1F1F22', tag: 'COMBO 3', pbSize: 2.8, font: 'mitr' }),
+        nb('heading', { x: 3, y: 66, w: 30, h: 5.5, text: 'Value Menu', hstyle: 'bar', lc: '#FFC72C', color: '#FFFFFF', size: 2.2, font: 'mitr' }),
+        nb('menu', { x: 3, y: 73, w: 46, h: 20, title: '', layout: 'list', items: idr(0, 4), textColor: '#FFFFFF', priceColor: '#FFC72C', font: 'kanit', ns: 0.85, ps: 0.85, gs: 0.8 }),
+        nb('menu', { x: 52, y: 73, w: 45, h: 20, title: '', layout: 'list', items: idr(4, 8), textColor: '#FFFFFF', priceColor: '#FFC72C', font: 'kanit', ns: 0.85, ps: 0.85, gs: 0.8 }),
+        nb('ticker', { x: 0, y: 94, w: 100, h: 6, bg: '#FFC72C', color: '#1F1F22', size: 2.4, text: 'สั่งชุดคอมโบคุ้มกว่า • เติมน้ำฟรี • ขอบคุณที่มาอุดหนุน' })
+      ]);
+    }
+    if (id === 'cf-thai') {
+      return mkS({ type: 'color', color: '#6B2D1F', texture: 'brick', texSize: 1, vig: 62, fx: 'embers', fxCount: 14, fxSize: 1.3, fxSpeed: 3, fxOp: 70 }, [
+        nb('glow', { x: 8, y: -12, w: 84, h: 52, color: '#FF8A3D', op: 38, pulse: true, speed: 1 }),
+        nb('banner', { x: 3, y: 3, w: 34, h: 10, text: 'ครัวไทยยามค่ำ', fill: '#C8102E', color: '#FFE08A', size: 2.8, font: 'chonburi' }),
+        H(0, { x: 2, y: 15, w: 23.5, h: 52, plate: 'ring', plateColor: '#E2B867', pbColor: '#C8102E', pbText: '#FFE08A', pbadge: 'circle', font: 'mitr' }),
+        H(1, { x: 26, y: 15, w: 23.5, h: 52, plate: 'ring', plateColor: '#E2B867', pbColor: '#C8102E', pbText: '#FFE08A', pbadge: 'circle', font: 'mitr' }),
+        H(2, { x: 50, y: 15, w: 23.5, h: 52, plate: 'ring', plateColor: '#E2B867', pbColor: '#C8102E', pbText: '#FFE08A', pbadge: 'circle', font: 'mitr' }),
+        nb('menu', { x: 75, y: 4, w: 23, h: 64, title: 'อันดับขายดี', titleColor: '#FFE08A', layout: 'ranked', items: idr(0, 6), accent: '#FFB347', textColor: '#FFF3E0', priceColor: '#FFE066', font: 'kanit', pad: 0.4 }),
+        nb('hours', { x: 3, y: 71, w: 44, h: 24, size: 1.3, color: '#FFF3E0', accent: '#FFE066', bg: '#000000', bgOp: 40, open: '17:00', close: '02:00' }),
+        nb('card', { x: 50, y: 71, w: 48, h: 24, title: 'โปรคืนนี้', text: 'สั่งครบ 300 บาท\nแถมน้ำเปล่า 1 ขวด', bg: '#000000', bgOp: 50, color: '#FFF3E0', tcolor: '#FFE066', acc: '#FF8A3D', cbc: '#FF8A3D', size: 1.7, font: 'mitr' })
+      ]);
+    }
+    if (id === 'cf-matcha') {
+      return mkS({ type: 'color', color: '#E6EFDF', texture: 'terrazzo', texSize: 1, vig: 8, fx: 'leaves', fxCount: 7, fxSize: 2.2, fxSpeed: 2, fxOp: 55 }, [
+        nb('text', { x: 4, y: 3, w: 56, h: 12, text: 'Matcha & Brunch', size: 5, font: 'mitr', color: '#2F5D3A', align: 'left' }),
+        H(0, { x: 3, y: 16, w: 36, h: 74, plate: 'ring', plateColor: '#5E9B6B', fit: 'circle', color: '#2B4A34', pbColor: '#2F5D3A', pbadge: 'circle', tag: 'เมนูแนะนำ', font: 'mitr' }),
+        nb('shape', { opacity: 100, x: 41, y: 16, w: 57, h: 60, color: '#FFFFFF', radius: 2, borderW: 0.25, borderColor: '#BCD3B5' }),
+        nb('menu', { x: 42, y: 17, w: 55, h: 58, title: '', layout: 'grid', items: idr(0, 6), cell: 'light', textColor: '#2B4A34', priceColor: '#2F7D4F', img3d: 'plate', font: 'kanit', pad: 0.5 }),
+        nb('wifi', { x: 41, y: 79, w: 28, h: 16, size: 1.2, accent: '#2F7D4F', ssid: wifiName, pass: '12345678' }),
+        nb('card', { x: 71, y: 79, w: 27, h: 16, title: 'โปรวันนี้', text: 'มัทฉะ + เค้ก\nลด 15%', bg: '#FFFFFF', bgOp: 90, color: '#2B4A34', tcolor: '#2F7D4F', acc: '#2F7D4F', cbc: '#2F7D4F', size: 1.5, font: 'kanit' })
+      ]);
+    }
+    if (id === 'splitmenu') {
+      return mkS({ type: 'gradient', color: '#3B2314', color2: '#1B0F08', angle: 160, pattern: 'dots', patColor: '#FFFFFF', patOp: 4, patSize: 3, vig: 40, fx: 'beans', fxCount: 8, fxSize: 2.4, fxSpeed: 3, fxOp: 45 }, [
+        nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'double', fc: '#C8924B', fw: 0.28, fr: 1.4 }),
+        nb('logo', { x: 3, y: 4, w: 18, h: 14, size: 3.4, color: '#F6D9A8' }),
+        nb('video', { x: 3, y: 21, w: 36, h: 62, radius: 1.6, vfit: 'cover' }),
+        nb('heading', { x: 42, y: 5, w: 54, h: 7, text: 'เครื่องดื่ม', hstyle: 'pill', lc: '#F2C98A', size: 2.2, font: 'mitr' }),
+        nb('menu', { x: 42, y: 13, w: 54, h: 36, title: '', layout: 'grid', items: ids(6, 'drink'), cell: 'dark', textColor: '#FFFFFF', priceColor: '#F6D9A8' }),
+        nb('heading', { x: 42, y: 51, w: 54, h: 7, text: 'เบเกอรี่', hstyle: 'pill', lc: '#F2C98A', size: 2.2, font: 'mitr' }),
+        nb('menu', { x: 42, y: 59, w: 54, h: 27, title: '', layout: 'grid', items: ids(4, 'bakery'), cell: 'dark', textColor: '#FFFFFF', priceColor: '#F6D9A8' }),
+        nb('ticker', { x: 0, y: 91, w: 100, h: 7, bg: '#C8924B', color: '#2B170D', text: 'ยินดีต้อนรับ • สั่งเมนูแนะนำวันนี้ • ขอบคุณที่มาอุดหนุน' })
+      ]);
+    }
+    if (id === 'sakura') {
+      return mkS({ type: 'gradient', color: '#FFE4EE', color2: '#FFC2D9', angle: 160, pattern: 'dots', patColor: '#FFFFFF', patOp: 25, patSize: 3, vig: 8, fx: 'petals', fxCount: 18, fxSize: 2.2, fxSpeed: 3, fxOp: 85 }, [
+        nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'stitch', fc: '#E88AA8', fw: 0.3, fr: 2 }),
+        nb('text', { x: 4, y: 4, w: 50, h: 14, text: 'Sakura Café', size: 6.2, font: 'charmonman', color: '#B5446E', align: 'left', tshadow: 'soft' }),
+        nb('divider', { x: 4, y: 19, w: 44, h: 5, dstyle: 'ornament', orn: 'daisy', color: '#E88AA8', th: 0.3 }),
+        nb('menu', { x: 4, y: 26, w: 62, h: 62, title: 'เมนูแนะนำ', titleColor: '#B5446E', layout: 'grid', items: ids(6), cell: 'light', textColor: '#6B2D45', priceColor: '#B5446E' }),
+        nb('hang', { x: 70, y: 4, w: 26, h: 36, board: '#E88AA8', color: '#FFFFFF', rope: '#9A4A66', text: 'ขนมใหม่\nทุกวัน', size: 2.4, font: 'mali' }),
+        nb('card', { x: 70, y: 46, w: 26, h: 26, title: 'โปรวันนี้', text: 'เครื่องดื่ม 2 แก้ว\nแถมคุกกี้ 1 ชิ้น', bg: '#FFFFFF', bgOp: 85, color: '#6B2D45', tcolor: '#B5446E', acc: '#B5446E', cbc: '#E88AA8', size: 1.7, font: 'mali' }),
+        nb('wifi', { x: 70, y: 76, w: 26, h: 16, size: 1.2, accent: '#B5446E', ssid: wifiName, pass: '12345678' })
+      ]);
+    }
+    if (id === 'boba') {
+      return mkS({ type: 'gradient', color: '#FFD86B', color2: '#FF9F5A', angle: 150, pattern: 'dots', patColor: '#FFFFFF', patOp: 14, patSize: 2.4, vig: 10, fx: 'bubbles', fxCount: 16, fxSize: 3, fxSpeed: 4, fxOp: 80 }, [
+        nb('text', { x: 4, y: 3, w: 55, h: 16, text: 'BOBA POP!', size: 8, font: 'anton', color: '#FFFFFF', oc: '#7A3B12', ow: 0.28, tshadow: 'hard', tsc: '#7A3B12', align: 'left', anim: 'popIn', animSpeed: 0.9 }),
+        nb('banner', { x: 4, y: 21, w: 40, h: 9, text: 'ชานมไข่มุกต้นตำรับ', fill: '#7A3B12', size: 2.2, font: 'mitr' }),
+        nb('menu', { x: 4, y: 33, w: 62, h: 55, title: '', layout: 'grid', items: ids(6, 'drink'), cell: 'light', textColor: '#5A2D0C', priceColor: '#C2410C' }),
+        nb('badge', { x: 72, y: 6, w: 24, h: sqr(24), kind: 'burst', text: '1 แถม 1', fill: '#E11D48', color: '#FFFFFF', font: 'chonburi', size: 3.4, anim: 'pulse', animSpeed: 1.1, rot: 8 }),
+        nb('arrow', { x: 62, y: 40, w: 12, h: 12, astyle: 'curve', color: '#7A3B12', th: 0.9, rot: 20 }),
+        nb('sticker', { x: 74, y: 40, w: 20, h: sqr(20), emoji: 'takeaway', anim: 'float', animSpeed: 2.4 }),
+        nb('ticker', { x: 0, y: 91, w: 100, h: 7, bg: '#7A3B12', text: 'ไข่มุกเคี้ยวหนึบ • หวานน้อยได้ • สั่งผ่าน LINE ได้เลย' })
+      ]);
+    }
+    if (id === 'bistro') {
+      return mkS({ type: 'gradient', color: '#14352A', color2: '#08150F', angle: 165, pattern: 'diagonal', patColor: '#FFFFFF', patOp: 4, patSize: 3, vig: 45, fx: 'sparkle', fxCount: 10, fxSize: 1.6, fxSpeed: 3, fxOp: 55 }, [
+        nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'ornate', fc: '#D9B26A', fw: 0.28, fr: 1.2 }),
+        nb('curve', { x: 20, y: 3, w: 60, h: 28, text: brand.toUpperCase(), bend: 45, fs: 26, color: '#E7C47E', font: 'charmonman', ls: 1, weight: 700 }),
+        nb('divider', { x: 30, y: 27, w: 40, h: 5, dstyle: 'ornament', orn: 'wheat', color: '#D9B26A', th: 0.3 }),
+        nb('menu', { x: 5, y: 33, w: 58, h: 56, title: 'Chef\'s Selection', titleColor: '#E7C47E', layout: 'ranked', items: ids(6), accent: '#D9B26A', textColor: '#F6EEDC', priceColor: '#E7C47E' }),
+        nb('card', { x: 67, y: 33, w: 28, h: 28, title: 'Signature', text: 'เมนูแนะนำของเชฟ\nเสิร์ฟพร้อมสลัดสด', bg: '#1B1109', bgOp: 85, color: '#F6E7CB', tcolor: '#F2C98A', acc: '#F2C98A', cbc: '#F2C98A', size: 1.6, font: 'trirong' }),
+        nb('hours', { x: 67, y: 64, w: 28, h: 25, size: 1.3, color: '#F6EEDC', accent: '#E7C47E', bg: '#000000', bgOp: 35 })
+      ]);
+    }
+    if (id === 'happyhour') {
+      return mkS({ type: 'gradient', color: '#2A0F5C', color2: '#0B0620', angle: 160, pattern: 'rays', patColor: '#FFFFFF', patOp: 6, patSize: 6, patSpin: true, vig: 45, fx: 'stars', fxCount: 18, fxSize: 1.6, fxSpeed: 3, fxOp: 80 }, [
+        nb('glow', { x: 20, y: -10, w: 60, h: 55, color: '#F472B6', op: 40, pulse: true, speed: 1 }),
+        nb('text', { x: 4, y: 4, w: 60, h: 18, text: 'HAPPY HOUR', size: 8.4, font: 'anton', color: '#FDE68A', align: 'left', ls: 0.1, tshadow: 'neon', tsc: '#F472B6', anim: 'glowpulse', animSpeed: 2 }),
+        nb('heading', { x: 4, y: 23, w: 56, h: 6, text: 'ทุกวัน 17:00 - 19:00 น.', hstyle: 'both', color: '#FFFFFF', lc: '#F472B6', size: 2.2, font: 'mitr' }),
+        nb('menu', { x: 4, y: 32, w: 58, h: 56, title: 'เครื่องดื่มลดพิเศษ', titleColor: '#F9A8D4', layout: 'grid', items: ids(6, 'drink'), cell: 'dark', textColor: '#FFFFFF', priceColor: '#FDE68A' }),
+        nb('badge', { x: 70, y: 6, w: 25, h: sqr(25), kind: 'burst', text: 'ลด\n50%', fill: '#FDE68A', color: '#BE123C', font: 'chonburi', size: 4.2, anim: 'pulse', animSpeed: 1.1, rot: 10 }),
+        nb('countdown', { x: 66, y: 40, w: 30, h: 28, size: 3, boxColor: '#1E1038', label: 'โปรหมดเวลาใน' }),
+        nb('ticker', { x: 0, y: 91, w: 100, h: 7, bg: '#BE123C', text: 'ค็อกเทลแก้วที่ 2 ลด 50% • สั่งก่อนหมดเวลา • ขอบคุณที่มาอุดหนุน' })
+      ]);
+    }
+    if (id === 'grandopen') {
+      return mkS({ type: 'gradient', color: '#FF6A3D', color2: '#C2185B', angle: 140, pattern: 'rays', patColor: '#FFFFFF', patOp: 10, patSize: 6, patSpin: true, vig: 30, fx: 'confetti', fxCount: 28, fxSize: 1.8, fxSpeed: 4, fxOp: 90 }, [
+        nb('frame', { x: 0.8, y: 1.4, w: 98.4, h: 97.2, fstyle: 'bulbs', fc: '#FFE08A', fw: 0.3, fr: 1 }),
+        nb('text', { x: 6, y: 8, w: 88, h: 24, text: 'GRAND OPENING', size: 9, font: 'anton', color: '#FFE600', oc: '#7A0F2E', ow: 0.3, tshadow: 'hard', tsc: '#4A0A1D', ls: 0.06, anim: 'popIn', animSpeed: 0.9 }),
+        nb('banner', { x: 24, y: 36, w: 52, h: 12, text: 'เปิดร้านใหม่ วันนี้เป็นวันแรก!', fill: '#4A0A1D', color: '#FFE600', size: 2.6, font: 'mitr' }),
+        nb('text', { x: 8, y: 52, w: 56, h: 22, text: 'รับส่วนลด 20%\nทุกเมนู 7 วันแรก', size: 4, font: 'mitr', color: '#FFFFFF', align: 'left', lh: 1.25, tshadow: 'soft' }),
+        nb('qr', { x: 70, y: 50, w: 20, h: sqr(20), label: 'สแกนเพิ่มเพื่อน' }),
+        nb('clock', { x: 66, y: 78, w: 30, h: 10, size: 3, mode: 'both' }),
+        nb('ticker', { x: 0, y: 91, w: 100, h: 7, bg: '#4A0A1D', text: 'ยินดีต้อนรับสู่ร้านใหม่ • มาลองกันเลย • ขอบคุณที่มาร่วมงานเปิดร้าน' })
+      ]);
+    }
+    if (id === 'vintage') {
+      return mkS({ type: 'gradient', color: '#EAD7B0', color2: '#CDB27F', angle: 170, pattern: 'dots', patColor: '#7A5A2B', patOp: 8, patSize: 2, vig: 40 }, [
+        nb('frame', { x: 1.5, y: 2.5, w: 97, h: 95, fstyle: 'double', fc: '#6B4A25', fw: 0.3, fr: 0.6 }),
+        nb('text', { x: 4, y: 5, w: 58, h: 16, text: brand, size: 6, font: 'charmonman', color: '#4A2F14', align: 'left', tshadow: 'none' }),
+        nb('divider', { x: 4, y: 22, w: 56, h: 5, dstyle: 'ornament', orn: 'bean', color: '#6B4A25', th: 0.3 }),
+        nb('menu', { x: 4, y: 28, w: 58, h: 62, title: 'รายการอาหารและเครื่องดื่ม', titleColor: '#4A2F14', layout: 'ranked', items: ids(6), accent: '#6B4A25', textColor: '#3B2A1E', priceColor: '#8A3B12' }),
+        nb('seal', { x: 70, y: 6, w: 22, h: sqr(22), text: 'FRESH ROASTED • HAND MADE', fill: '#6B4A25', color: '#EAD7B0' }),
+        nb('note', { x: 68, y: 40, w: 26, h: 30, text: 'เมนูพิเศษวันนี้\nลาเต้เย็น 65.-\nเค้กชิ้นละ 59.-', paper: '#FFF3C4', color: '#4A3B12', size: 1.9, font: 'itim' }),
+        nb('hours', { x: 68, y: 73, w: 26, h: 18, size: 1.1, color: '#3B2A1E', accent: '#8A3B12', bg: '#FFF3C4', bgOp: 80 })
+      ]);
+    }
+    if (id === 'videofull') {
+      return mkS({ type: 'color', color: '#000000' }, [
+        nb('video', { x: 0, y: 0, w: 100, h: 100, radius: 0, vfit: 'cover' }),
+        nb('glass', { x: 2, y: 3, w: 26, h: 13, radius: 1.6, tint: '#000000', tintOp: 35 }),
+        nb('logo', { x: 3, y: 4, w: 24, h: 11, size: 3.2, color: '#FFFFFF' }),
+        nb('clock', { x: 70, y: 3, w: 27, h: 10, mode: 'both', size: 3.4, tshadow: 'soft' }),
+        nb('ticker', { x: 0, y: 91, w: 100, h: 8, bg: '#111111', size: 3, text: 'ยินดีต้อนรับ • เมนูแนะนำวันนี้ • ขอบคุณที่มาอุดหนุน' })
+      ]);
+    }
+    if (id === 'nightmarket') {
+      return mkS({ type: 'gradient', color: '#2A1206', color2: '#0F0602', angle: 170, vig: 55, fx: 'embers', fxCount: 16, fxSize: 1.4, fxSpeed: 3, fxOp: 75 }, [
+        nb('glow', { x: 10, y: -15, w: 80, h: 60, color: '#FF8A3D', op: 40, pulse: true, speed: 1 }),
+        nb('banner', { x: 4, y: 4, w: 46, h: 13, text: 'STREET FOOD NIGHT', fill: '#D90429', color: '#FFE600', size: 2.6, font: 'chonburi' }),
+        nb('menu', { x: 4, y: 20, w: 60, h: 68, title: '', layout: 'ranked', items: ids(6), accent: '#FFB347', textColor: '#FFF3E0', priceColor: '#FFE066' }),
+        nb('sticker', { x: 68, y: 8, w: 14, h: sqr(14), emoji: 'drumstick', anim: 'float', animSpeed: 2.4 }),
+        nb('sticker', { x: 83, y: 12, w: 12, h: sqr(12), emoji: 'ramen', anim: 'bounce', animSpeed: 1.2 }),
+        nb('card', { x: 68, y: 34, w: 28, h: 30, title: 'โปรคืนนี้', text: 'สั่งครบ 200.-\nแถมน้ำเปล่า 1 ขวด', bg: '#000000', bgOp: 55, color: '#FFF3E0', tcolor: '#FFE066', acc: '#FF8A3D', cbc: '#FF8A3D', size: 1.7, font: 'mitr' }),
+        nb('hours', { x: 68, y: 68, w: 28, h: 22, size: 1.2, color: '#FFF3E0', accent: '#FFE066', bg: '#000000', bgOp: 45, open: '17:00', close: '02:00' })
+      ]);
+    }
     if (id === 'minimal') {
       return mkS({ type: 'gradient', color: '#FFFFFF', color2: '#EFEAE2', angle: 170, vig: 0 }, [
         nb('heading', { x: 6, y: 5, w: 40, h: 8, text: 'TODAY ON THE MENU', hstyle: 'bar', color: '#2B2B2B', lc: '#C8924B', size: 2.4, font: 'prompt', ls: 0.12 }),
@@ -546,7 +848,7 @@
       s.blocks.unshift(nb('glass', { x: 6, y: 24, w: 88, h: 42, radius: 2.5, tint: '#FFFFFF', tintOp: 10 }));
       s.blocks.unshift(nb('glow', { x: 25, y: 10, w: 50, h: 70, color: '#4FD1E8', op: 30 }));
       s.blocks.unshift(nb('frame', { x: 1.5, y: 2.5, w: 97, h: 95, fstyle: 'corners', fc: '#F6D9A8', fw: 0.35, flen: 6, fr: 1.2 }));
-      s.blocks.push(nb('wifi', { x: 25, y: 70, w: 50, h: 19, size: 1.6, ssid: 'LaDaCafe', pass: '12345678', qr: false }));
+      s.blocks.push(nb('wifi', { x: 25, y: 70, w: 50, h: 19, size: 1.6, ssid: ((ctx && ctx.store && (ctx.store.brandMain || ctx.store.name)) || 'MyCafe').replace(/[^A-Za-z0-9_-]/g, '') || 'MyCafe', pass: '12345678', qr: false }));
     } else if (id === 'menuboard') {
       s.bg.fx = 'sparkle'; s.bg.fxCount = 8; s.bg.fxSize = 1.6; s.bg.fxSpeed = 3; s.bg.fxOp = 50;
       s.blocks.unshift(nb('frame', { x: 1.2, y: 2.1, w: 97.6, h: 95.8, fstyle: 'ornate', fc: '#FFD27A', fw: 0.28, fr: 1.2 }));
@@ -692,6 +994,7 @@
   }
 
   /* ---------- วาดแต่ละชนิดบล็อก ---------- */
+  const BURST_POLY = (() => { const pts = []; for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r = i % 2 ? 42 : 50; pts.push((50 + r * Math.cos(a)).toFixed(1) + '% ' + (50 + r * Math.sin(a)).toFixed(1) + '%'); } return 'polygon(' + pts.join(',') + ')'; })();
   const fillers = {
     text(inn, b, ctx) {
       inn.style.justifyContent = jc(b.align); inn.style.alignItems = ai(b.valign);
@@ -874,6 +1177,110 @@
         boxes.m.textContent = p(Math.floor(diff / 60)); boxes.s.textContent = p(diff % 60);
       };
       tick(); if (ctx.timers) ctx.timers.push(setInterval(tick, 1000));
+    },
+    shelf(inn, b, ctx) {
+      inn.classList.add('shf-in'); inn.style.fontFamily = FONTS[b.font] || FONTS.prompt; inn.style.fontSize = U(1.4);
+      const map = {}; (ctx.products || []).forEach(p => { map[p.id] = p; });
+      let items = (b.items || []).map(id => map[id]).filter(Boolean); if (!items.length) items = (ctx.products || []).slice(0, 4);
+      if (!items.length && !ctx.live) { const ph = mk('div', 'cb-placeholder'); ph.textContent = 'ยังไม่มีสินค้า — เพิ่มที่หน้าเมนู'; inn.appendChild(ph); return; }
+      const row = mk('div', 'shf-row');
+      items.slice(0, 6).forEach(p => {
+        const c = mk('div', 'shf-cell'), pic = mk('div', 'shf-pic');
+        if (b.plate !== 'none') { const pl = mk('div', 'hero-plate hp-' + (b.plate || 'disc')); pl.style.setProperty('--pc', safeColor(b.plateColor, '#FFFFFF')); pl.style.setProperty('--pc2', safeColor(b.plateColor2, '#D9D2C5')); pic.appendChild(pl); } else pic.appendChild(mk('div', 'hero-ground'));
+        const im = mk('div', 'hero-pic'); im.style.transform = `rotate(${num(b.tilt, -4)}deg)`;
+        const url = productImageUrl(p);
+        const fb = () => { im.innerHTML = p.type === 'bakery' ? ICON_CAKE : ICON_CUP; im.style.color = safeColor(b.iconColor, '#C8924B'); };
+        if (url) { const g = document.createElement('img'); g.alt = ''; g.src = url; if (b.fit === 'circle') g.className = 'hero-circ'; g.addEventListener('error', () => { g.remove(); fb(); }, { once: true }); im.appendChild(g); } else fb();
+        pic.appendChild(im); c.appendChild(pic);
+        const nm = mk('div', 'shf-nm'); nm.textContent = p.name || ''; nm.style.fontSize = U(num(b.nameSize, 1.6)); nm.style.color = safeColor(b.color, '#FFFFFF'); c.appendChild(nm);
+        if (b.showPrice !== false && p.price) { const pr = mk('div', 'shf-pr'); pr.textContent = p.price; pr.style.fontSize = U(num(b.nameSize, 1.6) * 1.1); pr.style.color = safeColor(b.priceColor, '#FFD27A'); c.appendChild(pr); }
+        row.appendChild(c);
+      });
+      inn.appendChild(row);
+      if (b.plank !== false) { const pk = mk('div', 'shf-plank'); pk.style.setProperty('--wc', safeColor(b.plankColor, '#8A5A33')); inn.appendChild(pk); }
+    },
+    combo(inn, b, ctx) {
+      inn.classList.add('cmb-in'); inn.style.fontFamily = FONTS[b.font] || FONTS.prompt;
+      const acc = safeColor(b.acc, '#C8924B'), size = num(b.size, 2.4);
+      inn.style.setProperty('--acc', acc); inn.style.background = safeColor(b.bg, '#FFFFFF'); inn.style.color = safeColor(b.color, '#2B1B10');
+      inn.style.borderRadius = U(num(b.radius, 2)); inn.style.border = `${U(0.3)} solid ${acc}`;
+      const hd = mk('div', 'cmb-head'); hd.textContent = b.title || ''; hd.style.background = acc; hd.style.color = safeColor(b.headColor, '#FFFFFF'); hd.style.fontSize = U(size);
+      if (b.tag) { const tg = mk('div', 'cmb-tag'); tg.textContent = b.tag; hd.appendChild(tg); }
+      inn.appendChild(hd);
+      const body = mk('div', 'cmb-body'); body.style.fontSize = U(size * 0.62);
+      String(b.text || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(s => { const l = mk('div', 'cmb-line'); l.textContent = s; body.appendChild(l); });
+      const p = (ctx.products || []).find(x => String(x.id) === String(b.pid)); const url = p ? productImageUrl(p) : '';
+      if (url) { const w = mk('div', 'cmb-pic'); const g = document.createElement('img'); g.alt = ''; g.src = url; g.addEventListener('error', () => w.remove(), { once: true }); w.appendChild(g); body.appendChild(w); }
+      inn.appendChild(body);
+      const ft = mk('div', 'cmb-foot');
+      if (b.oldPrice) { const o = mk('span', 'cmb-old'); o.textContent = b.oldPrice; o.style.fontSize = U(size * 0.7); ft.appendChild(o); }
+      const pr = mk('span', 'cmb-pr'); pr.textContent = b.price || ''; pr.style.fontSize = U(size * 1.5); pr.style.color = safeColor(b.priceColor, '#C2410C'); ft.appendChild(pr);
+      if (b.save) { const s = mk('span', 'cmb-save'); s.textContent = b.save; s.style.fontSize = U(size * 0.6); ft.appendChild(s); }
+      inn.appendChild(ft);
+    },
+    pricetag(inn, b) {
+      inn.classList.add('ptg-in'); inn.style.fontFamily = FONTS[b.font] || FONTS.prompt;
+      inn.style.filter = 'drop-shadow(0 .35em .5em rgba(0,0,0,.4))';
+      const sh = mk('div', 'ptg-sh ' + (['tag', 'ribbon', 'circle', 'sign'].includes(b.shape) ? b.shape : 'tag'));
+      sh.style.background = safeColor(b.fill, '#E11D48'); sh.style.color = safeColor(b.color, '#FFFFFF');
+      [['ptg-lab', b.label], ['ptg-pr', b.price], ['ptg-un', b.unit]].forEach(([c, v]) => { if (v) { const e = mk('div', c); e.textContent = v; sh.appendChild(e); } });
+      inn.appendChild(sh);
+    },
+    tabs(inn, b, ctx) {
+      inn.style.fontFamily = FONTS[b.font] || FONTS.prompt;
+      const names = String(b.text || '').split(/[|\n]/).map(s => s.trim()).filter(Boolean);
+      const row = mk('div', 'tbs-row'); row.style.justifyContent = jc(b.align);
+      const col = safeColor(b.color, '#FFFFFF'), acc = safeColor(b.acc, '#C8924B'), act = safeColor(b.actColor, '#2B1B10'), st = b.style || 'pill';
+      const els = names.map(n => { const e = mk('div', 'tbs-t'); e.textContent = n; e.style.fontSize = U(num(b.size, 2)); row.appendChild(e); return e; });
+      const setA = (i) => els.forEach((e, k) => {
+        const on = k === i;
+        e.style.borderRadius = st === 'box' ? U(0.4) : st === 'pill' ? '999px' : '0';
+        e.style.background = st === 'line' ? 'transparent' : on ? acc : rgba(col, 0.12);
+        e.style.color = st === 'line' ? (on ? acc : col) : on ? act : col;
+        e.style.borderBottom = st === 'line' ? `${U(0.35)} solid ${on ? acc : 'transparent'}` : 'none';
+        e.style.transform = on ? 'scale(1.06)' : 'none';
+      });
+      let i = Math.max(0, Math.min(names.length - 1, Math.round(num(b.active, 0)))); setA(i);
+      if (b.auto !== false && ctx.live && names.length > 1 && ctx.timers) ctx.timers.push(setInterval(() => { i = (i + 1) % names.length; setA(i); }, Math.max(1, num(b.interval, 4)) * 1000));
+      inn.appendChild(row);
+    },
+    legend(inn, b) {
+      inn.style.fontFamily = FONTS[b.font] || FONTS.prompt;
+      const row = mk('div', 'lgd-row'); row.style.justifyContent = jc(b.align);
+      String(b.text || '').split(/[|\n]/).map(s => s.trim()).filter(Boolean).forEach(s => {
+        const c = mk('span', 'lgd-c'); c.textContent = s; c.style.fontSize = U(num(b.size, 1.5)); c.style.color = safeColor(b.color, '#FFFFFF'); c.style.background = rgba(safeColor(b.chip, '#FFFFFF'), num(b.chipOp, 14) / 100); row.appendChild(c);
+      });
+      inn.appendChild(row);
+    },
+    hero(inn, b, ctx) {
+      inn.classList.add('cb-hero-in', 'hero-' + (b.hlay === 'h' ? 'h' : 'v'));
+      inn.style.fontFamily = FONTS[b.font] || FONTS.prompt; inn.style.fontSize = U(1.6); inn.style.color = safeColor(b.color, '#FFFFFF');
+      const prods = ctx.products || [];
+      const p = prods.find(x => String(x.id) === String(b.pid)) || prods[0] || null;
+      const name = b.name || (p && p.name) || 'ชื่อเมนู', price = b.price || (p && p.price) || '', desc = b.desc || (p && p.desc) || '';
+      const stage = mk('div', 'hero-stage');
+      if (b.plate !== 'none') { const pl = mk('div', 'hero-plate hp-' + (b.plate || 'disc')); pl.style.setProperty('--pc', safeColor(b.plateColor, '#FFFFFF')); pl.style.setProperty('--pc2', safeColor(b.plateColor2, '#D9D2C5')); stage.appendChild(pl); }
+      if (b.plate === 'none' || b.ground) stage.appendChild(mk('div', 'hero-ground'));
+      const pic = mk('div', 'hero-pic'); pic.style.transform = `scale(${num(b.pscale, 1)}) rotate(${num(b.tilt, 0)}deg)`;
+      const url = p ? productImageUrl(p) : '';
+      const fb = () => { pic.innerHTML = (p && p.type === 'bakery') ? ICON_CAKE : ICON_CUP; pic.style.color = safeColor(b.iconColor, '#C8924B'); };
+      if (url) { const im = document.createElement('img'); im.alt = ''; im.src = url; if (b.fit === 'circle') im.className = 'hero-circ'; im.addEventListener('error', () => { im.remove(); fb(); }, { once: true }); pic.appendChild(im); } else fb();
+      stage.appendChild(pic);
+      if (b.showPrice !== false && price) {
+        const kind = b.pbadge || 'burst', pb = mk('div', 'hero-price hpb-' + kind); pb.textContent = price;
+        pb.style.background = safeColor(b.pbColor, '#E11D48'); pb.style.color = safeColor(b.pbText, '#FFFFFF'); pb.style.fontSize = U(num(b.pbSize, 2.2));
+        if (kind === 'burst') pb.style.clipPath = BURST_POLY;
+        const pos = b.pbpos || 'tr'; pb.style[pos[0] === 't' ? 'top' : 'bottom'] = '2%'; pb.style[pos[1] === 'l' ? 'left' : 'right'] = '2%';
+        pb.style.transform = `rotate(${pos[1] === 'l' ? -8 : 8}deg)`; stage.appendChild(pb);
+      }
+      if (b.tag) { const tg = mk('div', 'hero-tag'); tg.textContent = b.tag; tg.style.background = safeColor(b.tagColor, '#FFD54A'); tg.style.color = safeColor(b.tagText, '#3A1D00'); tg.style.fontSize = U(1.4); stage.appendChild(tg); }
+      inn.appendChild(stage);
+      if (b.showName !== false) {
+        const tx = mk('div', 'hero-text'); const nm = mk('div', 'hero-name'); nm.textContent = name; nm.style.fontSize = U(num(b.nameSize, 2.4)); tx.appendChild(nm);
+        if (b.showDesc !== false && desc) { const d = mk('div', 'hero-desc'); d.textContent = desc; d.style.fontSize = U(num(b.nameSize, 2.4) * .55); tx.appendChild(d); }
+        if (b.cal) { const c = mk('div', 'hero-cal'); c.textContent = b.cal; c.style.fontSize = U(num(b.nameSize, 2.4) * .5); tx.appendChild(c); }
+        inn.appendChild(tx);
+      }
     },
     slideshow(inn, b, ctx) {
       inn.style.borderRadius = U(b.radius);
@@ -1060,6 +1467,12 @@
   /* ---------- พื้นหลังเคลื่อนไหว (อนุภาคลอย) ---------- */
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const FX_DEFS = {
+    snow: { mode: 'fall', base: 70, soft: true, svg: () => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><circle cx="50" cy="50" r="40" fill="#FFFFFF"/></svg>` },
+    confetti: { mode: 'fall', base: 60, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><rect x="28" y="10" width="44" height="80" rx="6" fill="${['#FF5C8A', '#FFD93D', '#4FD1E8', '#7BDC6C', '#B58CFF'][i % 5]}"/></svg>` },
+    petals: { mode: 'fall', base: 90, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><path d="M50 6 C88 28 84 76 50 94 C16 76 12 28 50 6Z" fill="${['#FFC9DC', '#FFB0CB', '#FFE0EC'][i % 3]}"/></svg>` },
+    embers: { mode: 'rise', base: 55, soft: true, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><circle cx="50" cy="50" r="36" fill="${['#FFB347', '#FF7A00', '#FFD27A'][i % 3]}"/></svg>` },
+    stars: { mode: 'twinkle', base: 10, svg: (i) => `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><polygon points="12,1.8 14.9,8.6 22.2,9.2 16.6,14 18.4,21.2 12,17.3 5.6,21.2 7.4,14 1.8,9.2 9.1,8.6" fill="${['#FFE66D', '#FFFFFF', '#FFD27A'][i % 3]}"/></svg>` },
+    coins: { mode: 'fall', base: 75, svg: () => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><circle cx="50" cy="50" r="42" fill="#FFC93C" stroke="#B8860B" stroke-width="6"/><text x="50" y="66" font-size="48" font-weight="800" text-anchor="middle" fill="#B8860B">฿</text></svg>` },
     beans: { mode: 'fall', base: 90, svg: () => STK.svg('bean') },
     leaves: { mode: 'fall', base: 80, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" stroke-linejoin="round" stroke-linecap="round"><path d="M15 86 Q8 32 70 14 Q92 10 86 36 Q80 88 15 86Z" fill="${['#6DBE5B', '#4FA34A', '#9BCB5A'][i % 3]}" stroke="#3B2A1E" stroke-width="4"/><path d="M15 86 Q46 56 78 24" stroke="#3B2A1E" stroke-width="3.5" fill="none"/></svg>` },
     hearts: { mode: 'rise', base: 70, svg: (i) => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block"><path d="M50 88 C8 58 14 18 38 18 Q48 18 50 30 Q52 18 62 18 C86 18 92 58 50 88Z" fill="${['#F78FB3', '#FF6B8B', '#FFB3C7'][i % 3]}"/></svg>` },
@@ -1343,6 +1756,50 @@
     { name: 'แสงเรืองรอง ชมพู', type: 'glow', o: { color: '#F472B6', pulse: true } },
     { name: 'ลูกศรโค้ง', type: 'arrow', o: {} },
     { name: 'ลูกศรประ', type: 'arrow', o: { astyle: 'wave', dash: true, color: '#FFFFFF' } },
+    { name: 'โชว์สินค้า จานขาว', type: 'hero', o: { plate: 'disc' } },
+    { name: 'โชว์สินค้า วงแหวนทอง', type: 'hero', o: { plate: 'ring', plateColor: '#E2B867', pbColor: '#2B170D', pbText: '#F2C98A', pbadge: 'circle' } },
+    { name: 'โชว์สินค้า เรืองแสง', type: 'hero', o: { plate: 'glow', plateColor: '#FFB347', pbadge: 'pill' } },
+    { name: 'โชว์สินค้า ถาดไม้', type: 'hero', o: { plate: 'board', plateColor: '#B5834F', plateColor2: '#7A5230', fit: 'circle' } },
+    { name: 'โชว์สินค้า แนวนอน', type: 'hero', o: { hlay: 'h', w: 44, h: 36, x: 28, y: 30 } },
+    { name: 'กรอบลายหรู ทอง', type: 'frame', o: { fstyle: 'ornate', fc: '#FFD27A', fw: 0.28 } },
+    { name: 'กรอบมุมวงเล็บ ขาว', type: 'frame', o: { fstyle: 'corners', fc: '#FFFFFF', fw: 0.3, flen: 6 } },
+    { name: 'กรอบเย็บ ชมพู', type: 'frame', o: { fstyle: 'stitch', fc: '#F78FB3', fw: 0.3 } },
+    { name: 'กรอบนีออน ชมพู', type: 'frame', o: { fstyle: 'neon', fc: '#F472B6' } },
+    { name: 'กรอบนีออน เขียว', type: 'frame', o: { fstyle: 'neon', fc: '#6EE7B7' } },
+    { name: 'กรอบหลอดไฟ แดง', type: 'frame', o: { fstyle: 'bulbs', fc: '#FF6B6B', fw: 0.3 } },
+    { name: 'เส้นคั่นจุดไข่ปลา', type: 'divider', o: { dstyle: 'dots' } },
+    { name: 'เส้นคั่นซิกแซก', type: 'divider', o: { dstyle: 'zigzag' } },
+    { name: 'เส้นคั่นเส้นคู่', type: 'divider', o: { dstyle: 'double' } },
+    { name: 'เส้นคั่นดอกเดซี่', type: 'divider', o: { dstyle: 'ornament', orn: 'daisy' } },
+    { name: 'เส้นคั่นคัพเค้ก', type: 'divider', o: { dstyle: 'ornament', orn: 'cupcake', color: '#F78FB3' } },
+    { name: 'เส้นคั่นรวงข้าว', type: 'divider', o: { dstyle: 'ornament', orn: 'wheat', color: '#D9B26A' } },
+    { name: 'หัวข้อ จุดไข่ปลา', type: 'heading', o: { hstyle: 'dots' } },
+    { name: 'หัวข้อ แถบสีด้านหน้า', type: 'heading', o: { hstyle: 'bar', text: 'เครื่องดื่ม' } },
+    { name: 'ริบบิ้น สีเขียว', type: 'banner', o: { text: 'เมนูสุขภาพ', fill: '#2F7D4F' } },
+    { name: 'ริบบิ้น ฟ้า', type: 'banner', o: { text: 'COOL DRINKS', fill: '#0072A8', font: 'anton', ls: 0.08 } },
+    { name: 'ริบบิ้น ม่วง นีออน', type: 'banner', o: { text: 'HAPPY HOUR', fill: '#7C3AED', color: '#FDE68A', font: 'chakra' } },
+    { name: 'ป้ายห้อย เขียว', type: 'hang', o: { board: '#4F8F5B', color: '#FFFFFF', rope: '#2F5D3A', text: 'เมนูใหม่\nสุขภาพดี' } },
+    { name: 'ป้ายห้อย ฟ้า', type: 'hang', o: { board: '#4FA8D8', color: '#FFFFFF', rope: '#285F82', text: 'น้ำเย็น\nชื่นใจ' } },
+    { name: 'ตัวอักษรโค้ง ทองหรู', type: 'curve', o: { font: 'charmonman', color: '#F2C98A' } },
+    { name: 'ตัวอักษรโค้ง ขาวเส้นขอบ', type: 'curve', o: { font: 'chonburi', color: '#FFFFFF', oc: '#B91C1C', ow: 1.4 } },
+    { name: 'การ์ด มืด ทอง', type: 'card', o: { bg: '#1B1109', bgOp: 85, color: '#F6E7CB', tcolor: '#F2C98A', acc: '#F2C98A', cbc: '#F2C98A', title: 'Signature' } },
+    { name: 'การ์ด เขียว', type: 'card', o: { bg: '#FFFFFF', bgOp: 90, color: '#2B4A34', tcolor: '#2F7D4F', acc: '#2F7D4F', cbc: '#2F7D4F', title: 'มัทฉะใหม่' } },
+    { name: 'แผ่นกระจกฝ้า ชมพู', type: 'glass', o: { tint: '#F9A8D4', tintOp: 22 } },
+    { name: 'แผ่นกระจกฝ้า ฟ้า', type: 'glass', o: { tint: '#7DD3FC', tintOp: 20 } },
+    { name: 'โน้ตกระดาษเขียว', type: 'note', o: { paper: '#C8F0C0', color: '#2B4A34', text: 'เมนูใหม่!\nมัทฉะเย็นหอมนุ่ม' } },
+    { name: 'โน้ตกระดาษฟ้า', type: 'note', o: { paper: '#BDE7FF', color: '#0B4A6B', text: 'น้ำแข็งเต็มแก้ว\nเย็นชื่นใจ' } },
+    { name: 'แสงเรืองรอง ฟ้า', type: 'glow', o: { color: '#4FD1E8', pulse: true } },
+    { name: 'แสงเรืองรอง ม่วง', type: 'glow', o: { color: '#A78BFA', pulse: true } },
+    { name: 'แสงเรืองรอง ทอง', type: 'glow', o: { color: '#FFD27A' } },
+    { name: 'ลูกศร ตรง ขาว', type: 'arrow', o: { astyle: 'straight', color: '#FFFFFF' } },
+    { name: 'ลูกศร โค้ง ชมพู', type: 'arrow', o: { astyle: 'curve', color: '#F78FB3' } },
+    { name: 'ถ้วยกาแฟมีไอ', type: 'steamcup', o: {} },
+    { name: 'ตราประทับกาแฟ', type: 'seal', o: {} },
+    { name: 'แถบลายเมล็ดกาแฟเลื่อน', type: 'band', o: { y: 92, h: 7 } },
+    { name: 'ดาวรีวิว 5 ดาว', type: 'stars', o: { rating: 5 } },
+    { name: 'ข้อความวิ่งโปร (แดง)', type: 'ticker', o: { bg: '#B91C1C' } },
+    { name: 'ข้อความวิ่ง (เขียว)', type: 'ticker', o: { bg: '#2F7D4F', text: 'เมนูใหม่ • ชาเขียวมัทฉะ • ส่งฟรีในระยะ 3 กม.' } },
+    { name: 'ข้อความวิ่ง (ดำทอง)', type: 'ticker', o: { bg: '#1B1109', color: '#F2C98A', text: 'OPEN DAILY 08:00 - 20:00 • FRESH ROASTED • HAND MADE' } },
     { name: 'การ์ด Wi-Fi', type: 'wifi', o: {} },
     { name: 'เวลาเปิด-ปิด', type: 'hours', o: {} }
   ];
@@ -1433,6 +1890,26 @@
       default: return '';
     }
   }
+  /* ปรับแต่งภายในกรอบเมนู: ขนาด/ตำแหน่ง/ระยะห่าง/แผงพื้นหลัง/รูปมีมิติ (ใช้ได้ทุกเลย์เอาต์) */
+  (function () {
+    const base = fillers.menu;
+    fillers.menu = function (inn, b, ctx) {
+      base.call(this, inn, b, ctx);
+      const n = (k, d) => num(b[k], d);
+      inn.style.boxSizing = 'border-box';
+      if (n('pad', 0) > 0) inn.style.padding = U(n('pad', 0));
+      [['ns', 'ns'], ['ps', 'ps'], ['is', 'is'], ['gs', 'gs']].forEach(([k, v]) => { if (n(k, 1) !== 1) inn.style.setProperty('--' + v, String(n(k, 1))); });
+      if (n('imgR', 0) > 0) inn.style.setProperty('--imr', n('imgR', 0) + '%');
+      if (b.img3d && b.img3d !== 'none' && /^[a-z]+$/.test(b.img3d)) inn.classList.add('m3d-' + b.img3d);
+      if (b.pbg) { inn.style.background = rgba(safeColor(b.pbg, '#000000'), n('pbgOp', 70) / 100); inn.style.borderRadius = U(n('pradius', 1.2)); if (b.pblur) inn.style.backdropFilter = 'blur(.6em)'; }
+      const cs = n('cscale', 1), ox = n('offX', 0), oy = n('offY', 0), va = b.valign || 'top';
+      if (cs !== 1 || ox || oy || va !== 'top') {
+        const w = mk('div', 'cb-mt'); while (inn.firstChild) w.appendChild(inn.firstChild); inn.appendChild(w);
+        w.style.cssText = `display:flex;flex-direction:column;width:${100 / cs}%;height:${100 / cs}%;justify-content:${va === 'center' ? 'center' : va === 'bottom' ? 'flex-end' : 'flex-start'};transform:translate(${ox}%,${oy}%) scale(${cs});transform-origin:top left;`;
+      }
+    };
+  })();
+
   function renderBlock(b, ctx) {
     const d = mk('div', 'cb cb-' + b.type);
     d.dataset.id = b.id;
@@ -1454,6 +1931,66 @@
   }
 
   /* ---------- พื้นหลัง ---------- */
+
+  /* ---------- พื้นผิวร้านคาเฟ่ (วาดด้วยโค้ด ไม่ใช้รูปภายนอก) ---------- */
+  const TEXTURES = [['none', 'ไม่ใช้'], ['wood', 'ไม้กระดาน'], ['chalk', 'กระดานดำชอล์ก'], ['marble', 'หินอ่อน'], ['kraft', 'กระดาษคราฟต์'], ['brick', 'อิฐ'], ['tiles', 'กระเบื้องซับเวย์'], ['linen', 'ผ้าลินิน'], ['terrazzo', 'เทอราซโซ'], ['checker', 'พื้นหมากรุกคาเฟ่'], ['awning', 'กันสาดลายริ้ว'], ['bokeh', 'แสงบรรยากาศ (Bokeh)']];
+  const svgUri = (s) => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+  const NOISE = (f, o, a, rgb) => svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='${o}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${rgb[0]}  0 0 0 0 ${rgb[1]}  0 0 0 0 ${rgb[2]}  ${a} 0 0 0 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`);
+  const TERRAZZO = (() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const cols = ['#FFFFFF', '#D8C3A5', '#C9774B', '#8E8E8E', '#F2E3C6']; let p = ''; for (let i = 0; i < 46; i++) { const x = r() * 240, y = r() * 240, z = 3 + r() * 7; p += `<polygon points='${x},${y} ${x + z},${y + z * .3} ${x + z * .7},${y + z} ${x - z * .2},${y + z * .6}' fill='${cols[i % 5]}' opacity='.75'/>`; } return svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'>${p}</svg>`); })();
+  const BRICK = svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'><g stroke='rgba(235,225,210,.55)' stroke-width='2.4' fill='none'><path d='M0 1H80M0 21H80M0 0V20M40 20V40'/></g><g stroke='rgba(0,0,0,.3)' stroke-width='1' fill='none'><path d='M0 3.2H80M0 23.2H80'/></g></svg>`);
+  const SUBWAY = svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='60' height='30'><g stroke='rgba(0,0,0,.22)' stroke-width='1.6' fill='none'><path d='M0 .8H60M0 15.8H60M.8 0V15M30.8 15V30'/></g><g stroke='rgba(255,255,255,.35)' stroke-width='1' fill='none'><path d='M0 2.2H60M0 17.2H60'/></g></svg>`);
+  const MARBLE = svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='700' height='500'><filter id='m'><feTurbulence type='turbulence' baseFrequency='0.0055 0.011' numOctaves='5' seed='4'/><feColorMatrix values='0 0 0 0 .32  0 0 0 0 .32  0 0 0 0 .34  1 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 0 0 0 .55 0 0 0 0 0'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(#m)'/></svg>`);
+  function paintTexture(root, bg) {
+    const key = bg.texture; if (!key || key === 'none') return;
+    const ts = Math.max(.4, num(bg.texSize, 1)), c2 = safeColor(bg.color2, '#000000');
+    const L = [], S = [];
+    const add = (img, size) => { L.push(img); S.push(size || 'auto'); };
+    switch (key) {
+      case 'wood':
+        add('linear-gradient(180deg,rgba(255,255,255,.07),transparent 40%,rgba(0,0,0,.12))', '100% 100%');
+        add(`repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0,rgba(0,0,0,.42) 2px,rgba(255,255,255,.07) 2px,rgba(255,255,255,.07) 3px,transparent 3px,transparent ${U(7 * ts)})`, '100% 100%');
+        add(NOISE('0.003 0.28', 5, 1.1, [0, 0, 0]).replace('rgb', 'rgb'), `${U(60 * ts)} ${U(60 * ts)}`);
+        add(NOISE('0.004 0.12', 3, .7, [.1, .05, 0]), `${U(100 * ts)} ${U(40 * ts)}`); break;
+      case 'chalk':
+        add('radial-gradient(ellipse at 18% 28%,rgba(255,255,255,.11),transparent 46%),radial-gradient(ellipse at 78% 72%,rgba(255,255,255,.08),transparent 52%),radial-gradient(ellipse at 60% 15%,rgba(255,255,255,.05),transparent 40%)', '100% 100%');
+        add(NOISE('0.9', 2, .5, [1, 1, 1]), `${U(30 * ts)} ${U(30 * ts)}`);
+        add(NOISE('0.012 0.02', 3, .5, [1, 1, 1]), `${U(80 * ts)} ${U(50 * ts)}`); break;
+      case 'marble':
+        add(MARBLE, `${U(90 * ts)} ${U(64 * ts)}`);
+        add('radial-gradient(ellipse at 25% 20%,rgba(255,255,255,.55),transparent 55%)', '100% 100%');
+        add(NOISE('0.7', 2, .12, [.4, .4, .4]), `${U(30 * ts)} ${U(30 * ts)}`); break;
+      case 'kraft':
+        add(NOISE('0.85', 3, .55, [.25, .15, .05]), `${U(24 * ts)} ${U(24 * ts)}`);
+        add(NOISE('0.02 0.4', 3, .6, [.2, .1, .02]), `${U(70 * ts)} ${U(70 * ts)}`);
+        add('radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.16),transparent 70%)', '100% 100%'); break;
+      case 'brick':
+        add(BRICK, `${U(11 * ts)} ${U(5.5 * ts)}`);
+        add(NOISE('0.05', 4, .9, [0, 0, 0]), `${U(60 * ts)} ${U(60 * ts)}`);
+        add('linear-gradient(180deg,rgba(0,0,0,.25),transparent 35%,rgba(0,0,0,.3))', '100% 100%'); break;
+      case 'tiles':
+        add(SUBWAY, `${U(8 * ts)} ${U(4 * ts)}`);
+        add('linear-gradient(115deg,rgba(255,255,255,.28) 0,transparent 30%,transparent 70%,rgba(0,0,0,.12) 100%)', '100% 100%'); break;
+      case 'linen':
+        add('repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0,rgba(0,0,0,.05) 1px,transparent 1px,transparent 3px)', 'auto');
+        add('repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0,rgba(255,255,255,.08) 1px,transparent 1px,transparent 3px)', 'auto');
+        add(NOISE('0.6', 2, .25, [0, 0, 0]), `${U(24 * ts)} ${U(24 * ts)}`); break;
+      case 'terrazzo':
+        add(TERRAZZO, `${U(30 * ts)} ${U(30 * ts)}`);
+        add(NOISE('0.8', 2, .12, [0, 0, 0]), `${U(20 * ts)} ${U(20 * ts)}`); break;
+      case 'checker':
+        add(`conic-gradient(${c2} 25%,transparent 0 50%,${c2} 0 75%,transparent 0)`, `${U(9 * ts)} ${U(9 * ts)}`);
+        add('linear-gradient(180deg,rgba(0,0,0,.35),transparent 45%)', '100% 100%'); break;
+      case 'awning':
+        add('linear-gradient(180deg,rgba(0,0,0,.2),transparent 22%,transparent 80%,rgba(0,0,0,.18))', '100% 100%');
+        add(`repeating-linear-gradient(90deg,${c2} 0,${c2} ${U(4.5 * ts)},transparent ${U(4.5 * ts)},transparent ${U(9 * ts)})`, '100% 100%'); break;
+      case 'bokeh':
+        add('radial-gradient(circle at 12% 22%,rgba(255,200,120,.38) 0,transparent 9%),radial-gradient(circle at 30% 72%,rgba(255,170,90,.3) 0,transparent 12%),radial-gradient(circle at 56% 18%,rgba(255,225,160,.3) 0,transparent 8%),radial-gradient(circle at 76% 64%,rgba(255,190,110,.34) 0,transparent 13%),radial-gradient(circle at 90% 26%,rgba(255,210,140,.28) 0,transparent 10%),radial-gradient(circle at 44% 90%,rgba(255,180,100,.26) 0,transparent 11%)', '100% 100%'); break;
+    }
+    const d = mk('div', 'cv-tex'); d.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+    d.style.backgroundImage = L.join(','); d.style.backgroundSize = S.join(',');
+    d.style.opacity = String(num(bg.texOp, 100) / 100); root.appendChild(d);
+  }
+
   function paintBackground(root, bg, ctx) {
     const layer = mk('div', 'cv-bg'); root.appendChild(layer);
     layer.style.backgroundColor = safeColor(bg.color, '#222222');
@@ -1467,6 +2004,7 @@
       const v = (ctx.videos || []).find(x => x.id === bg.videoId);
       if (ctx.live && v) { const host = mk('div', 'cb-video-host'); layer.appendChild(host); mountVideo(host, v, 'cover'); }
     }
+    paintTexture(root, bg);
     if (bg.pattern && bg.pattern !== 'none') {
       const p = mk('div', 'cv-pattern');
       const pc = rgba(bg.patColor || '#ffffff', num(bg.patOp, 15) / 100), s = Math.max(.5, num(bg.patSize, 4));
@@ -1666,7 +2204,7 @@
   }
 
   window.CanvasRender = {
-    FONTS, FONT_LABELS, BLOCK_LABELS, BLOCK_INFO, MASKS, MASK_LABELS, ANIM_GROUPS, STICKER_CATS, STICKER_SVG: STK.svg, STICKER_KEY: STK.resolve, STICKER_NAMES: STK.NAMES, BADGE_PRESETS, PRESETS, TEMPLATES, DECOR_TOOLS, isCanvasTpl, templatePreset,
+    FONTS, FONT_LABELS, FONT_LIST, ensureFonts, TEXTURES, BLOCK_LABELS, BLOCK_INFO, MASKS, MASK_LABELS, ANIM_GROUPS, STICKER_CATS, STICKER_SVG: STK.svg, STICKER_KEY: STK.resolve, STICKER_NAMES: STK.NAMES, BADGE_PRESETS, PRESETS, TEMPLATES, DECOR_TOOLS, isCanvasTpl, templatePreset,
     uid, newBlock, makeBadge, presetState, defaultState, render, applyGeometry, watchSize, productImageUrl,
     pagesOf, normalizeDoc, newPage, TRANSITIONS, runTransition, play
   };

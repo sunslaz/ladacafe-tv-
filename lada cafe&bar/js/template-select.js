@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const prevCtx = { store: StoreDB.getStore(), products: realProducts.length >= 6 ? realProducts : SAMPLE, videos: StoreDB.getVideos(), live: false, ar: 16 / 9 };
   if (window.CanvasRender && grid) {
     CanvasRender.TEMPLATES.forEach(t => {
+    if (t.hidden) return;
       const card = document.createElement('div');
       card.className = 'tpl-card'; card.setAttribute('data-tpl-id', t.id); card.setAttribute('data-tpl-name', t.name);
       card.innerHTML = `<div class="tpl-preview tpl-live"><div class="tpl-cv cv-noanim"></div><div class="selected-mark">✓</div></div>
@@ -40,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const EDITORS = {
     'free-canvas': 'canvas-editor.html',
-    'lada-cafe': 'template-editor.html'
+    'lada-cafe': 'template-editor.html'   // เทมเพลตแบบเดิม (เก็บไว้ให้จอเก่าเปิดได้) ไม่แสดงในรายการเลือกแล้ว
   };
   if (window.CanvasRender) CanvasRender.TEMPLATES.forEach(t => { EDITORS[t.id] = 'canvas-editor.html'; });
 
@@ -53,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // ถ้าจอนี้มีเนื้อหาของเทมเพลตอื่นอยู่ การเปลี่ยนจะแทนที่เนื้อหาเดิม
         const saved = StoreDB.getScreenState(screenId);
         const canvasTpls = window.CanvasRender ? ['free-canvas'].concat(CanvasRender.TEMPLATES.map(x => x.id)) : ['free-canvas'];
-        const savedKind = saved ? (saved.kind === 'free-canvas' ? (canvasTpls.includes(screen.templateId) ? screen.templateId : 'free-canvas') : 'lada-cafe') : null;
+        const savedKind = saved ? (saved.kind === 'free-canvas' ? (saved.tpl ? saved.tpl : (canvasTpls.includes(screen.templateId) ? screen.templateId : 'free-canvas')) : 'lada-cafe') : null;
         if (savedKind && savedKind !== tplId) {
           if (!confirm('จอนี้มีเนื้อหาจากเทมเพลตอื่นอยู่\nถ้าเปลี่ยนเทมเพลต เนื้อหาเดิม (ทุกหน้า) จะถูกแทนที่\n\nอยากเพิ่มเทมเพลตนี้เป็น “หน้าที่ 2” แทน? ให้กดยกเลิก แล้วไปที่ตัวแก้ไข → ปุ่ม ＋ เพิ่มหน้า\n\nดำเนินการต่อและแทนที่ทั้งหมด?')) return;
           StoreDB.clearScreenState(screenId);
@@ -63,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         tplCards.forEach(c => c.classList.remove('selected'));
         card.classList.add('selected');
-        alert(`เทมเพลต "${tplName}" เตรียมไว้สร้างในขั้นถัดไปครับ ตอนนี้ลองใช้ "แคนวาสอิสระ" หรือ "LaDa Cafe" ได้เลย`);
+        alert(`เทมเพลต "${tplName}" เตรียมไว้สร้างในขั้นถัดไปครับ ตอนนี้ลองใช้ "แคนวาสอิสระ" หรือเทมเพลตสำเร็จรูปอื่นได้เลย`);
       }
     });
   });
