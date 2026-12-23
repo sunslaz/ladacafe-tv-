@@ -43,7 +43,7 @@
 .hero-plate.hp-board{border-radius:9cqmin;width:96cqmin;height:80cqmin;background:linear-gradient(135deg,var(--pc),var(--pc2));box-shadow:0 4cqmin 7cqmin rgba(0,0,0,.45),inset 0 0 0 1.2cqmin rgba(255,255,255,.2)}
 .hero-ground{position:absolute;left:50%;top:50%;width:66cqmin;height:9cqmin;transform:translate(-50%,36cqmin);background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%);filter:blur(.35em)}
 .hero-pic{position:relative;width:76cqmin;height:76cqmin;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1.4cqmin 1.6cqmin rgba(0,0,0,.45))}
-.hero-pic img{max-width:100%;max-height:100%;object-fit:contain}
+.hero-pic img{width:100%;height:100%;object-fit:contain}
 .hero-pic img.hero-circ{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .hero-pic svg{width:80%;height:80%}
 .hero-price{position:absolute;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;padding:.5em .75em;box-shadow:0 .25em .7em rgba(0,0,0,.4)}
@@ -91,6 +91,11 @@
 @keyframes cv-shine-r{0%{transform:translateX(-140%) skewX(-18deg)}16%,100%{transform:translateX(340%) skewX(-18deg)}}
 @keyframes cv-shine-l{0%{transform:translateX(340%) skewX(-18deg)}16%,100%{transform:translateX(-140%) skewX(-18deg)}}
 @keyframes cv-shine-b{0%{transform:translateX(-140%) skewX(-18deg)}8%{transform:translateX(340%) skewX(-18deg)}50%{transform:translateX(340%) skewX(-18deg)}58%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(-140%) skewX(-18deg)}}
+@keyframes cv-sm-r{0%{-webkit-mask-position:var(--p0) 0;mask-position:var(--p0) 0}16%,100%{-webkit-mask-position:var(--p1) 0;mask-position:var(--p1) 0}}
+@keyframes cv-sm-l{0%{-webkit-mask-position:var(--p1) 0;mask-position:var(--p1) 0}16%,100%{-webkit-mask-position:var(--p0) 0;mask-position:var(--p0) 0}}
+@keyframes cv-sm-b{0%{-webkit-mask-position:var(--p0) 0;mask-position:var(--p0) 0}8%{-webkit-mask-position:var(--p1) 0;mask-position:var(--p1) 0}50%{-webkit-mask-position:var(--p1) 0;mask-position:var(--p1) 0}58%{-webkit-mask-position:var(--p0) 0;mask-position:var(--p0) 0}100%{-webkit-mask-position:var(--p0) 0;mask-position:var(--p0) 0}}
+.shine-img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2;filter:brightness(2.6) saturate(.5);opacity:var(--so,.75);-webkit-mask-image:linear-gradient(100deg,transparent 0,#000 50%,transparent 100%);mask-image:linear-gradient(100deg,transparent 0,#000 50%,transparent 100%);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:var(--sw,38%) 100%;mask-size:var(--sw,38%) 100%;-webkit-mask-position:var(--p0) 0;mask-position:var(--p0) 0;animation-duration:var(--si,7s);animation-delay:var(--sd,1s);animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+.shine-img.hero-circ{border-radius:50%;object-fit:cover}
 .cb-shine{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:6}
 .cb-shine.circ{inset:3%;border-radius:50%}
 .cb-shine i{position:absolute;top:-12%;bottom:-12%;left:0;width:var(--sw,38%);background:linear-gradient(90deg,transparent 0,var(--sc,rgba(255,255,255,.7)) 50%,transparent 100%);transform:translateX(-140%) skewX(-18deg);animation-duration:var(--si,7s);animation-delay:var(--sd,1s);animation-timing-function:ease-in-out;animation-iteration-count:infinite;filter:blur(.2em)}
@@ -636,7 +641,7 @@
       ]);
     }
     if (id === 'cf-thai') {
-      return mkS({ type: 'image', image: IMG.night, color: '#2A130C', blur: 1.1, dim: 52, vig: 55, fx: 'embers', fxCount: 8, fxSize: 1.1, fxSpeed: 2, fxOp: 55 }, [
+      return mkS({ type: 'image', image: IMG.night, color: '#2A130C', blur: 1.1, dim: 52, vig: 55, vig: 55 }, [
         nb('glow', { x: 8, y: -12, w: 84, h: 52, color: '#FF8A3D', op: 38, pulse: false, speed: 1 }),
         nb('banner', { x: 3, y: 3, w: 34, h: 10, text: 'ครัวไทยยามค่ำ', fill: '#C8102E', color: '#FFE08A', size: 2.8, font: 'chonburi' }),
         H(0, { x: 2, y: 15, w: 23.5, h: 52, plate: 'ring', plateColor: '#E2B867', pbColor: '#C8102E', pbText: '#FFE08A', pbadge: 'circle', font: 'mitr' }),
@@ -1013,6 +1018,19 @@
     i.style.animationName = dir === 'ltr' ? 'cv-shine-r' : dir === 'rtl' ? 'cv-shine-l' : 'cv-shine-b';
     w.appendChild(i); parent.appendChild(w);
   }
+  /* แสงสะท้อนเฉพาะ "ตัวสินค้า" (ตามรูปทรงจริงของ PNG พื้นใส ไม่ออกนอกขอบ):
+     ซ้อนสำเนารูปเดียวกันที่สว่างขึ้น แล้วใช้มาสก์ไล่เฉดให้เห็นเป็นลำแสงที่วิ่งผ่าน */
+  function shineMode(b) { return b.shineMode || ((b.type === 'hero' || b.type === 'shelf' || b.type === 'combo') ? 'product' : 'frame'); }
+  function addShineImg(wrap, url, b, cls) {
+    const dir = b.shine; if (!dir || !/^(ltr|rtl|both)$/.test(dir) || !url) return false;
+    const w = Math.min(80, Math.max(10, num(b.shineW, 38)));
+    const im = document.createElement('img'); im.alt = ''; im.src = url; im.className = 'shine-img' + (cls ? ' ' + cls : '');
+    im.style.setProperty('--si', Math.max(2, num(b.shineEvery, 7)) + 's'); im.style.setProperty('--sd', Math.max(0, num(b.shineDelay, 1)) + 's');
+    im.style.setProperty('--sw', w + '%'); im.style.setProperty('--so', String(Math.min(100, num(b.shineOp, 70)) / 100));
+    im.style.setProperty('--p0', (-w / (100 - w) * 100).toFixed(1) + '%'); im.style.setProperty('--p1', (100 / (100 - w) * 100).toFixed(1) + '%');
+    im.style.animationName = dir === 'ltr' ? 'cv-sm-r' : dir === 'rtl' ? 'cv-sm-l' : 'cv-sm-b';
+    im.addEventListener('error', () => im.remove(), { once: true }); wrap.appendChild(im); return true;
+  }
   const BURST_POLY = (() => { const pts = []; for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r = i % 2 ? 42 : 50; pts.push((50 + r * Math.cos(a)).toFixed(1) + '% ' + (50 + r * Math.sin(a)).toFixed(1) + '%'); } return 'polygon(' + pts.join(',') + ')'; })();
   const fillers = {
     text(inn, b, ctx) {
@@ -1211,6 +1229,7 @@
         const fb = () => { im.innerHTML = p.type === 'bakery' ? ICON_CAKE : ICON_CUP; im.style.color = safeColor(b.iconColor, '#C8924B'); };
         if (url) { const g = document.createElement('img'); g.alt = ''; g.src = url; if (b.fit === 'circle') g.className = 'hero-circ'; g.addEventListener('error', () => { g.remove(); fb(); }, { once: true }); im.appendChild(g); } else fb();
         pic.appendChild(im); c.appendChild(pic);
+        if (shineMode(b) === 'product') { if (!(url && addShineImg(im, url, b, b.fit === 'circle' ? 'hero-circ' : ''))) addShine(pic, b, true); }
         const nm = mk('div', 'shf-nm'); nm.textContent = p.name || ''; nm.style.fontSize = U(num(b.nameSize, 1.6)); nm.style.color = safeColor(b.color, '#FFFFFF'); c.appendChild(nm);
         if (b.showPrice !== false && p.price) { const pr = mk('div', 'shf-pr'); pr.textContent = p.price; pr.style.fontSize = U(num(b.nameSize, 1.6) * 1.1); pr.style.color = safeColor(b.priceColor, '#FFD27A'); c.appendChild(pr); }
         row.appendChild(c);
@@ -1229,7 +1248,7 @@
       const body = mk('div', 'cmb-body'); body.style.fontSize = U(size * 0.62);
       String(b.text || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(s => { const l = mk('div', 'cmb-line'); l.textContent = s; body.appendChild(l); });
       const p = (ctx.products || []).find(x => String(x.id) === String(b.pid)); const url = p ? productImageUrl(p) : '';
-      if (url) { const w = mk('div', 'cmb-pic'); const g = document.createElement('img'); g.alt = ''; g.src = url; g.addEventListener('error', () => w.remove(), { once: true }); w.appendChild(g); body.appendChild(w); }
+      if (url) { const w = mk('div', 'cmb-pic'); const g = document.createElement('img'); g.alt = ''; g.src = url; g.addEventListener('error', () => w.remove(), { once: true }); w.appendChild(g); if (shineMode(b) === 'product') addShineImg(w, url, b, ''); body.appendChild(w); }
       inn.appendChild(body);
       const ft = mk('div', 'cmb-foot');
       if (b.oldPrice) { const o = mk('span', 'cmb-old'); o.textContent = b.oldPrice; o.style.fontSize = U(size * 0.7); ft.appendChild(o); }
@@ -1243,7 +1262,7 @@
       const sh = mk('div', 'ptg-sh ' + (['tag', 'ribbon', 'circle', 'sign'].includes(b.shape) ? b.shape : 'tag'));
       sh.style.background = safeColor(b.fill, '#E11D48'); sh.style.color = safeColor(b.color, '#FFFFFF');
       [['ptg-lab', b.label], ['ptg-pr', b.price], ['ptg-un', b.unit]].forEach(([c, v]) => { if (v) { const e = mk('div', c); e.textContent = v; sh.appendChild(e); } });
-      inn.appendChild(sh);
+      addShine(sh, b, false); inn.appendChild(sh);
     },
     tabs(inn, b, ctx) {
       inn.style.fontFamily = FONTS[b.font] || FONTS.prompt;
@@ -1285,7 +1304,7 @@
       const fb = () => { pic.innerHTML = (p && p.type === 'bakery') ? ICON_CAKE : ICON_CUP; pic.style.color = safeColor(b.iconColor, '#C8924B'); };
       if (url) { const im = document.createElement('img'); im.alt = ''; im.src = url; if (b.fit === 'circle') im.className = 'hero-circ'; im.addEventListener('error', () => { im.remove(); fb(); }, { once: true }); pic.appendChild(im); } else fb();
       stage.appendChild(pic);
-      addShine(stage, b, b.plate === 'disc' || b.plate === 'ring' || b.plate === 'glow');
+      if (shineMode(b) === 'product') { if (!(url && addShineImg(pic, url, b, b.fit === 'circle' ? 'hero-circ' : ''))) addShine(stage, b, b.plate === 'disc' || b.plate === 'ring' || b.plate === 'glow'); }
       if (b.showPrice !== false && price) {
         const kind = b.pbadge || 'burst', pb = mk('div', 'hero-price hpb-' + kind); pb.textContent = price;
         pb.style.background = safeColor(b.pbColor, '#E11D48'); pb.style.color = safeColor(b.pbText, '#FFFFFF'); pb.style.fontSize = U(num(b.pbSize, 2.2));
@@ -1947,7 +1966,7 @@
       inn.style.setProperty('--adl', num(b.animDelay, 0) + 's');
     }
     d.appendChild(inn);
-    if (b.type !== 'hero') addShine(d, b, false);
+    if (b.type !== 'pricetag' && !((b.type === 'hero' || b.type === 'shelf' || b.type === 'combo') && shineMode(b) === 'product')) addShine(d, b, false);
     return d;
   }
 
@@ -2101,7 +2120,17 @@
     if (state && Array.isArray(state.pages) && state.pages.length) return state.pages.map((p, i) => fixPage({ ...p }, i));
     return [fixPage({ bg: (state && state.bg) || null, blocks: (state && state.blocks) || [] }, 0)];
   }
+  /* ปรับจอที่บันทึกไว้ก่อนหน้านี้ครั้งเดียว: เอาอนิเมชั่นวนซ้ำ (ลอย/เด้ง/เต้น ฯลฯ) ออกจากสินค้า เมนู ป้ายราคา และการ์ด
+     หลังจากนั้นถ้าผู้ใช้ตั้งอนิเมชั่นเองจะไม่ถูกลบอีก (ติดธง calm ไว้ในเอกสาร) */
+  const LOOP_ANIMS = ['pulse', 'bounce', 'float', 'shake', 'swing', 'spin', 'blink', 'heartbeat', 'wiggle', 'glowpulse'];
+  const CALM_TYPES = ['hero', 'shelf', 'combo', 'pricetag', 'menu', 'card', 'badge'];
+  function calmDoc(st) {
+    if (!st || st.calm) return st;
+    (Array.isArray(st.pages) && st.pages.length ? st.pages : [st]).forEach(p => (p.blocks || []).forEach(b => { if (CALM_TYPES.includes(b.type) && LOOP_ANIMS.includes(b.anim)) b.anim = ''; }));
+    st.calm = 1; return st;
+  }
   function normalizeDoc(st) {
+    calmDoc(st);
     if (st && Array.isArray(st.pages) && st.pages.length) { st.kind = 'free-canvas'; st.v = 3; st.pages.forEach(fixPage); return st; }
     const base = st || {};
     return { kind: 'free-canvas', v: 3, pages: [fixPage({ bg: base.bg || null, blocks: base.blocks || [] }, 0)] };

@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastSig = null;
     function renderCanvasTV() {
       let st = StoreDB.getScreenState(screenId);
+      if (st && st.kind === 'free-canvas') st = CanvasRender.normalizeDoc(st);
       if ((!st || st.kind !== 'free-canvas') && CanvasRender.templatePreset(screenInfo.templateId)) {
         st = CanvasRender.presetState(CanvasRender.templatePreset(screenInfo.templateId), { store: StoreDB.getStore(), products: StoreDB.getProducts() || [], videos: StoreDB.getVideos(), ar: ar });
       }
