@@ -294,6 +294,15 @@ document.addEventListener('DOMContentLoaded', () => {
       + (lay !== 'grid' && lay !== 'list' ? f.range('ขนาดตัวอักษรเมนู', 'scale', b.scale || 1, 0.6, 1.8, 0.05) : '');
   }
 
+  /* เลือกสินค้า 1 รายการ (แตะเลือกได้ มีตัวกรองหมวด) — ใช้กับ โชว์สินค้า / กล่องคอมโบ */
+  function heroPicker(b, key, allowNone) {
+    const labels = { all: 'ทั้งหมด', drink: 'เครื่องดื่ม', bakery: 'เบเกอรี่', other: 'อื่นๆ' };
+    const chips = Object.keys(labels).map(k => `<button type="button" class="ce-mini${menuFilter === k ? ' on' : ''}" data-filter="${k}">${labels[k]}</button>`).join('');
+    const cur = String(b[key] || '');
+    const rows = products.filter(p => menuFilter === 'all' || p.type === menuFilter).map(p => { const on = String(p.id) === cur; return `<button type="button" class="ce-pick${on ? ' on' : ''}" data-pickone="${esc(p.id)}" data-key="${key}"><i>${on ? '✓' : ''}</i><span>${esc(p.name)}</span><small>${esc(p.price)}</small></button>`; }).join('');
+    const none = allowNone ? `<button type="button" class="ce-pick${cur === '' ? ' on' : ''}" data-pickone="" data-key="${key}"><i>${cur === '' ? '✓' : ''}</i><span>ไม่ใช้รูปสินค้า</span><small></small></button>` : '';
+    return `<p class="ce-hint">แตะเพื่อเลือกสินค้า (รูป ชื่อ ราคา ดึงจากหน้าเมนูอัตโนมัติ)</p><div class="ce-chips">${chips}</div><div class="ce-picklist">${none}${rows || '<p class="ce-hint">ยังไม่มีสินค้า — เพิ่มที่หน้าเมนู</p>'}</div>`;
+  }
   function menuPicker(b) {
     const labels = { all: 'ทั้งหมด', drink: 'เครื่องดื่ม', bakery: 'เบเกอรี่', other: 'อื่นๆ' };
     const chips = Object.keys(labels).map(k => `<button type="button" class="ce-mini${menuFilter === k ? ' on' : ''}" data-filter="${k}">${labels[k]}</button>`).join('');
@@ -497,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
       case 'combo':
         h += f.text('ชื่อชุด', 'title', b.title) + f.area('รายการในชุด (บรรทัดละ 1 รายการ)', 'text', b.text)
           + `<div class="pf-row">${f.text('ราคาใหม่', 'price', b.price)}${f.text('ราคาเดิม (ขีดฆ่า)', 'oldPrice', b.oldPrice)}</div>` + f.text('ป้ายประหยัด เช่น ประหยัด 30.-', 'save', b.save) + f.text('ป้ายมุมหัวข้อ เช่น ขายดี', 'tag', b.tag)
-          + f.select('รูปสินค้าในกล่อง', 'pid', String(b.pid || ''), [['', 'ไม่ใช้รูป']].concat(products.map(p => [String(p.id), p.name])))
+          + sec('cpid', 'รูปสินค้าในกล่อง', heroPicker(b, 'pid', true))
           + `<div class="pf-row">${f.color('พื้นกล่อง', 'bg', b.bg || '#FFFFFF')}${f.color('สีข้อความ', 'color', b.color || '#2B1B10')}</div>` + `<div class="pf-row">${f.color('สีหลัก/หัวข้อ', 'acc', b.acc || '#C8924B')}${f.color('สีราคา', 'priceColor', b.priceColor || '#C2410C')}</div>`
           + f.range('ขนาด', 'size', b.size || 2.4, 1, 6, 0.1) + f.range('ความโค้งมุม', 'radius', b.radius == null ? 2 : b.radius, 0, 8, 0.1) + f.select('ฟอนต์', 'font', b.font || 'mitr', fonts);
         break;
@@ -518,7 +527,7 @@ document.addEventListener('DOMContentLoaded', () => {
           + f.select('จัดแนว', 'align', b.align || 'left', [['left', 'ซ้าย'], ['center', 'กลาง'], ['right', 'ขวา']]) + f.select('ฟอนต์', 'font', b.font || 'kanit', fonts);
         break;
       case 'hero':
-        h += f.select('สินค้า', 'pid', String(b.pid || ''), products.map(p => [String(p.id), p.name + (p.price ? ' · ' + p.price : '')]).concat(products.length ? [] : [['', '(ยังไม่มีสินค้า — เพิ่มที่หน้าเมนู)']]))
+        h += heroPicker(b, 'pid', false) + '<hr class="ce-sep">'
           + f.text('ชื่อที่แสดง (ว่าง = ใช้ชื่อสินค้า)', 'name', b.name) + f.text('คำอธิบายสั้น', 'desc', b.desc) + f.text('แคลอรี่/ข้อมูลเสริม เช่น 180 kcal', 'cal', b.cal) + f.text('ป้ายมุมบน เช่น ขายดี / ใหม่', 'tag', b.tag)
           + `<div class="pf-row">${f.select('จัดวาง', 'hlay', b.hlay || 'v', [['v', 'รูปบน-ข้อความล่าง'], ['h', 'รูปซ้าย-ข้อความขวา']])}${f.select('จานรอง', 'plate', b.plate || 'disc', [['disc', 'จานขาวเงา'], ['ring', 'วงแหวน'], ['glow', 'แสงเรือง'], ['board', 'ถาดไม้'], ['none', 'ไม่มี (เงาพื้น)']])}</div>`
           + `<div class="pf-row">${f.color('สีจาน', 'plateColor', b.plateColor || '#FFFFFF')}${f.color('สีจานเงา', 'plateColor2', b.plateColor2 || '#D9D2C5')}</div>`
@@ -576,7 +585,11 @@ document.addEventListener('DOMContentLoaded', () => {
       f.select('เงาของบล็อก', 'fx', b.fx || 'none', [['none', 'ไม่มี'], ['soft', 'นุ่ม'], ['hard', 'แข็ง'], ['glow', 'เรืองแสง']]) + f.color('สีเงา/แสง', 'shadowColor', b.shadowColor || '#000000')
       + f.range('ความหนากรอบ', 'bw', b.bw || 0, 0, 2.5, 0.05) + f.color('สีกรอบ', 'bc', b.bc || '#ffffff') + f.select('ลายกรอบ', 'bstyle', b.bstyle || 'solid', [['solid', 'เส้นทึบ'], ['dashed', 'เส้นประ'], ['dotted', 'จุด'], ['double', 'เส้นคู่']])
       + (maskable ? f.select('ตัดรูปทรง', 'mask', b.mask || 'none', Object.keys(CR.MASK_LABELS).map(k => [k, CR.MASK_LABELS[k]])) : ''));
-    h += sec('anim', 'ลูกเล่น (Animation)', animSelect(b) + f.range('ความเร็ว (วินาที/รอบ)', 'animSpeed', b.animSpeed || 1.5, 0.3, 8, 0.1) + f.range('หน่วงก่อนเริ่ม (วินาที)', 'animDelay', b.animDelay || 0, 0, 6, 0.1)
+    h += sec('shine', 'แสงสะท้อนวิ่งผ่าน (เหมือนโฆษณา)', f.select('ทิศทางแสง', 'shine', b.shine || 'none', [['none', 'ปิด'], ['ltr', 'ซ้าย → ขวา'], ['rtl', 'ขวา → ซ้าย'], ['both', 'สลับไป-กลับ']])
+      + f.range('วิ่งทุกกี่วินาที', 'shineEvery', b.shineEvery || 7, 2, 30, 1) + f.range('เริ่มครั้งแรกหลังกี่วินาที', 'shineDelay', b.shineDelay == null ? 1 : b.shineDelay, 0, 15, 0.5)
+      + f.range('ความกว้างลำแสง (%)', 'shineW', b.shineW || 38, 10, 80, 1) + f.range('ความสว่าง (%)', 'shineOp', b.shineOp || 70, 10, 100, 5) + f.color('สีแสง', 'shineColor', b.shineColor || '#FFFFFF')
+      + '<p class="ce-hint">แสงจะวิ่งผ่านแป๊บเดียวแล้วพัก ไม่ขยับตัวสินค้า — เหมาะกับสินค้าเด่นหรือป้ายราคา (ในโหมดแก้ไขอาจไม่เห็น ให้กด "ตัวอย่าง")</p>');
+  h += sec('anim', 'ลูกเล่น (Animation)', animSelect(b) + f.range('ความเร็ว (วินาที/รอบ)', 'animSpeed', b.animSpeed || 1.5, 0.3, 8, 0.1) + f.range('หน่วงก่อนเริ่ม (วินาที)', 'animDelay', b.animDelay || 0, 0, 6, 0.1)
       + '<p class="ce-hint">ดูลูกเล่นจริงได้ที่ปุ่ม “▶ ตัวอย่าง” ด้านบน</p>');
     return h;
   }
@@ -691,6 +704,8 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (k === 'full') { b.x = 0; b.y = 0; b.w = 100; b.h = 100; }
       redraw(); schedulePersist(); renderPanel(); return;
     }
+    const one = t.closest('[data-pickone]');
+    if (one) { const b = needBlock(); if (!b) return; b[one.dataset.key || 'pid'] = one.dataset.pickone; redraw(); schedulePersist(); renderPanel(); return; }
     const pick = t.closest('[data-pick]');
     if (pick) { const b = needBlock(); if (!b) return; b.items = b.items || []; const i = b.items.indexOf(pick.dataset.pick); if (i >= 0) b.items.splice(i, 1); else b.items.push(pick.dataset.pick); redraw(); schedulePersist(); renderPanel(); return; }
     const flt = t.closest('[data-filter]');

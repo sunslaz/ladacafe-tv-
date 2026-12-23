@@ -88,6 +88,12 @@
 .tbs-t{white-space:nowrap;font-weight:700;padding:.25em .9em;transition:all .35s}
 .lgd-row{width:100%;display:flex;flex-wrap:wrap;gap:.5em;align-items:center;height:100%;overflow:hidden}
 .lgd-c{white-space:nowrap;padding:.15em .8em;border-radius:99px;font-weight:600}
+@keyframes cv-shine-r{0%{transform:translateX(-140%) skewX(-18deg)}16%,100%{transform:translateX(340%) skewX(-18deg)}}
+@keyframes cv-shine-l{0%{transform:translateX(340%) skewX(-18deg)}16%,100%{transform:translateX(-140%) skewX(-18deg)}}
+@keyframes cv-shine-b{0%{transform:translateX(-140%) skewX(-18deg)}8%{transform:translateX(340%) skewX(-18deg)}50%{transform:translateX(340%) skewX(-18deg)}58%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(-140%) skewX(-18deg)}}
+.cb-shine{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:6}
+.cb-shine.circ{inset:3%;border-radius:50%}
+.cb-shine i{position:absolute;top:-12%;bottom:-12%;left:0;width:var(--sw,38%);background:linear-gradient(90deg,transparent 0,var(--sc,rgba(255,255,255,.7)) 50%,transparent 100%);transform:translateX(-140%) skewX(-18deg);animation-duration:var(--si,7s);animation-delay:var(--sd,1s);animation-timing-function:ease-in-out;animation-iteration-count:infinite;filter:blur(.2em)}
 `;
   (function () { if (typeof document === 'undefined' || document.getElementById('sr-css')) return; const s = document.createElement('style'); s.id = 'sr-css'; s.textContent = SR_CSS; document.head.appendChild(s); })();
   const BLOCK_LABELS = {
@@ -388,10 +394,10 @@
       case 'band': return { ...base, x: 0, y: 90, w: 100, h: 8, orn: 'bean', orn2: 'beans', gap: 0.6, speed: 3, scroll: true };
       case 'shelf': return { ...base, x: 4, y: 48, w: 92, h: 46, items: ((ctx && ctx.products) || []).slice(0, 4).map(p => p.id), plate: 'disc', plateColor: '#FFFFFF', plateColor2: '#D9D2C5', plank: true, plankColor: '#8A5A33', tilt: -4, showPrice: true, nameSize: 1.6, color: '#FFFFFF', priceColor: '#FFD27A', font: 'kanit' };
       case 'combo': return { ...base, x: 5, y: 18, w: 28, h: 62, title: 'คอมโบ A', text: 'กาแฟร้อน 1 แก้ว\nเค้กชิ้นโปรด 1 ชิ้น\nน้ำเปล่า 1 ขวด', price: '฿129', oldPrice: '฿159', save: 'ประหยัด 30.-', tag: '', pid: '', bg: '#FFFFFF', color: '#2B1B10', acc: '#C8924B', headColor: '#FFFFFF', priceColor: '#C2410C', size: 2.4, radius: 2, font: 'mitr' };
-      case 'pricetag': return { ...base, x: 40, y: 30, w: 22, h: 22, label: 'เมนูแนะนำ', price: '฿59', unit: '/ แก้ว', shape: 'tag', fill: '#E11D48', color: '#FFFFFF', font: 'mitr', anim: 'pulse', animSpeed: 2 };
+      case 'pricetag': return { ...base, x: 40, y: 30, w: 22, h: 22, label: 'เมนูแนะนำ', price: '฿59', unit: '/ แก้ว', shape: 'tag', fill: '#E11D48', color: '#FFFFFF', font: 'mitr', anim: '' };
       case 'tabs': return { ...base, x: 4, y: 3, w: 60, h: 7, text: 'กาแฟ|ชา|เบเกอรี่|น้ำผลไม้', style: 'pill', acc: '#C8924B', color: '#FFFFFF', actColor: '#2B1B10', size: 2, auto: true, interval: 4, active: 0, font: 'kanit', align: 'left' };
       case 'legend': return { ...base, x: 4, y: 91, w: 70, h: 6, text: '🌶 เผ็ด|🌱 มังสวิรัติ|⭐ ขายดี|🆕 เมนูใหม่|🥜 มีถั่ว', color: '#FFFFFF', chip: '#FFFFFF', chipOp: 14, size: 1.5, font: 'kanit', align: 'left' };
-      case 'hero': return { ...base, x: 30, y: 15, w: 34, h: 66, pid: ((ctx && ctx.products && ctx.products[0]) || {}).id || '', hlay: 'v', plate: 'disc', plateColor: '#FFFFFF', plateColor2: '#D9D2C5', fit: 'contain', pscale: 1, tilt: -5, showPrice: true, pbadge: 'burst', pbColor: '#E11D48', pbText: '#FFFFFF', pbpos: 'tr', pbSize: 2.2, name: '', desc: '', cal: '', tag: '', nameSize: 2.4, color: '#FFFFFF', font: 'mitr', anim: 'float', animSpeed: 3 };
+      case 'hero': return { ...base, x: 30, y: 15, w: 34, h: 66, pid: ((ctx && ctx.products && ctx.products[0]) || {}).id || '', hlay: 'v', plate: 'disc', plateColor: '#FFFFFF', plateColor2: '#D9D2C5', fit: 'contain', pscale: 1, tilt: -5, showPrice: true, pbadge: 'burst', pbColor: '#E11D48', pbText: '#FFFFFF', pbpos: 'tr', pbSize: 2.2, name: '', desc: '', cal: '', tag: '', nameSize: 2.4, color: '#FFFFFF', font: 'mitr', anim: '', shine: 'ltr', shineEvery: 8, shineDelay: 1.5 };
       case 'stars': return { ...base, x: 30, y: 40, w: 40, h: 7, rating: 4.9, size: 3, color: '#FFC107', label: 'รีวิวจากลูกค้า', tcolor: '#FFFFFF', font: 'prompt', align: 'left' };
       case 'frame': return { ...base, x: 1.5, y: 2.5, w: 97, h: 95, fstyle: 'double', fc: '#F2C98A', fw: 0.35, fr: 1.5, flen: 5, fill: '#000000', fillOp: 0 };
       case 'divider': return { ...base, x: 20, y: 40, w: 60, h: 7, dstyle: 'ornament', orn: 'bean', color: '#F2C98A', th: 0.3 };
@@ -546,10 +552,13 @@
     const P = ((ctx && ctx.products) || []);
     const pidAt = (i) => (P[i % Math.max(1, P.length)] || {}).id || '';
     const idr = (a, z, type) => { const r = P.filter(p => !type || p.type === type).slice(a, z).map(p => p.id); return r.length ? r : ids(z - a, type); };
-    const H = (i, o) => nb('hero', { pid: pidAt(i), ...o });
+    const H = (i, o) => nb('hero', { pid: pidAt(i), anim: '', shine: 'ltr', shineEvery: 7, shineDelay: 1 + (i % 4) * 1.7, ...o });
+    const UPH = 'https://images.unsplash.com/photo-';
+    const IMG = { counter: UPH + '1421622548261-c45bfe178854?auto=format&fit=crop&w=1920&q=70', bright: UPH + '1750124662229-47a8e16b8f14?auto=format&fit=crop&w=1920&q=70', bakery: UPH + '1738036968926-fbcd5ee11e9c?auto=format&fit=crop&w=1920&q=70', night: UPH + '1767022705205-f7b4b6336fab?auto=format&fit=crop&w=1920&q=70' };
+
     const eod = (() => { const d = new Date(); d.setHours(23, 59, 0, 0); const p2 = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; })();
     if (id === 'cf-coffeebar') {
-      return mkS({ type: 'color', color: '#5B3A24', texture: 'wood', texSize: 1, vig: 55 }, [
+      return mkS({ type: 'image', image: IMG.counter, color: '#2A1A10', blur: 1.3, dim: 48, vig: 40 }, [
         nb('glass', { x: 2, y: 4, w: 31, h: 90, tint: '#0E0E0C', tintOp: 74, blur: 6, radius: 1.4, gbc: '#E7C47E', gbcOp: 45, gbw: 0.15 }),
         nb('text', { x: 4, y: 6, w: 27, h: 8, text: 'Espresso', size: 3.6, font: 'charmonman', color: '#F2D9A0', align: 'left' }),
         nb('menu', { x: 4, y: 15, w: 27, h: 77, title: '', layout: 'list', items: idr(0, 6, 'drink'), textColor: '#F6EEDC', priceColor: '#F2C98A', font: 'kanit', pad: 0.4, gs: 1.5 }),
@@ -561,7 +570,7 @@
       ]);
     }
     if (id === 'cf-mccafe') {
-      return mkS({ type: 'color', color: '#F1E6D2', texture: 'linen', vig: 12 }, [
+      return mkS({ type: 'image', image: IMG.bright, color: '#CDB894', blur: 1.7, dim: 12, vig: 10 }, [
         nb('shape', { opacity: 100, x: 2, y: 4, w: 62, h: 66, color: '#3B2314', radius: 1.8 }),
         nb('banner', { x: 4, y: 6, w: 28, h: 8, text: 'Café Drinks', fill: '#C8924B', color: '#2B170D', size: 2.4, font: 'mitr' }),
         nb('menu', { x: 4, y: 16, w: 58, h: 52, title: '', layout: 'cards', cols: 3, items: idr(0, 6, 'drink'), cell: 'dark', textColor: '#FFFFFF', priceColor: '#F6D9A8', img3d: 'plate', pad: 0.6, font: 'kanit' }),
@@ -604,18 +613,18 @@
       ]);
     }
     if (id === 'cf-bakery') {
-      return mkS({ type: 'color', color: '#F4EFEA', texture: 'marble', texSize: 1, vig: 8, fx: 'petals', fxCount: 8, fxSize: 1.8, fxSpeed: 2, fxOp: 60 }, [
-        nb('text', { x: 4, y: 3, w: 56, h: 13, text: brand, size: 5.4, font: 'charmonman', color: '#8A4B5C', align: 'left' }),
+      return mkS({ type: 'image', image: IMG.bakery, color: '#5A3A28', blur: 1.5, dim: 42, vig: 25 }, [
+        nb('text', { x: 4, y: 3, w: 56, h: 13, text: brand, size: 5.4, font: 'charmonman', color: '#FFFFFF', align: 'left', tshadow: 'soft' }),
         nb('divider', { x: 4, y: 16, w: 40, h: 4, dstyle: 'ornament', orn: 'wheat', color: '#C2547A', th: 0.3 }),
-        H(0, { x: 3, y: 21, w: 29, h: 66, plate: 'disc', plateColor: '#FFE3EC', plateColor2: '#F6BFD2', color: '#6B2D45', pbColor: '#C2547A', tag: 'อบสดใหม่', font: 'mitr' }),
-        H(1, { x: 34, y: 21, w: 29, h: 66, plate: 'disc', plateColor: '#FFF1D6', plateColor2: '#F2D49B', color: '#6B2D45', pbColor: '#C2547A', font: 'mitr' }),
+        H(0, { x: 3, y: 21, w: 29, h: 66, plate: 'disc', plateColor: '#FFE3EC', plateColor2: '#F6BFD2', color: '#FFFFFF', pbColor: '#C2547A', tag: 'อบสดใหม่', font: 'mitr' }),
+        H(1, { x: 34, y: 21, w: 29, h: 66, plate: 'disc', plateColor: '#FFF1D6', plateColor2: '#F2D49B', color: '#FFFFFF', pbColor: '#C2547A', font: 'mitr' }),
         nb('shape', { opacity: 100, x: 65, y: 5, w: 33, h: 72, color: '#FFFFFF', radius: 2, borderW: 0.25, borderColor: '#E9C6D2' }),
         nb('menu', { x: 66, y: 6, w: 31, h: 70, title: 'ขนมแนะนำ', titleColor: '#8A4B5C', layout: 'grid', items: idr(0, 4, 'bakery'), cell: 'light', textColor: '#6B2D45', priceColor: '#C2547A', img3d: 'soft', font: 'kanit', pad: 0.5 }),
         nb('banner', { x: 65, y: 80, w: 33, h: 10, text: 'อบสดใหม่ทุกเช้า', fill: '#C2547A', color: '#FFFFFF', size: 2.4, font: 'mitr' })
       ]);
     }
     if (id === 'cf-combo') {
-      return mkS({ type: 'gradient', color: '#1F1F22', color2: '#080809', angle: 165, pattern: 'diagonal', patColor: '#FFFFFF', patOp: 3, patSize: 4, vig: 35 }, [
+      return mkS({ type: 'image', image: IMG.night, color: '#141416', blur: 1.5, dim: 62, vig: 40 }, [
         nb('banner', { x: 3, y: 3, w: 34, h: 9.5, text: 'COMBO DEALS', fill: '#FFC72C', color: '#1F1F22', size: 3.2, font: 'anton', ls: 0.08 }),
         H(0, { x: 2, y: 14, w: 31, h: 50, plate: 'glow', plateColor: '#FFC72C', pbColor: '#FFC72C', pbText: '#1F1F22', tag: 'COMBO 1', pbSize: 2.8, font: 'mitr' }),
         H(1, { x: 34.5, y: 14, w: 31, h: 50, plate: 'glow', plateColor: '#FF6B35', pbColor: '#FFC72C', pbText: '#1F1F22', tag: 'COMBO 2', pbSize: 2.8, font: 'mitr' }),
@@ -627,8 +636,8 @@
       ]);
     }
     if (id === 'cf-thai') {
-      return mkS({ type: 'color', color: '#6B2D1F', texture: 'brick', texSize: 1, vig: 62, fx: 'embers', fxCount: 14, fxSize: 1.3, fxSpeed: 3, fxOp: 70 }, [
-        nb('glow', { x: 8, y: -12, w: 84, h: 52, color: '#FF8A3D', op: 38, pulse: true, speed: 1 }),
+      return mkS({ type: 'image', image: IMG.night, color: '#2A130C', blur: 1.1, dim: 52, vig: 55, fx: 'embers', fxCount: 8, fxSize: 1.1, fxSpeed: 2, fxOp: 55 }, [
+        nb('glow', { x: 8, y: -12, w: 84, h: 52, color: '#FF8A3D', op: 38, pulse: false, speed: 1 }),
         nb('banner', { x: 3, y: 3, w: 34, h: 10, text: 'ครัวไทยยามค่ำ', fill: '#C8102E', color: '#FFE08A', size: 2.8, font: 'chonburi' }),
         H(0, { x: 2, y: 15, w: 23.5, h: 52, plate: 'ring', plateColor: '#E2B867', pbColor: '#C8102E', pbText: '#FFE08A', pbadge: 'circle', font: 'mitr' }),
         H(1, { x: 26, y: 15, w: 23.5, h: 52, plate: 'ring', plateColor: '#E2B867', pbColor: '#C8102E', pbText: '#FFE08A', pbadge: 'circle', font: 'mitr' }),
@@ -639,9 +648,9 @@
       ]);
     }
     if (id === 'cf-matcha') {
-      return mkS({ type: 'color', color: '#E6EFDF', texture: 'terrazzo', texSize: 1, vig: 8, fx: 'leaves', fxCount: 7, fxSize: 2.2, fxSpeed: 2, fxOp: 55 }, [
-        nb('text', { x: 4, y: 3, w: 56, h: 12, text: 'Matcha & Brunch', size: 5, font: 'mitr', color: '#2F5D3A', align: 'left' }),
-        H(0, { x: 3, y: 16, w: 36, h: 74, plate: 'ring', plateColor: '#5E9B6B', fit: 'circle', color: '#2B4A34', pbColor: '#2F5D3A', pbadge: 'circle', tag: 'เมนูแนะนำ', font: 'mitr' }),
+      return mkS({ type: 'image', image: IMG.bright, color: '#8DA88A', blur: 1.9, dim: 34, vig: 18 }, [
+        nb('text', { x: 4, y: 3, w: 56, h: 12, text: 'Matcha & Brunch', size: 5, font: 'mitr', color: '#FFFFFF', align: 'left', tshadow: 'soft' }),
+        H(0, { x: 3, y: 16, w: 36, h: 74, plate: 'ring', plateColor: '#5E9B6B', fit: 'circle', color: '#FFFFFF', pbColor: '#2F5D3A', pbadge: 'circle', tag: 'เมนูแนะนำ', font: 'mitr' }),
         nb('shape', { opacity: 100, x: 41, y: 16, w: 57, h: 60, color: '#FFFFFF', radius: 2, borderW: 0.25, borderColor: '#BCD3B5' }),
         nb('menu', { x: 42, y: 17, w: 55, h: 58, title: '', layout: 'grid', items: idr(0, 6), cell: 'light', textColor: '#2B4A34', priceColor: '#2F7D4F', img3d: 'plate', font: 'kanit', pad: 0.5 }),
         nb('wifi', { x: 41, y: 79, w: 28, h: 16, size: 1.2, accent: '#2F7D4F', ssid: wifiName, pass: '12345678' }),
@@ -994,6 +1003,16 @@
   }
 
   /* ---------- วาดแต่ละชนิดบล็อก ---------- */
+  /* แสงสะท้อนวิ่งผ่าน (เหมือนแสงไฟส่องสินค้าในโฆษณา): วิ่งแป๊บเดียวแล้วพักตามช่วงเวลาที่ตั้ง */
+  function addShine(parent, b, circle) {
+    const dir = b.shine; if (!dir || !/^(ltr|rtl|both)$/.test(dir)) return;
+    const w = mk('div', 'cb-shine' + (circle ? ' circ' : '')), i = mk('i');
+    w.style.setProperty('--si', Math.max(2, num(b.shineEvery, 7)) + 's'); w.style.setProperty('--sd', Math.max(0, num(b.shineDelay, 1)) + 's');
+    w.style.setProperty('--sw', Math.min(80, Math.max(10, num(b.shineW, 38))) + '%');
+    w.style.setProperty('--sc', rgba(safeColor(b.shineColor, '#FFFFFF'), Math.min(100, num(b.shineOp, 70)) / 100));
+    i.style.animationName = dir === 'ltr' ? 'cv-shine-r' : dir === 'rtl' ? 'cv-shine-l' : 'cv-shine-b';
+    w.appendChild(i); parent.appendChild(w);
+  }
   const BURST_POLY = (() => { const pts = []; for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r = i % 2 ? 42 : 50; pts.push((50 + r * Math.cos(a)).toFixed(1) + '% ' + (50 + r * Math.sin(a)).toFixed(1) + '%'); } return 'polygon(' + pts.join(',') + ')'; })();
   const fillers = {
     text(inn, b, ctx) {
@@ -1266,6 +1285,7 @@
       const fb = () => { pic.innerHTML = (p && p.type === 'bakery') ? ICON_CAKE : ICON_CUP; pic.style.color = safeColor(b.iconColor, '#C8924B'); };
       if (url) { const im = document.createElement('img'); im.alt = ''; im.src = url; if (b.fit === 'circle') im.className = 'hero-circ'; im.addEventListener('error', () => { im.remove(); fb(); }, { once: true }); pic.appendChild(im); } else fb();
       stage.appendChild(pic);
+      addShine(stage, b, b.plate === 'disc' || b.plate === 'ring' || b.plate === 'glow');
       if (b.showPrice !== false && price) {
         const kind = b.pbadge || 'burst', pb = mk('div', 'hero-price hpb-' + kind); pb.textContent = price;
         pb.style.background = safeColor(b.pbColor, '#E11D48'); pb.style.color = safeColor(b.pbText, '#FFFFFF'); pb.style.fontSize = U(num(b.pbSize, 2.2));
@@ -1927,6 +1947,7 @@
       inn.style.setProperty('--adl', num(b.animDelay, 0) + 's');
     }
     d.appendChild(inn);
+    if (b.type !== 'hero') addShine(d, b, false);
     return d;
   }
 

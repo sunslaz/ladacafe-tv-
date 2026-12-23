@@ -40,9 +40,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const [rw, rh] = String(ratio).split(':').map(Number);
     const ar = (rw && rh) ? rw / rh : 16 / 9;
     function fitCanvas() {
+      // ขยาย/ย่อด้วยสัดส่วนเดิมเสมอ (contain) -> หน้าตาเหมือนกัน 100% ทุกจอ ทั้งมือถือ คอม และทีวี
       const w = Math.min(window.innerWidth, window.innerHeight * ar);
       cvEl.style.width = w + 'px';
       cvEl.style.height = (w / ar) + 'px';
+    }
+    function paintLetterbox(st) {
+      // พื้นที่ว่างรอบผืนผ้าใบ (เมื่อสัดส่วนจอต่างจากที่ตั้งไว้) ใช้สีพื้นหลังของเทมเพลตแทนสีดำ/ครีม
+      try {
+        const bg = (st && ((st.pages && st.pages[0] && st.pages[0].bg) || st.bg)) || null;
+        const c = bg && (bg.type === 'gradient' ? bg.color2 || bg.color : bg.color);
+        if (c && /^#[0-9a-fA-F]{3,8}$/.test(c)) { document.documentElement.style.background = c; document.body.style.background = c; holder.style.background = c; }
+      } catch (_) {}
     }
     fitCanvas();
     window.addEventListener('resize', fitCanvas);
@@ -60,6 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       hideOverlay();
+      paintLetterbox(st);
       const ctx = { store: StoreDB.getStore(), products: StoreDB.getProducts() || [], videos: StoreDB.getVideos(), live: true };
       const sig = JSON.stringify([st, ctx.store && ctx.store.logo, ctx.products, ctx.videos]);
       if (sig === lastSig) return; // ไม่มีอะไรเปลี่ยน ไม่ต้องวาดใหม่ (วิดีโอจะได้ไม่รีสตาร์ต)
