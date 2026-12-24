@@ -1,26 +1,30 @@
-document.addEventListener('DOMContentLoaded', () => {
-  if (!window.StoreDB || !StoreDB.requireLogin()) return;
-  const store = StoreDB.getStore();
-  const esc = StoreDB.escapeHtml;
+/* =====================================================================
+   layout.js — แถบเมนูซ้าย (Sidebar) ของหน้าหลังบ้านทุกหน้า
+   ปรับให้ "แถบเมนูขึ้นก่อนทุกอย่าง":
+     • เดิม store-db.js สั่งให้โค้ดที่รอ DOMContentLoaded ทุกตัว (รวมตัวนี้) รอจน Firebase โหลดเสร็จ
+       แถบเมนูเลยโผล่หลังสุด ตอนนี้วาดแถบเมนูทันทีที่ไฟล์นี้ทำงาน ไม่รอ Firebase
+     • ชื่อร้าน/โลโก้ แสดงจากค่าที่จำไว้ครั้งก่อน (แคชในเครื่อง) แล้วอัปเดตให้ตรงเมื่อ Firebase พร้อม
+     • ตรวจการล็อกอิน (ถ้ายังไม่ล็อกอินให้ไปหน้า login) ยังทำหลัง Firebase พร้อมเหมือนเดิม
+   ===================================================================== */
+(function () {
+  'use strict';
 
-  // 1. สร้างหน้าจอแจ้งเตือนให้หมุนแนวนอนอัตโนมัติในทุกหน้า
-  const rotateHTML = `
-    <div id="rotate-overlay" class="rotate-overlay">
-      <div class="rotate-box">
-        <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
-          <path d="M12 18h.01"></path>
-        </svg>
-        <h2>กรุณาหมุนหน้าจอเป็นแนวนอน</h2>
-        <p>ระบบจัดการเมนูหลังบ้านออกแบบมาสำหรับการใช้งานบนเดสก์ท็อปและหน้าจอแนวนอนเท่านั้น</p>
-      </div>
-    </div>
-  `;
-  document.body.insertAdjacentHTML('afterbegin', rotateHTML);
+  const CACHE_KEY = 'ladasys:sidebar-cache';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // 2. เช็กชื่อไฟล์ปัจจุบันเพื่อไฮไลต์เมนูที่เลือกอยู่
-  const currentFile = window.location.pathname.split('/').pop() || 'dashboard.html';
+  /* ---------- ค่าที่จำไว้จากครั้งก่อน (ชื่อร้าน/รหัสร้าน/โลโก้) ---------- */
+  function readCache() {
+    try { const o = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
+  }
+  function writeCache(info) {
+    try {
+      const o = { id: info.id || '', name: info.name || '', logo: (info.logo && String(info.logo).length < 200000) ? info.logo : '' };
+      localStorage.setItem(CACHE_KEY, JSON.stringify(o));
+    } catch (_) {}
+  }
+  function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (_) {} }
 
+  /* ---------- รายการเมนู ---------- */
   const menuItems = [
     {
       href: 'dashboard.html',
@@ -49,6 +53,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
+
+  const currentFile = window.location.pathname.split('/').pop() || 'dashboard.html';
+
   const navLinksHTML = menuItems.map(item => {
     const isActive = currentFile === item.href ? 'active' : '';
     return `
@@ -59,16 +66,16 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
   }).join('');
 
-  // 3. วาดแถบ Sidebar ลงใน <aside id="app-sidebar">
-  const sidebarContainer = document.getElementById('app-sidebar');
-  if (sidebarContainer) {
-    sidebarContainer.className = 'sidebar';
-    sidebarContainer.innerHTML = `
+  const markHTML = (logo) => logo
+    ? `<span class="brand-mark has-img"><img src="${esc(logo)}" alt=""></span>`
+    : `<span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></span>`;
+
+  function sidebarHTML(info) {
+    const known = !!(info && (info.name || info.id));
+    return `
       <div class="brand-logo">
-        ${store.logo
-          ? `<span class="brand-mark has-img"><img src="${store.logo}" alt=""></span>`
-          : `<span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></span>`}
-        <span class="brand-text"><b>${esc(store.name)}</b><small>ScreenHub · ระบบจอเมนูกลาง</small></span>
+        <span id="sb-mark">${markHTML(info && info.logo)}</span>
+        <span class="brand-text"><b id="sb-name" class="${known ? '' : 'sb-skel'}">${known ? esc(info.name) : '&nbsp;'}</b><small>ScreenHub · ระบบจอเมนูกลาง</small></span>
       </div>
 
       <div class="user-profile">
@@ -78,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </svg>
         </div>
         <div class="user-info">
-          <div class="user-name">${esc(store.id)}</div>
+          <div class="user-name ${known ? '' : 'sb-skel'}" id="sb-id">${known ? esc(info.id) : '&nbsp;'}</div>
           <div class="user-status"><span class="dot-online"></span> ออนไลน์</div>
         </div>
       </div>
@@ -97,29 +104,86 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="dot-online"></span> สถานะระบบ
         </div>
         <div class="status-badge">ออนไลน์</div>
-        <div class="status-time" id="last-update-time">อัปเดตล่าสุด<br>กำลังโหลด...</div>
+        <div class="status-time" id="last-update-time">อัปเดตล่าสุด<br>${nowThai()}</div>
       </div>
     `;
   }
 
-  const btnLogout = document.getElementById('btn-logout');
-  if (btnLogout) {
-    btnLogout.addEventListener('click', async () => {
-      try { await StoreDB.logout(); } catch (_) {}
-      window.location.href = 'login.html';
-    });
+  function nowThai() {
+    const now = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(now.getDate())}/${p(now.getMonth() + 1)}/${now.getFullYear() + 543} ${p(now.getHours())}:${p(now.getMinutes())} น.`;
   }
 
-  // 4. อัปเดตเวลาปัจจุบันแบบไทย (พ.ศ.)
-  const now = new Date();
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const year = now.getFullYear() + 543;
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
+  /* ---------- 1) วาดแถบเมนูทันที (ไม่รอ Firebase) ---------- */
+  let mounted = false;
+  function mount() {
+    if (mounted) return true;
+    const el = document.getElementById('app-sidebar');
+    if (!el || !document.body) return false;
+    mounted = true;
 
-  const timeEl = document.getElementById('last-update-time');
-  if (timeEl) {
-    timeEl.innerHTML = `อัปเดตล่าสุด<br>${day}/${month}/${year} ${hours}:${minutes} น.`;
+    if (!document.getElementById('rotate-overlay')) {
+      const rotateHTML = `
+    <div id="rotate-overlay" class="rotate-overlay">
+      <div class="rotate-box">
+        <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+          <path d="M12 18h.01"></path>
+        </svg>
+        <h2>กรุณาหมุนหน้าจอเป็นแนวนอน</h2>
+        <p>ระบบจัดการเมนูหลังบ้านออกแบบมาสำหรับการใช้งานบนเดสก์ท็อปและหน้าจอแนวนอนเท่านั้น</p>
+      </div>
+    </div>
+  `;
+      document.body.insertAdjacentHTML('afterbegin', rotateHTML);
+    }
+
+    el.className = 'sidebar';
+    el.innerHTML = sidebarHTML(readCache());
+
+    const btnLogout = document.getElementById('btn-logout');
+    if (btnLogout) {
+      btnLogout.addEventListener('click', async () => {
+        clearCache();
+        try { await StoreDB.logout(); } catch (_) {}
+        window.location.href = 'login.html';
+      });
+    }
+    return true;
   }
-});
+
+  if (!mount()) {
+    // ไฟล์นี้ถูกโหลดก่อน <aside> (เช่นวางไว้ใน <head>): รอจนเจอแล้ววาดทันที
+    const mo = new MutationObserver(() => { if (mount()) mo.disconnect(); });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => { mount(); mo.disconnect(); });
+  }
+
+  /* ---------- 2) พอ Firebase พร้อม: เช็กล็อกอิน + อัปเดตชื่อร้าน/โลโก้ให้ตรงของจริง ---------- */
+  function live() {
+    if (!window.StoreDB || !StoreDB.requireLogin()) return;
+    mount();
+    const store = StoreDB.getStore();
+    if (!store) return;
+
+    writeCache(store);
+
+    const nameEl = document.getElementById('sb-name');
+    if (nameEl) { nameEl.textContent = store.name || ''; nameEl.classList.remove('sb-skel'); }
+    const idEl = document.getElementById('sb-id');
+    if (idEl) { idEl.textContent = store.id || ''; idEl.classList.remove('sb-skel'); }
+    const markEl = document.getElementById('sb-mark');
+    if (markEl) {
+      const hadImg = !!markEl.querySelector('img');
+      const curSrc = hadImg ? markEl.querySelector('img').getAttribute('src') : '';
+      if ((store.logo || '') !== curSrc) markEl.innerHTML = markHTML(store.logo);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // ถ้าไฟล์นี้อยู่ใน <head> (ก่อน store-db.js) ตัวรอของ store-db ยังไม่ทำงาน จึงรอ ready เองด้วย
+    const r = window.StoreDB && StoreDB.ready;
+    if (r && typeof r.then === 'function') r.then(live, live); else live();
+  });
+})();

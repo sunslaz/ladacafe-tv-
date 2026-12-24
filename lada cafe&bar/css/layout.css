@@ -303,3 +303,28 @@ body {
 .rotate-box p { font-size: 13px; color: #CDBFAF; line-height: 1.5; }
 @keyframes tiltHint { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } }
 @media (orientation: portrait) and (max-width: 900px) { .rotate-overlay { display: flex; } }
+
+/* =====================================================================
+   แถบเมนูซ้ายขึ้นก่อนทุกอย่าง
+   จองที่และสีของแถบไว้ตั้งแต่เฟรมแรก (ก่อน JS วาดเมนู) หน้าจะได้ไม่กระตุกตอนแถบโผล่มา
+   ===================================================================== */
+aside#app-sidebar:not(.sidebar) {
+  width: 190px;
+  min-width: 190px;
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(224, 160, 73, .10) 0%, rgba(224, 160, 73, 0) 60%),
+    var(--espresso);
+}
+html.phone-on aside#app-sidebar:not(.sidebar) { width: 168px; min-width: 168px; }
+
+/* ชื่อร้านที่ยังไม่โหลด (ครั้งแรกที่เปิด ยังไม่มีค่าที่จำไว้) */
+.sb-skel {
+  display: block;
+  width: 90px;
+  height: 1em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .14);
+  color: transparent;
+  animation: sb-pulse 1.2s ease-in-out infinite;
+}
+@keyframes sb-pulse { 50% { opacity: .45; } }
