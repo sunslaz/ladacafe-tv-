@@ -1,5 +1,117 @@
 document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
+
+  /* =====================================================================
+     โหมดจอทีวี (ใช้กับทุกเทมเพลต)
+       • แตะหน้าจอ 1 ครั้ง            → เข้าโหมดเต็มจอ
+       • แตะ 2 ครั้งติดกัน (ตอนเต็มจอ) → ออกจากโหมดเต็มจอ
+       • กันหน้าจอดับ/เข้าโหมดพักหน้าจอ (Screen Wake Lock + สำรองด้วยวิดีโอจิ๋ว)
+     ปิดข้อความแนะนำได้ด้วย ?hint=0 ต่อท้ายลิงก์จอ
+     ===================================================================== */
+  (function setupKiosk() {
+    const root = document.documentElement;
+    const showHint = params.get('hint') !== '0';
+
+    // กันซูมจากการแตะสองครั้ง / กันเลือกข้อความ / ซ่อนเมาส์เมื่อไม่ได้ขยับ
+    const css = document.createElement('style');
+    css.textContent =
+      'html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}' +
+      'html.kiosk-idle,html.kiosk-idle *{cursor:none!important}' +
+      '.kiosk-toast{position:fixed;left:50%;bottom:4%;transform:translateX(-50%);z-index:100000;max-width:90vw;' +
+      'background:rgba(0,0,0,.74);color:#fff;font:500 clamp(13px,1.5vw,20px)/1.4 Prompt,sans-serif;text-align:center;' +
+      'padding:.6em 1.3em;border-radius:999px;opacity:0;transition:opacity .35s;pointer-events:none}' +
+      '.kiosk-toast.show{opacity:1}';
+    document.head.appendChild(css);
+
+    let toastEl = null, toastTimer = 0;
+    function toast(msg, ms) {
+      if (!showHint) return;
+      if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'kiosk-toast'; document.body.appendChild(toastEl); }
+      toastEl.textContent = msg;
+      void toastEl.offsetWidth;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 3000);
+    }
+
+    /* ---------- เต็มจอ ---------- */
+    const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+    function enterFullscreen() {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+      if (!req) { toast('เบราว์เซอร์นี้ไม่รองรับโหมดเต็มจอ (iPhone: กดแชร์ → เพิ่มลงหน้าจอโฮม)', 5000); return; }
+      try {
+        const p = req.call(root);
+        if (p && p.catch) p.catch(() => toast('เปิดโหมดเต็มจอไม่สำเร็จ ลองแตะอีกครั้ง', 3000));
+      } catch (_) { toast('เปิดโหมดเต็มจอไม่สำเร็จ ลองแตะอีกครั้ง', 3000); }
+    }
+    function exitFullscreen() {
+      const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      if (!ex) return;
+      try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    }
+
+    const isInteractive = (t) => !!(t && t.closest && t.closest('video,audio,iframe,a,button,input,select,textarea,label,[contenteditable],[data-no-fs]'));
+    let lastTap = 0, requestedAt = 0;
+    document.addEventListener('click', (e) => {
+      if (isInteractive(e.target)) return;         // ปุ่ม/วิดีโอ ใช้งานตามปกติ ไม่นับเป็นการแตะหน้าจอเปล่า
+      const now = Date.now();
+      if (now - requestedAt < 800) return;         // แตะรัวๆ ตอนเพิ่งเข้าเต็มจอ ไม่ให้ออกทันที
+      if (!fsElement()) { requestedAt = now; lastTap = 0; enterFullscreen(); return; }
+      if (now - lastTap < 400) { lastTap = 0; exitFullscreen(); } else lastTap = now;
+    });
+
+    /* ---------- ซ่อนเมาส์ตอนเต็มจอเมื่อไม่ได้ขยับ ---------- */
+    let idleTimer = 0, shownEnterHint = false;
+    function wakeCursor() {
+      root.classList.remove('kiosk-idle');
+      clearTimeout(idleTimer);
+      if (fsElement()) idleTimer = setTimeout(() => root.classList.add('kiosk-idle'), 3000);
+    }
+    ['mousemove', 'mousedown', 'touchstart'].forEach(ev => document.addEventListener(ev, wakeCursor, { passive: true }));
+    ['fullscreenchange', 'webkitfullscreenchange', 'MSFullscreenChange'].forEach(ev => document.addEventListener(ev, () => {
+      wakeCursor();
+      if (fsElement() && !shownEnterHint) { shownEnterHint = true; toast('แตะ 2 ครั้งติดกันเพื่อออกจากโหมดเต็มจอ', 3500); }
+      keepAwake();
+    }));
+    if (!fsElement()) toast('แตะหน้าจอ 1 ครั้งเพื่อเข้าโหมดเต็มจอ', 5000);
+
+    /* ---------- กันจอดับ ---------- */
+    const NS_WEBM = 'data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAJHEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggIf7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYhg7bQjE6EKdZyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhB3NZQDgibCBELqBEJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYhg7bQjE6EKdWfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnX754EAo6OBAACAEAIAnQEqEAAQAABHCIWFiIWEiAICAAwNYAD+/6tQgKOVgQH0ALEBAAEQEAAYABhYL/QACAAAo6OBA+iAEAIAnQEqEAAQAABHCIWFiIWEiAICAAwNYAD+/6tQgKOVgQXcALEBAAEQEAAYABhYL/QACAAAHFO7a6O7j7OBALeK94EB8YIBn/CBA7uQs4ID6LeK94EB8YIBn/CBPw==';
+    const NS_MP4 = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAM0bW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAl50cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHWbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABgW1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAUFzdGJsAAAAuXN0c2QAAAAAAAAAAQAAAKlhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAL2F2Y0MBQsAK/+EAF2dCwAqmEXsBEAAAAwAQAAADAEDxImEYAQAFaMhCMsgAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAKsAAACrAAAAAYc3R0cwAAAAAAAAABAAAABAAAIAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAABAAAAAEAAAAkc3RzegAAAAAAAAAAAAAABAAAApEAAAAJAAAACQAAAAkAAAAUc3RjbwAAAAAAAAABAAADZAAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAK0bWRhdAAAAn8GBf//e9xF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0xNiBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgxOjB4MTMxIG1lPXVtaCBzdWJtZT0xMCBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTI0IGNocm9tYV9tZT0xIHRyZWxsaXM9MiA4eDhkY3Q9MCBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD02MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTQwLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAKZYiCDeTFAAEgfAAAAAVBmhwb1AAAAAVBmioG9QAAAAVBmjsE9Q==';
+    let wakeLock = null, noSleepVideo = null;
+
+    // สำรอง: เล่นวิดีโอเงียบจิ๋ววนลูป (เบราว์เซอร์/ทีวีที่ไม่รองรับ Wake Lock หรือเปิดผ่าน http)
+    function startNoSleepVideo() {
+      if (!noSleepVideo) {
+        const v = document.createElement('video');
+        v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('aria-hidden', 'true');
+        v.muted = true; v.loop = true;
+        v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.02;pointer-events:none;z-index:-1';
+        v.src = v.canPlayType('video/webm; codecs="vp8"') ? NS_WEBM : NS_MP4;
+        document.body.appendChild(v);
+        noSleepVideo = v;
+      }
+      if (noSleepVideo.paused) { const p = noSleepVideo.play(); if (p && p.catch) p.catch(() => {}); }
+    }
+
+    async function keepAwake() {
+      if (document.visibilityState === 'hidden') return;
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        if (wakeLock && !wakeLock.released) return;
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+          return;
+        } catch (_) { wakeLock = null; }
+      }
+      startNoSleepVideo();
+    }
+
+    keepAwake();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+    ['click', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, keepAwake, { passive: true }));  // บางเบราว์เซอร์ต้องมีการแตะก่อน
+    setInterval(keepAwake, 20000);   // ถ้าระบบปล่อยล็อกไปเอง (เช่น โหมดประหยัดแบตเตอรี่) จะขอใหม่อัตโนมัติ
+  })();
   // หน้า TV ไม่ต้องล็อกอิน: ระบุร้านและจอจาก URL ?store=...&screen=...
   if (params.get('store')) StoreDB.useStore(params.get('store'));
   const screenId = params.get('screen') || '';
