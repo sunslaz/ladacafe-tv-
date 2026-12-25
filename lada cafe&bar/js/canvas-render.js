@@ -375,7 +375,7 @@
     { name: 'อร่อยมาก!', o: { kind: 'bubble', text: 'อร่อยมาก!', fill: '#FDE68A', color: '#9A3412', font: 'pattaya', size: 2.4, sw: 0.3, sc: '#9A3412', anim: 'float', animSpeed: 2.2 } }
   ];
 
-  const assetFiles = ['Blueberry Soda.jpg', 'Cappuccino.jpg', 'Cocoa.jpg', 'Green Tea.jpg', 'Latte.jpg', 'Lemon Soda.jpg', 'Matcha Latte.jpg', 'Pink Milk.jpg', 'Red Soda.jpg', 'Thai Tea.jpg'];
+  const assetFiles = [];   // ไม่มีรูปสินค้าตัวอย่างในโปรเจกต์แล้ว
   const nameToFile = {
     'ลาเต้เย็น': 'Latte.jpg', 'คาปูชิโน่': 'Cappuccino.jpg', 'มัทฉะลาเต้': 'Matcha Latte.jpg', 'มัทฉะครีม': 'Matcha Latte.jpg',
     'ชาไทย': 'Thai Tea.jpg', 'โกโก้': 'Cocoa.jpg', 'ชาเขียว': 'Green Tea.jpg', 'เลมอนโซดา': 'Lemon Soda.jpg',
@@ -727,7 +727,7 @@
       ]);
     }
     if (id === 'cf-bobatable') {
-      const rows = (a, z, type) => { const L = P.filter(p => !type || p.type === type).slice(a, z); return (L.length ? L : [{ name: 'เมนูตัวอย่าง', price: '60' }]).map(p => `${p.name}|${String(p.price || '').replace(/[^0-9]/g, '') || '0'}|${(parseInt(String(p.price || '0').replace(/[^0-9]/g, ''), 10) || 0) + 10}|${(parseInt(String(p.price || '0').replace(/[^0-9]/g, ''), 10) || 0) + 20}`).join('\n'); };
+      const rows = (a, z, type) => { const L = P.filter(p => !type || p.type === type).slice(a, z); return L.map(p => `${p.name}|${String(p.price || '').replace(/[^0-9]/g, '') || '0'}|${(parseInt(String(p.price || '0').replace(/[^0-9]/g, ''), 10) || 0) + 10}|${(parseInt(String(p.price || '0').replace(/[^0-9]/g, ''), 10) || 0) + 20}`).join('\n'); };
       return mkS({ type: 'color', color: '#F8EFE2', vig: 5 }, [
         nb('wave', { x: 0, y: 0, w: 100, h: 17, fill: '#F5A343', wstyle: 'drip' }),
         TX(4, 3, 40, 8, brand, { size: 3.4, font: 'mitr', color: '#FFFFFF', align: 'left' }),

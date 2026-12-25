@@ -28,7 +28,6 @@ html, body {
   background-color: #EAD0A8;
   background-image:
     linear-gradient(180deg, rgba(255, 249, 238, 0.14) 0%, rgba(56, 33, 15, 0.12) 100%),
-    url('../assets/tv-bg-default.jpg'),
     linear-gradient(135deg, #F8E8CE 0%, #EAD0A8 55%, #DFBC8B 100%);
   background-size: cover;
   background-position: center;

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TV</title>
+<script>
+  // ลิงก์สั้นสำหรับจอใหญ่: t/?รหัสร้าน หรือ t/?รหัสร้าน.2
+  (function () {
+    var q = decodeURIComponent(location.search.slice(1)).split('.');
+    var u = '../html/tv-display.html';
+    if (q[0]) u += '?store=' + encodeURIComponent(q[0]) + '&screen=' + encodeURIComponent(q[1] || '1');
+    location.replace(u);
+  })();
+</script>

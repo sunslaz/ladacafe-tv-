@@ -11,10 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // สร้างการ์ดเทมเพลตสำเร็จรูปจากรายการกลาง พร้อมตัวอย่างจริง (เรนเดอร์ย่อส่วน)
   const grid = document.getElementById('tpl-grid');
   const escH = StoreDB.escapeHtml;
-  // ถ้ายังไม่มีสินค้าในร้าน ใช้รายการตัวอย่างเพื่อให้ตัวอย่างเทมเพลตดูครบ
-  const SAMPLE = [['ลาเต้เย็น', '75.-', 'drink'], ['คาปูชิโน่', '75.-', 'drink'], ['มัทฉะลาเต้', '85.-', 'drink'], ['ชาไทย', '65.-', 'drink'], ['โกโก้', '70.-', 'drink'], ['เลมอนโซดา', '60.-', 'drink'], ['เค้กช็อกโกแลต', '95.-', 'bakery'], ['ครัวซองต์', '80.-', 'bakery']].map((x, i) => ({ id: 'sample' + i, name: x[0], price: x[1], type: x[2] }));
   const realProducts = StoreDB.getProducts() || [];
-  const prevCtx = { store: StoreDB.getStore(), products: realProducts.length >= 6 ? realProducts : SAMPLE, videos: StoreDB.getVideos(), live: false, ar: 16 / 9 };
+  const prevCtx = { store: StoreDB.getStore(), products: realProducts, videos: StoreDB.getVideos(), live: false, ar: 16 / 9 };
   if (window.CanvasRender && grid) {
     CanvasRender.TEMPLATES.forEach(t => {
     if (t.hidden) return;

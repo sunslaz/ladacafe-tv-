@@ -132,28 +132,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<span data-mode="small" data-img-candidates="${safeAttr}" data-fallback-icon="${item.icon || 'cup'}" data-alt="${item.name || ''}">${getIconSvg(item.icon)}</span>`;
   }
 
-  const fallbackCatalog = [
-    { id: 'd1', icon: 'coffee', image: 'assets/Latte.jpg', name: 'ลาเต้เย็น', sub: 'Iced Latte', price: '75.-', cat: 'coffee' },
-    { id: 'd2', icon: 'coffee', name: 'อเมริกาโน่', sub: 'Americano', price: '65.-', cat: 'coffee' },
-    { id: 'd3', icon: 'coffee', image: 'assets/Cappuccino.jpg', name: 'คาปูชิโน่', sub: 'Cappuccino', price: '75.-', cat: 'coffee' },
-    { id: 'd11', icon: 'coffee', name: 'คาราเมลมัคคิอาโต', sub: 'Caramel Macchiato', price: '85.-', cat: 'coffee' },
-    { id: 'd4', icon: 'matcha', image: 'assets/Matcha Latte.jpg', name: 'มัทฉะลาเต้', sub: 'Matcha Latte', price: '85.-', cat: 'milk-tea' },
-    { id: 'd5', icon: 'cup', image: 'assets/Thai Tea.jpg', name: 'ชาไทย', sub: 'Thai Tea', price: '65.-', cat: 'milk-tea' },
-    { id: 'd6', icon: 'cup', image: 'assets/Cocoa.jpg', name: 'โกโก้', sub: 'Cocoa', price: '70.-', cat: 'milk-tea' },
-    { id: 'd7', icon: 'matcha', image: 'assets/Green Tea.jpg', name: 'ชาเขียว', sub: 'Green Tea', price: '65.-', cat: 'milk-tea' },
-    { id: 'd8', icon: 'citrus', image: 'assets/Lemon Soda.jpg', name: 'เลมอนโซดา', sub: 'Lemon Soda', price: '65.-', cat: 'milk-tea' },
-    { id: 'd9', icon: 'citrus', image: 'assets/Blueberry Soda.jpg', name: 'บลูเบอร์รี่โซดา', sub: 'Blueberry Soda', price: '70.-', cat: 'milk-tea' },
-    { id: 'd10', icon: 'citrus', image: 'assets/Red Soda.jpg', name: 'แดงโซดา', sub: 'Red Soda', price: '65.-', cat: 'milk-tea' },
-    { id: 'd12', icon: 'cup', image: 'assets/Pink Milk.jpg', name: 'นมชมพูสตรอว์เบอร์รี่', sub: 'Pink Milk', price: '75.-', cat: 'milk-tea' },
-    { id: 'd13', icon: 'matcha', image: 'assets/Matcha Latte.jpg', name: 'มัทฉะครีม', sub: 'Matcha Cream', price: '95.-', cat: 'milk-tea' },
-    { id: 'b1', icon: 'cake', name: 'เค้กช็อกโกแลต', sub: 'Chocolate Cake', price: '95.-', cat: 'bakery' },
-    { id: 'b2', icon: 'cake', name: 'ชีสเค้ก', sub: 'Cheese Cake', price: '100.-', cat: 'bakery' },
-    { id: 'b3', icon: 'croissant', name: 'ครัวซองต์', sub: 'Croissant', price: '80.-', cat: 'bakery' },
-    { id: 'b4', icon: 'cake', name: 'บราวนี่', sub: 'Brownie', price: '75.-', cat: 'bakery' },
-    { id: 'o1', icon: 'water', name: 'น้ำเปล่า', sub: 'Drinking Water', price: '15.-', cat: 'other' },
-    { id: 'o2', icon: 'water', name: 'โซดา', sub: 'Soda', price: '20.-', cat: 'other' },
-    { id: 'o3', icon: 'cake', name: 'วิปครีม', sub: 'Whipped Cream', price: '15.-', cat: 'other' }
-  ];
+  const fallbackCatalog = [];
+  const EMPTY_SLOT = { id: '', icon: 'cup', name: '', price: '' };
 
   function inferCat(item) {
     if (item.cat) return item.cat;
@@ -200,12 +180,16 @@ document.addEventListener('DOMContentLoaded', () => {
     others: allProducts.filter(p => p.cat === 'other').slice(0, 3)
   };
 
-  while (defaultState.beverages.length < 10) defaultState.beverages.push(allProducts[0]);
-  while (defaultState.bakery.length < 4) defaultState.bakery.push(allProducts[13] || allProducts[0]);
-  while (defaultState.recommended.length < 3) defaultState.recommended.push(allProducts[1] || allProducts[0]);
-  while (defaultState.others.length < 3) defaultState.others.push(allProducts[17] || allProducts[0]);
+  [['beverages', 10], ['bakery', 4], ['recommended', 3], ['others', 3]].forEach(([k, n]) => {
+    while (defaultState[k].length < n) defaultState[k].push({ ...EMPTY_SLOT });
+  });
 
   let screenState = StoreDB.getScreenState(screenId) || defaultState;
+
+  // ช่องที่อ้างถึงเมนูที่ถูกลบไปแล้ว ให้กลับเป็นช่องว่าง
+  ['beverages', 'bakery', 'recommended', 'others'].forEach(k => {
+    screenState[k] = (screenState[k] || []).map(it => (it && allProducts.some(p => p.id === it.id)) ? it : { ...EMPTY_SLOT });
+  });
 
   function persistState() {
     StoreDB.saveScreenState(screenId, screenState);
@@ -271,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
       b.classList.toggle('active', b.getAttribute('data-mcat') === 'all');
     });
 
-    pickModalTitle.textContent = `เปลี่ยนช่อง "${currentItem.name}" — เลือกหมวดหมู่ก่อน`;
+    pickModalTitle.textContent = currentItem.name ? `เปลี่ยนช่อง "${currentItem.name}" — เลือกหมวดหมู่ก่อน` : 'เลือกเมนูใส่ช่องว่าง';
     renderModalProducts();
     pickModal.classList.add('open');
   }

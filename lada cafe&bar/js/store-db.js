@@ -306,6 +306,44 @@
     });
   }
 
+  /* ---------- ล้างเมนูของร้านเก่า (ทำครั้งเดียวต่อร้าน ตอนเจ้าของร้านเข้าสู่ระบบ) ---------- */
+  const RESET_KEY = 'menuReset_v1';
+  function clearMenuRefs(node) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(clearMenuRefs); return; }
+    if (['menu', 'menulist', 'shelf'].includes(node.type)) node.items = [];
+    if (['hero', 'photo', 'combo'].includes(node.type)) node.pid = '';
+    if (['hero', 'photo'].includes(node.type)) ['name', 'desc', 'price', 'cal'].forEach(k => { if (k in node) node[k] = ''; });
+    if (node.type === 'pricetable') node.rows = '';
+    // เทมเพลตแบบเดิม (เก็บสินค้าไว้ในสถานะจอโดยตรง)
+    ['beverages', 'bakery', 'recommended', 'others'].forEach(k => {
+      if (Array.isArray(node[k])) node[k] = node[k].map(() => ({ id: '', icon: 'cup', name: '', price: '' }));
+    });
+    Object.values(node).forEach(clearMenuRefs);
+  }
+  async function resetOldMenus() {
+    if (!canWrite() || sessionStoreId === MASTER_ID || !storeDoc) return;
+    const F = fb.F, sid = sessionStoreId;
+    try {
+      // อ่านจากเซิร์ฟเวอร์เท่านั้น ป้องกันการล้างซ้ำเพราะแคชในเครื่องยังไม่ครบ
+      const snap = await F.getDocsFromServer(F.collection(fb.db, 'stores', sid, 'data'));
+      if (snap.docs.some(d => d.id === RESET_KEY)) return;
+      const changes = { products: '[]', [RESET_KEY]: JSON.stringify(Date.now()) };
+      snap.docs.forEach(d => {
+        if (!d.id.startsWith('state:')) return;
+        const obj = JSON.parse(d.data().json);
+        clearMenuRefs(obj);
+        changes[d.id] = JSON.stringify(obj);
+      });
+      const batch = F.writeBatch(fb.db);   // สำเร็จทั้งหมดหรือไม่เปลี่ยนเลย
+      Object.entries(changes).forEach(([k, json]) => batch.set(F.doc(fb.db, 'stores', sid, 'data', k), { json, updatedAt: F.serverTimestamp() }));
+      await batch.commit();
+      Object.assign(cache, changes);
+    } catch (e) {
+      console.warn('ยังล้างเมนูเก่าไม่สำเร็จ จะลองใหม่ครั้งหน้า', e);
+    }
+  }
+
   /* ---------- เริ่มระบบ ---------- */
   async function boot() {
     if (!configured()) {
@@ -342,6 +380,7 @@
         try { await A.signOut(auth); } catch (_) {}
         user = null; sessionStoreId = null;
       }
+      await resetOldMenus();
     } catch (e) {
       console.error('Firebase boot error', e);
       banner('เชื่อมต่อ Firebase ไม่สำเร็จ: ' + friendlyError(e), true);
@@ -583,27 +622,8 @@
   }
   function saveProducts(list) { wr('products', list); }
 
-  // เมนูตัวอย่างสำหรับร้านที่ยังไม่เคยเปิดหน้าจัดการเมนู (ชุดเดียวกับ menu.js)
-  function defaultProducts() {
-    const d = (id, icon, name, price, type) => ({ id, icon, name, price, type });
-    return [
-      d('d1','cup','ลาเต้เย็น','75.-','drink'), d('d2','coffee','อเมริกาโน่','65.-','drink'),
-      d('d3','cup','คาปูชิโน่','75.-','drink'), d('d4','matcha','มัทฉะลาเต้','85.-','drink'),
-      d('d5','cup','ชาไทย','65.-','drink'), d('d6','coffee','โกโก้','70.-','drink'),
-      d('d7','matcha','ชาเขียว','65.-','drink'), d('d8','citrus','เลมอนโซดา','65.-','drink'),
-      d('d9','citrus','ยูซุโซดา','70.-','drink'), d('d10','citrus','สตรอว์เบอร์รี่โซดา','70.-','drink'),
-      d('d11','cup','คาราเมลมัคคิอาโต','85.-','drink'), d('d12','cup','นมชมพูสตรอว์เบอร์รี่','75.-','drink'),
-      d('d13','matcha','มัทฉะครีม','95.-','drink'), d('b1','cake','เค้กช็อกโกแลต','95.-','bakery'),
-      d('b2','cake','ชีสเค้ก','100.-','bakery'), d('b3','croissant','ครัวซองต์','80.-','bakery'),
-      d('b4','cake','บราวนี่','75.-','bakery'), d('o1','water','น้ำเปล่า','15.-','other'),
-      d('o2','water','โซดา','20.-','other'), d('o3','cake','วิปครีม','15.-','other')
-    ];
-  }
-  function ensureProducts() {
-    let list = getProducts();
-    if (!Array.isArray(list) || !list.length) { list = defaultProducts(); saveProducts(list); }
-    return list;
-  }
+  // ร้านใหม่เริ่มแบบว่างเปล่า ไม่ใส่เมนูตัวอย่างให้
+  function ensureProducts() { return getProducts() || []; }
 
   /* ---------- คลังวิดีโอ ---------- */
   function getVideos() { return rd('videos', []); }
@@ -651,11 +671,9 @@
 
   /* ---------- ลิงก์ TV / แบรนด์ ---------- */
   function tvUrl(screenId, ratio) {
-    const u = new URL('tv-display.html', window.location.href);
-    u.search = '';
-    u.searchParams.set('store', currentStoreId());
-    u.searchParams.set('screen', screenId);
-    if (ratio) u.searchParams.set('ratio', ratio);
+    // ลิงก์สั้น: t/?รหัสร้าน (จอ 1) หรือ t/?รหัสร้าน.2 (จอ 2) — สัดส่วนจออ่านจากข้อมูลจอ
+    const u = new URL('../t/', window.location.href);
+    u.search = String(screenId) === '1' ? currentStoreId() : `${currentStoreId()}.${screenId}`;
     return u.toString();
   }
 

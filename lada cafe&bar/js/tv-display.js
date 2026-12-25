@@ -50,14 +50,21 @@ document.addEventListener('DOMContentLoaded', () => {
       try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (_) {}
     }
 
-    const isInteractive = (t) => !!(t && t.closest && t.closest('video,audio,iframe,a,button,input,select,textarea,label,[contenteditable],[data-no-fs]'));
+    const isInteractive = (t) => !!(t && t.closest && t.closest('video[controls],audio[controls],iframe,a,button,input,select,textarea,label,[contenteditable],[data-no-fs]'));
     let lastTap = 0, requestedAt = 0;
-    document.addEventListener('click', (e) => {
-      if (isInteractive(e.target)) return;         // ปุ่ม/วิดีโอ ใช้งานตามปกติ ไม่นับเป็นการแตะหน้าจอเปล่า
+    /* แตะ/คลิก/กดปุ่ม OK บนรีโมต: 1 ครั้ง = เข้าเต็มจอ, 2 ครั้งติด = ออกจากเต็มจอ */
+    function handleTap() {
       const now = Date.now();
-      if (now - requestedAt < 800) return;         // แตะรัวๆ ตอนเพิ่งเข้าเต็มจอ ไม่ให้ออกทันที
+      if (now - requestedAt < 600) return;         // ครั้งที่เพิ่งสั่งเข้าเต็มจอ กันแตะซ้ำรัวๆ ทำให้กระพริบ
       if (!fsElement()) { requestedAt = now; lastTap = 0; enterFullscreen(); return; }
       if (now - lastTap < 400) { lastTap = 0; exitFullscreen(); } else lastTap = now;
+    }
+    document.addEventListener('click', (e) => { if (!isInteractive(e.target)) handleTap(); });
+    document.addEventListener('keydown', (e) => {   // ปุ่ม OK/Enter/Space บนรีโมตทีวี หรือคีย์บอร์ด
+      const k = e.key, c = e.keyCode;
+      if (!(k === 'Enter' || k === ' ' || k === 'Spacebar' || c === 13 || c === 32 || c === 23)) return;
+      if (e.repeat || isInteractive(e.target)) return;
+      e.preventDefault(); handleTap();
     });
 
     /* ---------- ซ่อนเมาส์ตอนเต็มจอเมื่อไม่ได้ขยับ ---------- */
@@ -88,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
         v.muted = true; v.loop = true;
         v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.02;pointer-events:none;z-index:-1';
         v.src = v.canPlayType('video/webm; codecs="vp8"') ? NS_WEBM : NS_MP4;
+        v.addEventListener('pause', () => { if (document.visibilityState === 'visible') { const q = v.play(); if (q && q.catch) q.catch(() => {}); } });
         document.body.appendChild(v);
         noSleepVideo = v;
       }
@@ -504,37 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
   }
 
-  const fallbackState = {
-    video: { title: 'วิดีโอแนะนำร้าน', url: '' },
-    beverages: [
-      { icon: 'coffee', name: 'ลาเต้เย็น', sub: 'Iced Latte', price: '75.-' },
-      { icon: 'coffee', name: 'อเมริกาโน่', sub: 'Americano', price: '65.-' },
-      { icon: 'coffee', name: 'คาปูชิโน่', sub: 'Cappuccino', price: '75.-' },
-      { icon: 'matcha', name: 'มัทฉะลาเต้', sub: 'Matcha Latte', price: '85.-' },
-      { icon: 'cup', name: 'ชาไทย', sub: 'Thai Tea', price: '65.-' },
-      { icon: 'cup', name: 'โกโก้', sub: 'Cocoa', price: '70.-' },
-      { icon: 'matcha', name: 'ชาเขียว', sub: 'Green Tea', price: '65.-' },
-      { icon: 'citrus', name: 'เลมอนโซดา', sub: 'Lemon Soda', price: '65.-' },
-      { icon: 'citrus', name: 'ยูซุโซดา', sub: 'Yuzu Soda', price: '70.-' },
-      { icon: 'citrus', name: 'สตรอว์เบอร์รี่โซดา', sub: 'Strawberry Soda', price: '70.-' }
-    ],
-    bakery: [
-      { icon: 'cake', name: 'เค้กช็อกโกแลต', sub: 'Chocolate Cake', price: '95.-' },
-      { icon: 'cake', name: 'ชีสเค้ก', sub: 'Cheese Cake', price: '100.-' },
-      { icon: 'croissant', name: 'ครัวซองต์', sub: 'Croissant', price: '80.-' },
-      { icon: 'cake', name: 'บราวนี่', sub: 'Brownie', price: '75.-' }
-    ],
-    recommended: [
-      { icon: 'coffee', name: 'คาราเมลมัคคิอาโต', sub: 'Caramel Macchiato', price: '85.-' },
-      { icon: 'cup', name: 'นมชมพูสตรอว์เบอร์รี่', sub: 'Strawberry Milk', price: '75.-' },
-      { icon: 'matcha', name: 'มัทฉะครีม', sub: 'Matcha Cream', price: '95.-' }
-    ],
-    others: [
-      { icon: 'water', name: 'น้ำเปล่า', sub: 'Drinking Water', price: '15.-' },
-      { icon: 'water', name: 'โซดา', sub: 'Soda', price: '20.-' },
-      { icon: 'cake', name: 'วิปครีม', sub: 'Whipped Cream', price: '15.-' }
-    ]
-  };
+  const fallbackState = { video: null, beverages: [], bakery: [], recommended: [], others: [] };
 
   function getRightMenuBoxes() {
     const stageRect = (stage || document.body).getBoundingClientRect();
@@ -633,7 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
     hideOverlay();
 
     const data = {
-      video: saved.video || null,
+      video: saved.video && saved.video.url ? saved.video : null,
       beverages: Array.isArray(saved && saved.beverages) && saved.beverages.length ? saved.beverages : fallbackState.beverages,
       bakery: Array.isArray(saved && saved.bakery) && saved.bakery.length ? saved.bakery : fallbackState.bakery,
       recommended: Array.isArray(saved && saved.recommended) && saved.recommended.length ? saved.recommended : fallbackState.recommended,
@@ -649,7 +627,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const fillGrid = (rawHost, slotName, list, zoom, cols, limit) => {
       const box = prepareHost(rawHost, slotName);
       if (!box) return;
-      const items = list.slice(0, limit);
+      const items = list.slice(0, limit).filter(i => i && i.name);
       box.style.cssText = `width:100%;height:100%;padding:2px 4px;overflow:visible;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:2px 4px;align-items:stretch;justify-items:center;background:transparent;box-sizing:border-box;`;
       box.innerHTML = items.map(item => {
         const sub = getSubText(item);
@@ -673,7 +651,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const othersHost = prepareHost(othersBox, 'others');
     if (othersHost) {
-      const items = data.others.slice(0, 3);
+      const items = data.others.slice(0, 3).filter(i => i && i.name);
       othersHost.style.cssText = 'width:100%;height:100%;padding:4px 8px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:4px;background:transparent;box-sizing:border-box;';
       othersHost.innerHTML = items.map(item => {
         const sub = getSubText(item);
