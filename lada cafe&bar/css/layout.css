@@ -110,7 +110,7 @@ body {
   overflow: hidden;
 }
 .brand-mark svg { width: 19px; height: 19px; }
-.brand-mark.has-img { background: #fff; box-shadow: none; padding: 3px; }
+.brand-mark.has-img { background: transparent; box-shadow: none; padding: 0; }
 .brand-mark.has-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .brand-text b {
