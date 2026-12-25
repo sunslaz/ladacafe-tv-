@@ -132,3 +132,53 @@
     document.body.appendChild(box);
   });
 })();
+
+/* หมวด "ปรับแต่งภายในกรอบ" ของเมนู: เพิ่มเฉพาะที่ยังไม่มี (ขนาดการ์ด, เลื่อนรูปขึ้นลง) */
+(function () {
+  const CR = window.CanvasRender;
+  if (!CR) return;
+  const blocks = new Map();
+  const css = document.createElement('style');
+  document.head.appendChild(css);
+
+  const rules = () => {
+    let out = '';
+    blocks.forEach((b, id) => {
+      if (b.type !== 'menu' || !/^[\w-]+$/.test(id)) return;
+      const q = `.cb[data-id="${id}"] .cb-menu-in`;
+      const k = (Number(b.cardSize) || 100) / 100, y = Number(b.imgY) || 0;
+      if (y) out += `${q} .cb-cell-pic img{translate:0 ${y}%}`;
+      if (k === 1) return;
+      const u = (n) => `calc(var(--u)*${n * k})`;
+      out += `${q}{--mx:${k * (Number(b.scale) || 1)}!important}`
+        + `${q} .cb-menu-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,${u(11)}),1fr))}`
+        + `${q} .cb-cell{padding:${u(0.6)}}${q} .cb-cell-pic{height:${u(7)}}`
+        + `${q} .cb-cell-icon svg{width:${u(4)};height:${u(4)}}`
+        + [['cell-name', 1.3, '--ns'], ['cell-price', 1.4, '--ps'], ['row-nm', 1.8, '--ns'], ['row-pr', 1.9, '--ps']]
+          .map(([c, n, v]) => `${q} .cb-${c}{font-size:calc(var(--u)*${n * k}*var(${v},1))}`).join('');
+    });
+    if (css.textContent !== out) css.textContent = out;
+  };
+  const collect = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.id && node.type) blocks.set(String(node.id), node);
+    Object.values(node).forEach(collect);
+  };
+  ['render', 'play'].forEach(name => {
+    const fn = CR[name];
+    CR[name] = (root, state, ctx) => { collect(state); rules(); return fn(root, state, ctx); };
+  });
+
+  const panel = document.getElementById('ce-panel');
+  if (!panel) return;
+  const slider = (label, key, v, min, max) => `<div class="pf"><label>${label}<span class="rv">${v}</span></label><input type="range" data-p="${key}" data-num="1" min="${min}" max="${max}" step="5" value="${v}"></div>`;
+  new MutationObserver(() => {
+    const body = panel.querySelector('[data-sec="mtune"] .ce-sec-b');
+    const sel = document.querySelector('.cv-sel[data-id]');
+    if (!body || !sel || body.querySelector('[data-p="cardSize"]')) return;
+    const b = blocks.get(sel.dataset.id);
+    if (!b) return;
+    body.insertAdjacentHTML('afterbegin', slider('ขนาดการ์ดเมนู (%)', 'cardSize', b.cardSize || 100, 50, 300)
+      + slider('เลื่อนรูปสินค้า ขึ้น-ลง (%)', 'imgY', b.imgY || 0, -50, 50));
+  }).observe(panel, { childList: true });
+})();
