@@ -292,10 +292,10 @@
           const key = ch.doc.id;
           if (dirty.has(key) || inflight.has(key)) return;   // หน้านี้มีเวอร์ชันใหม่กว่า
           if (ch.type === 'removed') {
-            if (key in cache) { delete cache[key]; if (!initial) notify(key); }
+            if (key in cache) { delete cache[key]; if (!initial) notify(key.startsWith('img_') ? 'products' : key); }
           } else {
             const j = ch.doc.data().json;
-            if (typeof j === 'string' && cache[key] !== j) { cache[key] = j; if (!initial) notify(key); }
+            if (typeof j === 'string' && cache[key] !== j) { cache[key] = j; if (!initial) notify(key.startsWith('img_') ? 'products' : key); }
           }
         });
         if (initial && !snap.metadata.fromCache) finish2();
@@ -616,11 +616,35 @@
   }
 
   /* ---------- เมนูสินค้า ---------- */
+  // รูปแต่ละเมนูเก็บแยกคนละเอกสาร (img_...) เพราะเอกสารเดียวของ Firebase จุได้ไม่เกิน 1MB
+  function imageKey(data) {
+    let h = 5381;
+    for (let i = 0; i < data.length; i++) h = ((h * 33) ^ data.charCodeAt(i)) >>> 0;
+    return 'img_' + h.toString(36) + '_' + data.length.toString(36);
+  }
+  const refsOf = (list) => (Array.isArray(list) ? list : []).map(p => String((p && p.image) || '')).filter(v => v.startsWith('ref:')).map(v => v.slice(4));
   function getProducts() {
     const list = rd('products', null);
-    return Array.isArray(list) ? list : null;
+    if (!Array.isArray(list)) return null;
+    return list.map(p => {
+      const v = String((p && p.image) || '');
+      // ถ้ารูปยังโหลดไม่มา คงค่าอ้างอิงไว้ จะได้ไม่หายตอนบันทึก
+      return v.startsWith('ref:') ? { ...p, image: rd(v.slice(4), v) } : p;
+    });
   }
-  function saveProducts(list) { wr('products', list); }
+  function saveProducts(list) {
+    const before = refsOf(rd('products', []));
+    const slim = (list || []).map(p => {
+      const v = String((p && p.image) || '');
+      if (!v.startsWith('data:')) return p;
+      const key = imageKey(v);
+      if (cache[key] === undefined) wr(key, v);
+      return { ...p, image: 'ref:' + key };
+    });
+    wr('products', slim);
+    const used = new Set(refsOf(slim));
+    before.filter(k => !used.has(k)).forEach(rm);   // ลบรูปที่ไม่มีเมนูใช้แล้ว
+  }
 
   // ร้านใหม่เริ่มแบบว่างเปล่า ไม่ใส่เมนูตัวอย่างให้
   function ensureProducts() { return getProducts() || []; }
