@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   function getCandidateUrls(item) {
+    if (item && /^(data:image|https?:|blob:)/.test(item.image || '')) return [item.image];   // รูปที่ร้านอัปโหลดเอง
     if (!item) return [];
     const name = (item.name || '').trim();
     let filename = nameToFile[name] || '';

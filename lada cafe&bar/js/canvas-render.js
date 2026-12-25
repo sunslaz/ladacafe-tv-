@@ -386,6 +386,7 @@
 
   /* ---------- ตัวช่วย ---------- */
   function productImageUrl(item) {
+        if (item && /^(data:image|https?:|blob:)/.test(item.image || '')) return item.image;
     const name = String((item && item.name) || '').trim();
     let f = nameToFile[name] || '';
     if (!f && item && item.image) f = String(item.image).split('/').pop();
