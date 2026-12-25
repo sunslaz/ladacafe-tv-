@@ -565,3 +565,43 @@
     head.after(btn);
   }).observe(panel, { childList: true });
 })();
+
+/* กล่องสี: ตัวปรับ ชัด/จาง และเบลอฉากหลัง */
+(function () {
+  const CR = window.CanvasRender;
+  if (!CR) return;
+  const blocks = new Map();
+  const css = document.createElement('style');
+  document.head.appendChild(css);
+  const rules = () => {
+    let out = '';
+    blocks.forEach((b, id) => {
+      const n = Number(b.boxBlur) || 0;
+      if (n && /^[\w-]+$/.test(id)) out += `.cb[data-id="${id}"]{-webkit-backdrop-filter:blur(${n}px);backdrop-filter:blur(${n}px)}`;
+    });
+    if (css.textContent !== out) css.textContent = out;
+  };
+  const collect = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.id && node.type === 'shape') blocks.set(String(node.id), node);
+    Object.values(node).forEach(collect);
+  };
+  ['render', 'play'].forEach(name => {
+    const fn = CR[name];
+    CR[name] = (root, state, ctx) => { collect(state); rules(); return fn(root, state, ctx); };
+  });
+
+  const panel = document.getElementById('ce-panel');
+  if (!panel) return;
+  const slider = (label, key, v, min, max) => `<div class="pf"><label>${label}<span class="rv">${v}</span></label><input type="range" data-p="${key}" data-num="1" min="${min}" max="${max}" step="1" value="${v}"></div>`;
+  new MutationObserver(() => {
+    const head = panel.querySelector('.ce-sethead'), sel = document.querySelector('.cv-sel[data-id]');
+    const b = sel && blocks.get(sel.dataset.id);
+    if (!head || !b || panel.querySelector('#box-tune')) return;
+    const box = document.createElement('div');
+    box.id = 'box-tune';
+    box.innerHTML = slider('ความชัดของสี (น้อย = จาง)', 'opacity', b.opacity == null ? 100 : b.opacity, 5, 100)
+      + slider('เบลอฉากหลังหลังกล่อง', 'boxBlur', b.boxBlur || 0, 0, 30);
+    head.after(box);
+  }).observe(panel, { childList: true });
+})();
