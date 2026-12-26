@@ -97,7 +97,7 @@
   if (sheet && grid && more) {
     const head = document.createElement('div');
     head.className = 'ce-sheet-h'; head.textContent = 'รูป ป้าย และสติกเกอร์';
-    const items = [['[data-add="image"]', '🖼', 'รูป', 'เพิ่มรูปภาพ'], ['[data-add="badge"]', '🏷', 'ป้าย', 'ป้ายข้อความ'], ['[data-openlib]', '★', 'สติกเกอร์', 'เปิดคลังสติกเกอร์']].map(([sel, ic, name, desc]) => {
+    const items = [['[data-add="image"]', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4"/></svg>', 'รูป', 'เพิ่มรูปภาพ'], ['[data-add="badge"]', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01"/></svg>', 'ป้าย', 'ป้ายข้อความ'], ['[data-openlib]', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>', 'สติกเกอร์', 'เปิดคลังสติกเกอร์']].map(([sel, ic, name, desc]) => {
       const old = bar.querySelector(sel);
       if (!old) return null;
       old.style.display = 'none';
@@ -280,7 +280,7 @@
   const panel = document.getElementById('ce-panel');
   if (!panel) return;
   const css = document.createElement('style');
-  css.textContent = '#ce-panel input[type=range]{touch-action:pan-y}'
+  css.textContent = '#ce-panel input[type=range]{pointer-events:none}#ce-panel .pf,#ce-panel .pf-row{touch-action:pan-y}'
     + '#ce-panel .rv{cursor:pointer}'
     + '#ce-panel .rv-edit{width:64px;font:inherit;text-align:right;border:0;background:transparent;color:inherit;padding:0}';
   document.head.appendChild(css);
@@ -314,32 +314,40 @@
     box.addEventListener('blur', () => finish(true));
   });
 
-  // ถ้านิ้วปัดขึ้นลงบนตัวเลื่อน ให้คืนค่าเดิม
-  let touch = null;
-  panel.addEventListener('touchstart', (e) => {
-    const t = e.target;
-    touch = t.type === 'range' ? { el: t, value: t.value, x: e.touches[0].clientX, y: e.touches[0].clientY, scroll: false } : null;
-  }, { capture: true, passive: true });
-  panel.addEventListener('touchmove', (e) => {
-    if (!touch) return;
-    const dx = Math.abs(e.touches[0].clientX - touch.x), dy = Math.abs(e.touches[0].clientY - touch.y);
-    if (dy > 8 && dy > dx) touch.scroll = true;
-  }, { passive: true });
-  const end = (e) => {
-    if (!touch) return;
-    const { el, value, scroll } = touch;
-    touch = null;
-    if (!scroll && e.type !== 'touchcancel') return;
-    setTimeout(() => {
-      if (el.value === value) return;
-      el.value = value;
-      const rv = el.closest('.pf') && el.closest('.pf').querySelector('.rv');
-      if (rv) rv.textContent = value;
-      send(el);
-    }, 0);
+  // เปลี่ยนค่าได้เมื่อ "ลากซ้าย-ขวา" เท่านั้น โดยนับจากค่าเดิม
+  let drag = null;
+  panel.addEventListener('pointerdown', (e) => {
+    const el = [...panel.querySelectorAll('input[type=range]')].find(r => {
+      const b = r.getBoundingClientRect();
+      return b.width && e.clientX >= b.left - 14 && e.clientX <= b.right + 14 && e.clientY >= b.top - 14 && e.clientY <= b.bottom + 14;
+    });
+    drag = el ? { el, x: e.clientX, y: e.clientY, from: Number(el.value), on: false } : null;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, el = drag.el;
+    if (!drag.on) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }   // กำลังเลื่อนหน้าจอ
+      if (Math.abs(dx) < 8) return;
+      drag.on = true;
+      drag.x = e.clientX;
+      return;
+    }
+    const min = Number(el.min || 0), max = Number(el.max || 100), step = Number(el.step) || 1;
+    const raw = drag.from + (dx / el.getBoundingClientRect().width) * (max - min);
+    const next = String(Number((Math.round((Math.min(max, Math.max(min, raw)) - min) / step) * step + min).toFixed(4)));
+    if (next === el.value) return;
+    el.value = next;
+    const rv = el.closest('.pf') && el.closest('.pf').querySelector('.rv');
+    if (rv) rv.textContent = el.value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const stop = () => {
+    if (drag && drag.on) drag.el.dispatchEvent(new Event('change', { bubbles: true }));
+    drag = null;
   };
-  panel.addEventListener('touchend', end);
-  panel.addEventListener('touchcancel', end);
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
 })();
 
 /* เครื่องมือ "ตารางร้อน/เย็น/ปั่น" (อังกฤษ + ไทย) */
@@ -604,4 +612,140 @@
       + slider('เบลอฉากหลังหลังกล่อง', 'boxBlur', b.boxBlur || 0, 0, 30);
     head.after(box);
   }).observe(panel, { childList: true });
+})();
+
+/* เมนู: ระยะห่างระหว่างการ์ด (ซ้าย-ขวา และ บน-ล่าง) */
+(function () {
+  const CR = window.CanvasRender;
+  if (!CR) return;
+  const BOXES = ['cb-menu-grid', 'cb-menu-list', 'mx-side', 'mx-cards', 'mx-rank', 'mx-bubg', 'mx-mq-group', 'mx-rcp-body', 'mx-polg', 'mx-duo-slide.on'];
+  const blocks = new Map();
+  const css = document.createElement('style');
+  document.head.appendChild(css);
+  // เริ่มต้น 0 และติดลบได้ (ใช้ margin เพราะ gap ของ CSS ติดลบไม่ได้)
+  const rules = () => {
+    let out = '';
+    blocks.forEach((b, id) => {
+      if (!/^[\w-]+$/.test(id) || b.layout === 'hotice') return;
+      const x = Number(b.cardGapX) || 0, y = Number(b.cardGapY) || 0;
+      const q = `.cb[data-id="${id}"] .cb-menu-in`, u = (v) => `calc(var(--u)*${v})`;
+      const all = BOXES.map(c => `${q} .${c}`);
+      out += all.join(',') + '{gap:0!important}';
+      out += all.map(a => `${a}>*`).join(',') + `{margin:0 ${u(x)} ${u(y)} 0!important}`;
+      // การ์ดแบบตาราง: กว้างคงที่ เรียงต่อกัน เพื่อให้ชิดหรือซ้อนกันได้จริง
+      const k = (Number(b.cardSize) || 100) / 100;
+      out += `${q} .cb-menu-grid:not(.mx-tagg){display:flex!important;flex-wrap:wrap;align-content:flex-start;justify-content:center}`
+        + `${q} .cb-menu-grid:not(.mx-tagg)>.cb-cell{width:${u(11 * k)};flex:none}`;
+    });
+    if (css.textContent !== out) css.textContent = out;
+  };
+  const collect = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.id && node.type === 'menu') blocks.set(String(node.id), node);
+    Object.values(node).forEach(collect);
+  };
+  ['render', 'play'].forEach(name => {
+    const fn = CR[name];
+    CR[name] = (root, state, ctx) => { collect(state); rules(); return fn(root, state, ctx); };
+  });
+
+  const panel = document.getElementById('ce-panel');
+  if (!panel) return;
+  const slider = (label, key, v) => `<div class="pf"><label>${label}<span class="rv">${v}</span></label><input type="range" data-p="${key}" data-num="1" min="-8" max="12" step="0.1" value="${v}"></div>`;
+  new MutationObserver(() => {
+    const lays = panel.querySelector('.ce-lays'), sel = document.querySelector('.cv-sel[data-id]');
+    const b = sel && blocks.get(sel.dataset.id);
+    if (!lays || !b || b.layout === 'hotice' || panel.querySelector('#card-gap')) return;
+    const box = document.createElement('div');
+    box.id = 'card-gap';
+    box.innerHTML = slider('ระยะห่างการ์ด ซ้าย-ขวา', 'cardGapX', b.cardGapX || 0)
+      + slider('ระยะห่างการ์ด บน-ล่าง', 'cardGapY', b.cardGapY || 0);
+    lays.after(box);
+  }).observe(panel, { childList: true });
+})();
+
+/* จัดระเบียบแท็บ "ตั้งค่า": เนื้อหาอยู่บน เครื่องมือแต่งรวมเป็นหมวดหมู่ด้านล่าง */
+(function () {
+  const panel = document.getElementById('ce-panel');
+  if (!panel) return;
+  const icon = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:8px"><path d="${d}"/></svg>`;
+  const GROUPS = [
+    ['size', icon('M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6') + 'ขนาด', /^(?!title).*size|^(ns|ps|is|thS|hdS|zoom|scale|pscale)$|Scale$/i],
+    ['space', icon('M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4') + 'ระยะห่างและตำแหน่ง', /gap|^(gs|pad|offX|offY|colS|imgY|valign|align|cols|spread)$/i],
+    ['frame', icon('M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4') + 'พื้นหลังและกรอบ', /^(pbg|pbgOp|pradius|pblur|hbg|hbg2|hbgOp|hbgR|hbd|imgR|img3d|boxBlur|opacity|radius|fit|cellBg|bgStyle|cell)$/i],
+    ['text', icon('M5 7V5h14v2M12 5v14M9 19h6') + 'สีและตัวหนังสือ', /color|font|weight|caps|^title(Size|Align)$/i],
+    ['more', icon('M4 7h16M4 12h16M4 17h16') + 'อื่นๆ', /./]
+  ];
+  // ช่องกรอกเนื้อหาให้อยู่ด้านบนเหมือนเดิม
+  const CONTENT = /^(text|title|sub|subtitle|rows|name|desc|price|cal|badge|lang|pid|src|url|video|headline|label|items|foot|layout)$/i;
+  const opened = new Set();
+  const organize = () => {
+    if (!panel.querySelector('.ce-sethead') || panel.querySelector('[data-grp]')) return;
+    panel.querySelectorAll('details.ce-sec').forEach(d => {
+      const sum = d.querySelector('summary');
+      if (sum && sum.textContent.startsWith('แต่งตาราง')) d.dataset.sec = 'hot';
+      if (sum && sum.textContent.startsWith('ฟอนต์')) d.dataset.sec = 'hot';
+    });
+    const merge = [...panel.querySelectorAll('[data-sec="mtune"],[data-sec="mpanel"],[data-sec="ptune"],[data-sec="hot"]')];
+    panel.querySelectorAll('[data-p="cscale"]').forEach(i => i.closest('.pf').remove());
+    const inOtherSection = (el) => { const d = el.closest('details'); return d && !merge.includes(d); };
+    const seen = new Set(), bins = new Map();
+    panel.querySelectorAll('.pf, .pf-row, .ce-sec-b > button').forEach(el => {
+      if (inOtherSection(el)) return;
+      if (el.querySelector('.ce-lays') || (!el.matches('.pf-row') && el.querySelector('.pf'))) return;                  // กล่องครอบ (เช่น รูปแบบเมนู) อยู่ที่เดิม
+      if (!el.matches('.pf-row') && el.closest('.pf-row')) return;   // ย้ายทั้งแถวพร้อมกัน
+      const input = el.querySelector('[data-p]');
+      const file = el.querySelector('input[type=file]');
+      const inMerged = el.closest('details');
+      let key = input ? input.dataset.p : '';
+      if (!key && !inMerged) return;                                 // ตัวเลือกเมนู/รูป อยู่ที่เดิม
+      if (key && !inMerged && (CONTENT.test(key) || input.matches('textarea,input[type=text]'))) return;
+      if (key) {
+        const uid = key + '|' + (input.dataset.scope || '');
+        if (seen.has(uid)) { el.remove(); return; }                  // ตัดตัวที่ซ้ำกัน
+        seen.add(uid);
+      }
+      const group = !key ? 'frame' : GROUPS.find(g => g[2].test(key))[0];
+      if (!bins.has(group)) bins.set(group, []);
+      bins.get(group).push(el);
+      if (file) el.dataset.file = '1';
+    });
+    // ไอคอนให้หมวดเดิมด้านล่าง
+    panel.querySelectorAll('details.ce-sec:not([data-grp]) > summary').forEach(sum => {
+      if (merge.includes(sum.parentElement) || sum.querySelector('svg')) return;
+      const t = sum.textContent.trim();
+      const found = [['ตำแหน่ง', 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'], ['เงา', 'M4 4h12v12H4zM8 20h12V8'], ['แสง', 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'], ['ลูกเล่น', 'M7 5l12 7-12 7z']].find(([k]) => t.startsWith(k));
+      sum.innerHTML = `<span>${icon(found ? found[1] : 'M12 5v14M5 12h14')}</span>`;
+      sum.firstChild.append(t);
+    });
+    if (!bins.size) return;
+    const anchor = [...panel.children].find(c => c.matches('details.ce-sec') && !merge.includes(c) && c.textContent.trim().startsWith('ตำแหน่ง')) || null;
+    GROUPS.forEach(([id, label]) => {
+      if (!bins.has(id)) return;
+      const d = document.createElement('details');
+      d.className = 'ce-sec'; d.dataset.grp = id; d.dataset.sec = 'grp-' + id; d.open = opened.has(id);
+      d.innerHTML = `<summary><span>${label}</span></summary><div class="ce-sec-b"></div>`;
+      d.lastElementChild.append(...bins.get(id));
+      d.addEventListener('toggle', () => { d.open ? opened.add(id) : opened.delete(id); });
+      panel.insertBefore(d, anchor);
+    });
+    // กล่องที่ว่างแล้วซ่อนไว้ (ไม่ลบ เพื่อไม่ให้ถูกสร้างซ้ำ)
+    merge.concat([...panel.querySelectorAll('#card-gap,#box-tune')]).forEach(el => { el.style.display = 'none'; });
+  };
+  new MutationObserver(() => setTimeout(organize, 0)).observe(panel, { childList: true });
+})();
+
+/* ตัด "ซูมเนื้อหาทั้งหมด": คืนค่าที่เคยเลื่อนไว้ให้เป็นปกติ */
+(function () {
+  const CR = window.CanvasRender;
+  if (!CR) return;
+  const reset = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type && node.cscale != null) delete node.cscale;
+    Object.values(node).forEach(reset);
+  };
+  ['render', 'play'].forEach(k => {
+    const fn = CR[k];
+    CR[k] = (root, state, ctx) => { reset(state); return fn(root, state, ctx); };
+  });
 })();
